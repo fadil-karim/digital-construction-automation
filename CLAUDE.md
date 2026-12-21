@@ -209,3 +209,4 @@ One line per push to `main`, newest last: tag, prompt number, title.
 - v1.4 - prompt 5 - DCAutomate takes over from DCAccelerate and DCForge
 - v1.5 - prompt 6 - PRoW Bridge turns PDF markups into Revit drawings
 - v1.6 - prompt 7 - Create Sheets brings existing sheets into line
+- v1.7 - prompt 8 - PRoW Bridge places your drafting views on their sheets

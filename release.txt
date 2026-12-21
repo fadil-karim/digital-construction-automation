@@ -1,2 +1,10 @@
-Tag: v1.6  —  Title: Create Sheets brings existing sheets into line
-Description: PRoW Bridge's Create Sheets now gives the sheets already in the model the number and name the drawing register has for them, as well as making the ones that are missing. Before anything changes it lists every number and name as it is and as it will be, so you can take all of it at once, a sheet at a time or one change at a time, and a single undo puts everything back.
+Tag: v1.7  —  Title: PRoW Bridge places your drafting views on their sheets
+Description: A new Place Views button finds the drafting views you have made and
+puts each one on its sheet where the PDF has it, and Drafting Views now names
+them in capitals. Create Sheets builds each drawing number from the project's
+own number fields, never makes a second sheet for a drawing the model already
+has, can write names in capitals and fills in the rest of a sheet's details from
+one you have finished. Markups come in with the text and region types you pick,
+General Notes - (Opaque) for text and White for hatched and white areas unless
+you say otherwise, numbered and bulleted notes become real lists, and notes from
+the right-hand column of the border go on the sheet.
