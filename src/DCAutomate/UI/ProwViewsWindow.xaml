@@ -2,7 +2,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="PRoW Bridge"
-        Width="640" Height="780" MinWidth="520" MinHeight="560"
+        Width="660" Height="860" MinWidth="540" MinHeight="600"
         WindowStartupLocation="CenterScreen"
         ShowInTaskbar="False"
         Background="White">
@@ -73,14 +73,36 @@
 
             <GroupBox Grid.Row="1" Header="Markups">
                 <StackPanel>
-                    <CheckBox x:Name="ChkTitles" Content="View titles written on the markups"/>
-                    <TextBlock Style="{StaticResource Hint}" Text="Leave them out where the viewport's own title shows the view's name."/>
-                    <CheckBox x:Name="ChkSketch" Content="Sketches to scale (bridge and ground drawn by hand)"/>
-                    <TextBlock Style="{StaticResource Hint}" Text="The dashboard leaves most of them out of the export; the drawing they stand for comes from the model."/>
-                    <CheckBox x:Name="ChkSnapshots" Content="Snapshots (content copied in from other drawings)"/>
-                    <TextBlock Style="{StaticResource Hint}" Text="Pictures pasted onto the PDF are never copied: Revit has nothing to draw them with."/>
-                    <TextBlock Foreground="#666666" FontSize="11" Margin="0,10,0,0" TextWrapping="Wrap"
-                               Text="Text gets Revit leaders where it points at something; dimensions are Revit dimensions on the markups' own lines; hatches take the default filled region type; lines take Thin, Medium, Wide, Hidden or Centre lines - all ready to restyle."/>
+                    <StackPanel x:Name="PanelWhat">
+                        <CheckBox x:Name="ChkTitles" Content="View titles written on the markups"/>
+                        <TextBlock Style="{StaticResource Hint}" Text="Leave them out where the viewport's own title shows the view's name."/>
+                        <CheckBox x:Name="ChkSketch" Content="Sketches to scale (bridge and ground drawn by hand)"/>
+                        <TextBlock Style="{StaticResource Hint}" Text="The dashboard leaves most of them out of the export; the drawing they stand for comes from the model."/>
+                        <CheckBox x:Name="ChkSnapshots" Content="Snapshots (content copied in from other drawings)"/>
+                        <TextBlock Style="{StaticResource Hint}" Text="Pictures pasted onto the PDF are never copied: Revit has nothing to draw them with."/>
+                    </StackPanel>
+                    <Grid Margin="0,8,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+                        <TextBlock Grid.Row="0" Grid.Column="0" Text="Text" VerticalAlignment="Center" Margin="0,2,12,2"/>
+                        <ComboBox x:Name="CmbText" Grid.Row="0" Grid.Column="1" Margin="0,2,0,2"/>
+                        <TextBlock Grid.Row="1" Grid.Column="0" Text="Hatched regions" VerticalAlignment="Center" Margin="0,2,12,2"/>
+                        <ComboBox x:Name="CmbHatch" Grid.Row="1" Grid.Column="1" Margin="0,2,0,2"/>
+                        <TextBlock Grid.Row="2" Grid.Column="0" Text="White boxes (masks)" VerticalAlignment="Center" Margin="0,2,12,2"/>
+                        <ComboBox x:Name="CmbMask" Grid.Row="2" Grid.Column="1" Margin="0,2,0,2"/>
+                        <TextBlock Grid.Row="3" Grid.Column="0" Text="Solid fills" VerticalAlignment="Center" Margin="0,2,12,2"/>
+                        <ComboBox x:Name="CmbFill" Grid.Row="3" Grid.Column="1" Margin="0,2,0,2"/>
+                    </Grid>
+                    <TextBlock Foreground="#666666" FontSize="11" Margin="0,8,0,0" TextWrapping="Wrap"
+                               Text="Text gets Revit leaders where it points at something, and numbered, lettered or bulleted notes become Revit lists; dimensions are Revit dimensions on the markups' own lines; lines take Thin, Medium, Wide, Hidden or Centre lines - all ready to restyle."/>
                 </StackPanel>
             </GroupBox>
 
@@ -97,6 +119,13 @@
                 <StackPanel>
                     <TextBlock x:Name="TxtWhere" TextWrapping="Wrap" Text=""/>
                     <CheckBox x:Name="ChkReplace" Content="Replace what was copied here from the same markups before" Margin="0,8,0,0"/>
+                </StackPanel>
+            </GroupBox>
+
+            <GroupBox x:Name="BoxPlace" Grid.Row="2" Header="On the sheets">
+                <StackPanel>
+                    <TextBlock TextWrapping="Wrap"
+                               Text="Each view goes on its drawing's sheet where it is on the PDF; one already on a sheet stays where it is. A sheet's notes - the notes and lists outside its views, by the title block - are drawn on the sheet, in place of those drawn there before."/>
                 </StackPanel>
             </GroupBox>
         </Grid>

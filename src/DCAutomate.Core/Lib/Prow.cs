@@ -185,7 +185,7 @@ namespace DCAutomate.Lib
             /// <summary>Model mm per paper mm in the drafting view: the exact scale (S-0015 keeps 113.32).</summary>
             public double DrawScale { get { return Scale.HasValue && Scale.Value >= 1 ? Scale.Value : RevitScale; } }
 
-            /// <summary>The drafting view's name: "S-0031 - WEST ABUTMENT SECTION A-A".</summary>
+            /// <summary>The drafting view's name, in capitals: "S-0031 - WEST ABUTMENT SECTION A-A".</summary>
             public string Name { get { return ViewName(SheetId, Title); } }
 
             /// <summary>"1:20", or "1:20 (titled 1:25)" where its title gives another scale.</summary>
@@ -249,6 +249,64 @@ namespace DCAutomate.Lib
             public SheetDef Sheet(string id) { return Sheets.FirstOrDefault(s => s.Id == id); }
         }
 
+        // ---------------------------------------------------------------- the types the markups take
+
+        /// <summary>The text type every note takes where the model has it and none other was picked.</summary>
+        public const string PreferredTextType = "General Notes - (Opaque)";
+
+        /// <summary>The filled region type the hatches and the white boxes take where the model has it and none other was picked.</summary>
+        public const string PreferredRegionType = "White";
+
+        /// <summary>
+        /// The type a dropdown starts at: the one picked last time where the
+        /// model has it ("" - PRoW's own - where that was picked); else the
+        /// preferred one where the model has it; else PRoW's own ("").
+        /// <paramref name="remembered"/> is null where nothing was picked yet.
+        /// </summary>
+        public static string PickType(string remembered, string preferred, IEnumerable<string> names)
+        {
+            List<string> have = (names ?? Enumerable.Empty<string>()).Where(n => !string.IsNullOrEmpty(n)).ToList();
+            Func<string, string> find = n =>
+                have.FirstOrDefault(x => string.Equals(x, n, StringComparison.Ordinal)) ??
+                have.FirstOrDefault(x => string.Equals(x, n, StringComparison.OrdinalIgnoreCase));
+            if (remembered != null)
+            {
+                if (remembered.Length == 0) return "";
+                string r = find(remembered);
+                if (r != null) return r;
+            }
+            return string.IsNullOrEmpty(preferred) ? "" : find(preferred) ?? "";
+        }
+
+        // ---------------------------------------------------------------- where a markup sits
+
+        /// <summary>The left of the page's right-hand border column, where the title block and the sheet's own notes are (mm).</summary>
+        public const double RightColumnX = 697.0;
+
+        /// <summary>The top of the title block in that column: revisions, initials, status, title and number are below it.</summary>
+        public const double TitleBlockTop = 272.0;
+
+        public enum Zone
+        {
+            /// <summary>In one of the sheet's views: it goes in that view.</summary>
+            View,
+            /// <summary>Outside the views - the notes, lists and tables of the right-hand column and the like: it goes on the sheet.</summary>
+            Sheet,
+            /// <summary>A field of the title block written on the PDF (number, title, revision, initials, date): the sheet's parameters say it.</summary>
+            TitleBlock,
+        }
+
+        /// <summary>Where a markup belongs: its view, the sheet, or the title block's fields.</summary>
+        public static Zone ZoneOf(Element e)
+        {
+            if (e.ViewId != null) return Zone.View;
+            List<P> pts = e.Points().ToList();
+            if (e.Image != null) pts.AddRange(e.Image.Value.Corners());
+            if (pts.Count == 0) return Zone.Sheet;
+            Box b = Box.Around(pts);
+            return b.X0 >= RightColumnX && b.Y1 <= TitleBlockTop ? Zone.TitleBlock : Zone.Sheet;
+        }
+
         // ---------------------------------------------------------------- names
 
         private static readonly Regex SheetIdRx = new Regex(@"(S-\d{4})\s*$", RegexOptions.IgnoreCase);
@@ -265,96 +323,446 @@ namespace DCAutomate.Lib
             return m.Success ? m.Groups[1].Value.ToUpperInvariant() : null;
         }
 
+        // ---------------------------------------------------------------- the model's drawing numbers
+
+        /// <summary>
+        /// How the model writes its drawing numbers. Some models keep all of
+        /// it in Sheet Number; others keep only the last part there and the
+        /// rest in sheet parameters that the title block strings together.
+        /// This project's title block writes Project Number, SHEET_Number01
+        /// to SHEET_Number05 and Sheet Number with dashes between them, so
+        /// Sheet Number 0030 is drawing HTR-GHD-ZZ-BD-DR-S-0030.
+        /// </summary>
+        public sealed class Numbering
+        {
+            /// <summary>Project Information's Project Number.</summary>
+            public string ProjectNumber = "";
+
+            /// <summary>The parameters holding the middle of the number, in order; none where Sheet Number holds all of it.</summary>
+            public List<string> Parts = new List<string>();
+
+            public bool HasParts { get { return Parts.Count > 0; } }
+
+            /// <summary>"SHEET_Number01–05", or the one parameter's name.</summary>
+            public string PartsLabel
+            {
+                get
+                {
+                    if (Parts.Count == 0) return "";
+                    if (Parts.Count == 1) return Parts[0];
+                    string first = Parts[0], last = Parts[Parts.Count - 1];
+                    Match a = PartRx.Match(first), b = PartRx.Match(last);
+                    if (a.Success && b.Success &&
+                        string.Equals(first.Substring(0, a.Groups[1].Index), last.Substring(0, b.Groups[1].Index), StringComparison.Ordinal))
+                        return first + "\u2013" + b.Groups[1].Value;
+                    return first + " to " + last;
+                }
+            }
+        }
+
+        private static readonly Regex PartRx = new Regex(@"^SHEET[ _]?NUMBER[ _]?(\d{1,6})$", RegexOptions.IgnoreCase);
+
+        /// <summary>The parameters among these that hold parts of the drawing number (SHEET_Number01 ...), in their number's order.</summary>
+        public static List<string> PartParameters(IEnumerable<string> names)
+        {
+            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var res = new List<string>();
+            foreach (string n in names ?? Enumerable.Empty<string>())
+                if (n != null && PartRx.IsMatch(n) && seen.Add(n)) res.Add(n);
+            return res.OrderBy(n => int.Parse(PartRx.Match(n).Groups[1].Value, CultureInfo.InvariantCulture))
+                      .ThenBy(n => n, StringComparer.Ordinal).ToList();
+        }
+
+        /// <summary>A sheet of the model, as Create Sheets reads it.</summary>
+        public sealed class ModelSheet
+        {
+            public long Id;
+            public string Number = "", Name = "";
+            public bool Placeholder;
+
+            /// <summary>The parts of its number (Numbering.Parts), in order: "" where not filled in.</summary>
+            public List<string> Parts = new List<string>();
+
+            /// <summary>Its other parameters that can be filled in, as text by name: "" where they are not.</summary>
+            public Dictionary<string, string> Values = new Dictionary<string, string>(StringComparer.Ordinal);
+
+            public string Part(int i) { return i >= 0 && i < Parts.Count ? Parts[i] ?? "" : ""; }
+
+            /// <summary>"0030 - ABUTMENT DETAILS".</summary>
+            public string Label { get { return Trim(Number) + " - " + Trim(Name); } }
+        }
+
+        /// <summary>
+        /// A sheet's drawing number as its title block writes it: Project
+        /// Number, the parts and Sheet Number with dashes between them, the
+        /// empty ones left out. Sheet Number alone where the model has no
+        /// parts, or the sheet has none filled in.
+        /// </summary>
+        public static string DrawingNumber(ModelSheet s, Numbering n)
+        {
+            if (s == null) return "";
+            if (n == null || !n.HasParts || s.Parts.All(p => Trim(p).Length == 0)) return Trim(s.Number);
+            return JoinNumber(n.ProjectNumber, s.Parts, s.Number);
+        }
+
+        /// <summary>Project code, parts and Sheet Number with dashes between them, the empty ones left out.</summary>
+        public static string JoinNumber(string project, IEnumerable<string> parts, string number)
+        {
+            var bits = new List<string> { Trim(project) };
+            if (parts != null) bits.AddRange(parts.Select(Trim));
+            bits.Add(Trim(number));
+            return string.Join("-", bits.Where(b => b.Length > 0));
+        }
+
+        /// <summary>The parts as the number has them: GHD-PR-BD-DR-S; "?" for one left empty; "(empty)" for none filled in.</summary>
+        public static string PartsText(IEnumerable<string> parts)
+        {
+            List<string> p = (parts ?? Enumerable.Empty<string>()).Select(Trim).ToList();
+            if (p.All(x => x.Length == 0)) return "(empty)";
+            return string.Join("-", p.Select(x => x.Length > 0 ? x : "?"));
+        }
+
+        /// <summary>A drawing number split the way the title block writes it.</summary>
+        public sealed class NumberParts
+        {
+            public string Project = "", Sheet = "";
+            public List<string> Parts = new List<string>();
+        }
+
+        /// <summary>
+        /// A drawing number split into the project code, the parts and Sheet
+        /// Number: HTR-GHD-PR-BD-DR-S-0031 with five parts is HTR, GHD PR BD DR
+        /// S, and 0031. The project code is the model's Project Number where
+        /// the number starts with it (it may hold a dash). Whatever comes
+        /// after the parts stays in Sheet Number. Null where the number has
+        /// fewer pieces than that.
+        /// </summary>
+        public static NumberParts SplitNumber(string number, string projectNumber, int parts)
+        {
+            string n = Trim(number), pn = Trim(projectNumber);
+            if (n.Length == 0 || parts < 0) return null;
+            string project, rest;
+            if (pn.Length > 0 && n.Length > pn.Length + 1 && n.StartsWith(pn + "-", StringComparison.OrdinalIgnoreCase))
+            {
+                project = n.Substring(0, pn.Length);
+                rest = n.Substring(pn.Length + 1);
+            }
+            else
+            {
+                int dash = n.IndexOf('-');
+                if (dash <= 0) return null;
+                project = n.Substring(0, dash);
+                rest = n.Substring(dash + 1);
+            }
+            string[] pieces = rest.Split('-');
+            if (pieces.Length < parts + 1) return null;
+            var res = new NumberParts
+            {
+                Project = project, Parts = pieces.Take(parts).Select(Trim).ToList(),
+                Sheet = Trim(string.Join("-", pieces.Skip(parts))),
+            };
+            if (res.Sheet.Length == 0 || res.Parts.Any(p => p.Length == 0)) return null;
+            return res;
+        }
+
+        /// <summary>
+        /// The PRoW drawing a sheet is: the S-number its drawing number ends
+        /// in (HTR-GHD-ZZ-BD-DR-S-0030 is S-0030). Where the model keeps parts
+        /// of the number in parameters and the sheet has none filled in, it is
+        /// also the drawing whose last part its Sheet Number is (0030).
+        /// </summary>
+        public static string DrawingOf(ModelSheet s, Numbering n, IEnumerable<RegisterEntry> register)
+        {
+            return DrawingOf(s, n ?? new Numbering(), ByLastPart(register, n ?? new Numbering()));
+        }
+
+        private static string DrawingOf(ModelSheet s, Numbering n, Dictionary<string, string> byLast)
+        {
+            string id = SheetIdOf(DrawingNumber(s, n));
+            if (id != null) return id;
+            if (n.HasParts && s.Parts.All(p => Trim(p).Length == 0))
+            {
+                string r;
+                if (byLast.TryGetValue(Trim(s.Number), out r)) return r;
+            }
+            return null;
+        }
+
+        /// <summary>With parts in the model: the drawings by the Sheet Number the register's numbers end in (0030: S-0030).</summary>
+        private static Dictionary<string, string> ByLastPart(IEnumerable<RegisterEntry> register, Numbering n)
+        {
+            var res = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            if (!n.HasParts) return res;
+            foreach (RegisterEntry r in register ?? Enumerable.Empty<RegisterEntry>())
+            {
+                if (r == null || string.IsNullOrEmpty(r.Id)) continue;
+                NumberParts sp = SplitNumber(r.Number, n.ProjectNumber, n.Parts.Count);
+                if (sp != null && !res.ContainsKey(sp.Sheet)) res[sp.Sheet] = r.Id;
+            }
+            return res;
+        }
+
         // ---------------------------------------------------------------- the model's sheets
 
         /// <summary>
-        /// The model's sheet for each PRoW drawing: the one whose number ends
-        /// in the drawing's S-number. Where several do, a real sheet before a
-        /// placeholder (views go on real ones), then the one numbered as the
-        /// register says, then the first by number.
+        /// The model's sheet for each PRoW drawing (DrawingOf). Where several
+        /// sheets are one drawing: a real sheet before a placeholder (views go
+        /// on real ones), then the one numbered as the register says, then the
+        /// first by number.
         /// </summary>
-        public static Dictionary<string, T> SheetsByDrawing<T>(IEnumerable<T> sheets, Func<T, string> number,
-                                                               Func<T, bool> placeholder,
-                                                               IEnumerable<RegisterEntry> register = null)
+        public static Dictionary<string, ModelSheet> SheetsByDrawing(IEnumerable<ModelSheet> sheets, Numbering n,
+                                                                     IEnumerable<RegisterEntry> register = null)
         {
+            n = n ?? new Numbering();
+            List<RegisterEntry> reg = (register ?? Enumerable.Empty<RegisterEntry>()).Where(r => r != null).ToList();
             var wanted = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-            foreach (RegisterEntry r in register ?? Enumerable.Empty<RegisterEntry>())
+            foreach (RegisterEntry r in reg)
                 if (!string.IsNullOrEmpty(r.Id) && !wanted.ContainsKey(r.Id)) wanted[r.Id] = r.Number;
-            var res = new Dictionary<string, T>(StringComparer.OrdinalIgnoreCase);
-            foreach (var g in sheets.Select(s => new { Sheet = s, Id = SheetIdOf(number(s)) })
-                                    .Where(x => x.Id != null).GroupBy(x => x.Id))
+            Dictionary<string, string> byLast = ByLastPart(reg, n);
+            var res = new Dictionary<string, ModelSheet>(StringComparer.OrdinalIgnoreCase);
+            foreach (var g in sheets.Select(s => new { Sheet = s, Id = DrawingOf(s, n, byLast) })
+                                    .Where(x => x.Id != null).GroupBy(x => x.Id, StringComparer.OrdinalIgnoreCase))
             {
                 string want;
                 wanted.TryGetValue(g.Key, out want);
-                res[g.Key] = g.OrderBy(x => placeholder(x.Sheet) ? 1 : 0)
-                              .ThenBy(x => want != null && string.Equals(Trim(number(x.Sheet)), Trim(want),
+                res[g.Key] = g.OrderBy(x => x.Sheet.Placeholder ? 1 : 0)
+                              .ThenBy(x => want != null && string.Equals(DrawingNumber(x.Sheet, n), Trim(want),
                                                                         StringComparison.OrdinalIgnoreCase) ? 0 : 1)
-                              .ThenBy(x => number(x.Sheet) ?? "", StringComparer.Ordinal)
+                              .ThenBy(x => DrawingNumber(x.Sheet, n), StringComparer.Ordinal)
                               .First().Sheet;
             }
             return res;
         }
 
-        /// <summary>What Create Sheets would change of a sheet the model has: its number, its name, or both.</summary>
-        public sealed class SheetUpdate
+        private static readonly Dictionary<string, string> RevitsOwnValues = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            { "Drawn By", "Author" }, { "Checked By", "Checker" }, { "Designed By", "Designer" }, { "Approved By", "Approver" },
+        };
+
+        /// <summary>
+        /// Whether a parameter is not filled in: empty, or holding the word
+        /// Revit gives every new sheet - Drawn By "Author", Checked By
+        /// "Checker", Designed By "Designer", Approved By "Approver".
+        /// </summary>
+        public static bool NotFilledIn(string name, string value)
+        {
+            string v = Trim(value);
+            if (v.Length == 0) return true;
+            string own;
+            return name != null && RevitsOwnValues.TryGetValue(name.Trim(), out own) && string.Equals(v, own, StringComparison.Ordinal);
+        }
+
+        /// <summary>
+        /// What a sheet has to pass on to others: its parameters that are
+        /// filled in, by name, but for the parts of the number and those
+        /// skipped.
+        /// </summary>
+        public static List<KeyValuePair<string, string>> FillValues(ModelSheet from, Numbering n, ICollection<string> skip = null)
+        {
+            var res = new List<KeyValuePair<string, string>>();
+            if (from == null) return res;
+            var parts = new HashSet<string>(n != null ? n.Parts : new List<string>(), StringComparer.OrdinalIgnoreCase);
+            foreach (KeyValuePair<string, string> kv in from.Values.OrderBy(kv => kv.Key, StringComparer.OrdinalIgnoreCase)
+                                                                    .ThenBy(kv => kv.Key, StringComparer.Ordinal))
+            {
+                if (parts.Contains(kv.Key) || (skip != null && skip.Contains(kv.Key)) || NotFilledIn(kv.Key, kv.Value)) continue;
+                res.Add(new KeyValuePair<string, string>(kv.Key, Trim(kv.Value)));
+            }
+            return res;
+        }
+
+        /// <summary>How Create Sheets numbers, names and fills in the sheets.</summary>
+        public sealed class SheetOptions
+        {
+            /// <summary>Where the model has parts: Sheet Number takes only the last part of the number, the parts parameters the rest.</summary>
+            public bool Split = true;
+
+            /// <summary>Names in capitals.</summary>
+            public bool Caps;
+
+            /// <summary>The sheet whose other parameters the sheets take; null for none.</summary>
+            public ModelSheet FillFrom;
+
+            /// <summary>Its parameters to leave alone.</summary>
+            public HashSet<string> Skip = new HashSet<string>(StringComparer.Ordinal);
+        }
+
+        /// <summary>What Create Sheets does for one drawing of the register.</summary>
+        public sealed class DrawingPlan
         {
             public RegisterEntry Entry;
-            /// <summary>The sheet's number and name as the model has them.</summary>
+
+            /// <summary>The model's sheet for it; null where it has none.</summary>
+            public ModelSheet Sheet;
+
+            /// <summary>
+            /// The Sheet Number, parts and name the register gives it. Number
+            /// is null where the register's number does not split into the
+            /// model's parts; Parts is null where Sheet Number takes all of it.
+            /// </summary>
             public string Number, Name;
-            public bool Renumber, Rename;
+            public List<string> Parts;
+
+            /// <summary>Its drawing number as the title block will write it.</summary>
+            public string DrawingNumber;
+
+            /// <summary>A drawing without a sheet that cannot have one made: why. Null where it can.</summary>
+            public string Locked;
+
+            /// <summary>What the register numbers or names otherwise on the sheet it has.</summary>
+            public bool Renumber, Reparts, Rename;
+
+            /// <summary>Why its sheet cannot take the register's Sheet Number; null where it can.</summary>
+            public string RenumberBlocked;
+
+            /// <summary>The parameters to fill in: all those taken, for a new sheet; for one in the model, those it has not filled in.</summary>
+            public List<string> Fill = new List<string>();
+
+            public bool Changes { get { return Sheet != null && (Renumber || Reparts || Rename || Fill.Count > 0); } }
         }
 
         /// <summary>What Create Sheets offers, in the register's order.</summary>
         public sealed class SheetPlan
         {
-            /// <summary>The drawings the model has no sheet for.</summary>
-            public List<RegisterEntry> Missing = new List<RegisterEntry>();
-            /// <summary>The sheets the register numbers or names otherwise.</summary>
-            public List<SheetUpdate> Updates = new List<SheetUpdate>();
-            /// <summary>How many sheets are numbered and named as the register says.</summary>
-            public int InLine;
+            public Numbering Numbering;
+
+            /// <summary>Whether Sheet Number takes only the last part (the model has parts and the option is on).</summary>
+            public bool Split;
+
+            public List<DrawingPlan> Drawings = new List<DrawingPlan>();
+
+            /// <summary>The parameters the sheets take from SheetOptions.FillFrom, with their values.</summary>
+            public List<KeyValuePair<string, string>> Fill = new List<KeyValuePair<string, string>>();
+
+            /// <summary>Project codes the register's numbers start with that are not the model's Project Number.</summary>
+            public List<string> OtherProjects = new List<string>();
+
+            public IEnumerable<DrawingPlan> Missing { get { return Drawings.Where(d => d.Sheet == null); } }
+            public IEnumerable<DrawingPlan> Makeable { get { return Missing.Where(d => d.Locked == null); } }
+            public IEnumerable<DrawingPlan> Updates { get { return Drawings.Where(d => d.Changes); } }
+            public int InLine { get { return Drawings.Count(d => d.Sheet != null && !d.Changes); } }
         }
 
         /// <summary>
-        /// A new sheet for each drawing the model lacks, and the register's
-        /// number and name for each sheet that has another. Numbers and names
-        /// are compared as written - a difference in case counts - but for
-        /// spaces at either end; a register entry without a number or a title
-        /// changes nothing of it.
+        /// For each drawing of the register: a new sheet where the model has
+        /// none - locked where it cannot have one, its Sheet Number being
+        /// another sheet's - or what differs on the sheet it has. Numbers and
+        /// names are compared as written - a difference in case counts - but
+        /// for spaces at either end; a register entry without a number or a
+        /// title changes nothing of it.
         /// </summary>
-        /// <param name="have">The model's sheets by drawing (SheetsByDrawing): number and name.</param>
-        public static SheetPlan PlanSheets(IEnumerable<RegisterEntry> register,
-                                           IDictionary<string, (string Number, string Name)> have)
+        public static SheetPlan PlanSheets(IEnumerable<RegisterEntry> register, IList<ModelSheet> sheets, Numbering n,
+                                           SheetOptions o = null)
         {
-            var plan = new SheetPlan();
-            foreach (RegisterEntry r in register)
+            n = n ?? new Numbering();
+            o = o ?? new SheetOptions();
+            sheets = sheets ?? new List<ModelSheet>();
+            List<RegisterEntry> reg = register.Where(r => r != null).ToList();
+            var plan = new SheetPlan { Numbering = n, Split = o.Split && n.HasParts };
+            Dictionary<string, ModelSheet> have = SheetsByDrawing(sheets, n, reg);
+            var numbers = new Dictionary<string, ModelSheet>(StringComparer.OrdinalIgnoreCase);
+            foreach (ModelSheet s in sheets)
             {
-                (string Number, string Name) s;
-                if (!have.TryGetValue(r.Id, out s))
+                string k = Trim(s.Number);
+                if (k.Length > 0 && !numbers.ContainsKey(k)) numbers[k] = s;
+            }
+            plan.Fill = FillValues(o.FillFrom, n, o.Skip);
+            var claimed = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            foreach (RegisterEntry r in reg)
+            {
+                ModelSheet s;
+                have.TryGetValue(r.Id ?? "", out s);
+                var d = new DrawingPlan { Entry = r, Sheet = s };
+                d.Name = o.Caps ? Trim(r.Title).ToUpperInvariant() : Trim(r.Title);
+                if (plan.Split)
                 {
-                    plan.Missing.Add(r);
-                    continue;
+                    NumberParts sp = SplitNumber(r.Number, n.ProjectNumber, n.Parts.Count);
+                    if (sp != null)
+                    {
+                        d.Number = sp.Sheet;
+                        d.Parts = sp.Parts;
+                        d.DrawingNumber = JoinNumber(n.ProjectNumber, sp.Parts, sp.Sheet);
+                        if (!string.Equals(sp.Project, Trim(n.ProjectNumber), StringComparison.OrdinalIgnoreCase) &&
+                            !plan.OtherProjects.Contains(sp.Project, StringComparer.OrdinalIgnoreCase))
+                            plan.OtherProjects.Add(sp.Project);
+                    }
+                    else
+                    {
+                        d.DrawingNumber = Trim(r.Number);
+                    }
                 }
-                var u = new SheetUpdate
+                else
                 {
-                    Entry = r, Number = s.Number, Name = s.Name,
-                    Renumber = Trim(r.Number).Length > 0 && !string.Equals(Trim(s.Number), Trim(r.Number), StringComparison.Ordinal),
-                    Rename = Trim(r.Title).Length > 0 && !string.Equals(Trim(s.Name), Trim(r.Title), StringComparison.Ordinal),
-                };
-                if (u.Renumber || u.Rename) plan.Updates.Add(u);
-                else plan.InLine++;
+                    d.Number = Trim(r.Number);
+                    d.DrawingNumber = d.Number;
+                }
+
+                if (s == null)
+                {
+                    ModelSheet taken;
+                    string other;
+                    if (d.Number == null)
+                        d.Locked = Py.Fmt("{0} does not split into Project Number, {1} and Sheet Number", Trim(r.Number), n.PartsLabel);
+                    else if (d.Number.Length == 0)
+                        d.Locked = "the register gives it no number";
+                    else if (numbers.TryGetValue(d.Number, out taken))
+                        d.Locked = Py.Fmt("Sheet Number {0} is taken by {1}", d.Number, taken.Label);
+                    else if (claimed.TryGetValue(d.Number, out other))
+                        d.Locked = Py.Fmt("Sheet Number {0} goes to {1} already", d.Number, other);
+                    else
+                    {
+                        claimed[d.Number] = r.Id;
+                        d.Fill = plan.Fill.Select(kv => kv.Key).ToList();
+                    }
+                }
+                else
+                {
+                    if (!string.IsNullOrEmpty(d.Number) && !string.Equals(Trim(s.Number), d.Number, StringComparison.Ordinal))
+                    {
+                        d.Renumber = true;
+                        ModelSheet taken;
+                        if (numbers.TryGetValue(d.Number, out taken) && taken.Id != s.Id)
+                            d.RenumberBlocked = Py.Fmt("{0} has it", taken.Label);
+                    }
+                    if (d.Parts != null)
+                        for (int i = 0; i < d.Parts.Count; i++)
+                            if (!string.Equals(Trim(s.Part(i)), d.Parts[i], StringComparison.Ordinal)) d.Reparts = true;
+                    d.Rename = d.Name.Length > 0 && !string.Equals(Trim(s.Name), d.Name, StringComparison.Ordinal);
+                    if (o.FillFrom == null || o.FillFrom.Id != s.Id)
+                        d.Fill = plan.Fill.Where(kv =>
+                        {
+                            string v;
+                            return s.Values.TryGetValue(kv.Key, out v) && NotFilledIn(kv.Key, v);
+                        }).Select(kv => kv.Key).ToList();
+                }
+                plan.Drawings.Add(d);
             }
             return plan;
         }
 
         private static string Trim(string s) { return (s ?? "").Trim(); }
 
-        /// <summary>A view name Revit accepts: "S-0031 - TITLE", without the characters names may not hold.</summary>
+        /// <summary>
+        /// A view name Revit accepts, in capitals: "S-0015 - 1 GROUND
+        /// PREPARATION", without the characters names may not hold.
+        /// </summary>
         public static string ViewName(string sheetId, string title)
         {
             string t = Regex.Replace(title ?? "", @"[\\:{}\[\]|;<>?`~]", "");
-            t = Regex.Replace(t, @"\s+", " ").Trim();
+            t = Regex.Replace(t, @"\s+", " ").Trim().ToUpperInvariant();
             return sheetId + " - " + t;
+        }
+
+        /// <summary>
+        /// A view name with case, spaces and punctuation set aside, and " (PRoW)"
+        /// left off: "S-0031 West abutment - section A/A" is the view named
+        /// "S-0031 - WEST ABUTMENT SECTION A-A".
+        /// </summary>
+        public static string ViewKey(string name)
+        {
+            string n = (name ?? "").Trim();
+            if (n.EndsWith("(PRoW)", StringComparison.OrdinalIgnoreCase)) n = n.Substring(0, n.Length - 6);
+            return Regex.Replace(n.ToUpperInvariant(), @"[^A-Z0-9]", "");
         }
 
         // ---------------------------------------------------------------- where paper goes

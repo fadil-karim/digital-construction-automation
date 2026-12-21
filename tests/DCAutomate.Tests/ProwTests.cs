@@ -95,6 +95,31 @@ namespace DCAutomate.Tests
         }
 
         [Fact]
+        public void Markups_outside_the_views_go_on_the_sheet_but_the_title_blocks_fields()
+        {
+            // the right-hand column: notes and lists above the title block, its fields in it
+            Assert.Equal(Prow.Zone.Sheet, Prow.ZoneOf(El("S-0015/530")));     // NOTES 1. 2. 3.
+            Assert.Equal(Prow.Zone.Sheet, Prow.ZoneOf(El("S-0015/675")));     // TEMPORARY WORKS DESIGN REQUIREMENTS
+            Assert.Equal(Prow.Zone.Sheet, Prow.ZoneOf(El("S-0015/1006")));    // REFERENCE DRAWINGS
+            Assert.Equal(Prow.Zone.Sheet, Prow.ZoneOf(El("S-0031/9")));       // the safety box
+            Assert.Equal(Prow.Zone.Sheet, Prow.ZoneOf(El("S-0040/9")));       // the safety box, moved to the middle
+            Assert.Equal(Prow.Zone.Sheet, Prow.ZoneOf(El("S-0015/1060")));    // the steel weights, under the views
+            Assert.Equal(Prow.Zone.TitleBlock, Prow.ZoneOf(El("S-0011/1")));  // HTR-GHD-PR-BD-DR-S-0011
+            Assert.Equal(Prow.Zone.TitleBlock, Prow.ZoneOf(El("S-0030/3")));  // P02
+            Assert.Equal(Prow.Zone.TitleBlock, Prow.ZoneOf(El("S-0015/412"))); // the drawing's title
+            Assert.Equal(Prow.Zone.View, Prow.ZoneOf(El("S-0015/218")));
+            var zones = Data.Value.Sheets.SelectMany(s => s.Elements).GroupBy(Prow.ZoneOf).ToDictionary(g => g.Key, g => g.Count());
+            Assert.Equal(12, zones[Prow.Zone.Sheet]);
+            Assert.Equal(85, zones[Prow.Zone.TitleBlock]);
+            // every field is in the right-hand column, below every note there
+            foreach (Prow.Element e in Data.Value.Sheets.SelectMany(s => s.Elements).Where(x => Prow.ZoneOf(x) == Prow.Zone.TitleBlock))
+                Assert.True(Prow.Box.Around(e.Points()).Y1 < 260, e.Id);
+            foreach (Prow.Element e in Data.Value.Sheets.SelectMany(s => s.Elements)
+                                           .Where(x => Prow.ZoneOf(x) == Prow.Zone.Sheet && Prow.Box.Around(x.Points()).X0 >= Prow.RightColumnX))
+                Assert.True(Prow.Box.Around(e.Points()).Y0 > 280, e.Id);
+        }
+
+        [Fact]
         public void View_names_carry_the_sheet_and_the_title()
         {
             Prow.ViewDef v = Sheet("S-0031").View("S-0031-V2");
@@ -105,6 +130,10 @@ namespace DCAutomate.Tests
             Assert.Equal("1:50", Sheet("S-0021").View("S-0021-V5").ScaleText);
             Assert.Equal("S-0021 - SECTION THRO' ALL PLATES", Sheet("S-0021").View("S-0021-V5").Name);
             Assert.Equal("S-0099 - A B", Prow.ViewName("S-0099", " A {[ B ]} "));
+            // in capitals, whatever the markup's title has
+            Assert.Equal("1 Ground preparation", Sheet("S-0015").View("S-0015-P1").Title);
+            Assert.Equal("S-0015 - 1 GROUND PREPARATION", Sheet("S-0015").View("S-0015-P1").Name);
+            Assert.All(Data.Value.Sheets.SelectMany(s => s.Views), x => Assert.Equal(x.Name.ToUpperInvariant(), x.Name));
             // S-0015 keeps its exact scale for the drawing, Revit gets it rounded
             Prow.ViewDef p7 = Sheet("S-0015").View("S-0015-P7");
             Assert.Equal(113, p7.RevitScale);
@@ -116,6 +145,20 @@ namespace DCAutomate.Tests
             // every name is unique, so every view can have its drafting view
             var names = Data.Value.Sheets.SelectMany(s => s.Views).Select(x => x.Name).ToList();
             Assert.Equal(names.Count, names.Distinct().Count());
+        }
+
+        [Fact]
+        public void A_drafting_view_is_known_by_its_name_whatever_its_case_spaces_and_punctuation()
+        {
+            string key = Prow.ViewKey(Sheet("S-0031").View("S-0031-V2").Name);
+            Assert.Equal("S0031WESTABUTMENTSECTIONAA", key);
+            Assert.Equal(key, Prow.ViewKey("S-0031 - West abutment section A-A"));          // as v1.6 named it
+            Assert.Equal(key, Prow.ViewKey(" S-0031 West Abutment Section A/A (PRoW) "));   // by hand, or beside another view's name
+            Assert.NotEqual(key, Prow.ViewKey("S-0031 - WEST ABUTMENT SECTION B-B"));
+            Assert.NotEqual(key, Prow.ViewKey("S-0032 - WEST ABUTMENT SECTION A-A"));
+            // no two views of the set are alike that way
+            var keys = Data.Value.Sheets.SelectMany(s => s.Views).Select(x => Prow.ViewKey(x.Name)).ToList();
+            Assert.Equal(keys.Count, keys.Distinct().Count());
         }
 
         [Fact]
@@ -151,6 +194,110 @@ namespace DCAutomate.Tests
             Assert.Null(Prow.SheetIdOf(null));
         }
 
+        // ------------------------------------------------------------ the model's sheets
+
+        /// <summary>
+        /// This project's model as the owner's photos show it: the title block
+        /// writes Project Number (HTR), SHEET_Number01 to 05 and Sheet Number,
+        /// so Sheet Number 0030 with GHD ZZ BD DR S is HTR-GHD-ZZ-BD-DR-S-0030.
+        /// </summary>
+        private static Prow.Numbering HtrNumbering()
+        {
+            return new Prow.Numbering
+            {
+                ProjectNumber = "HTR",
+                Parts = Prow.PartParameters(new[]
+                {
+                    "SHEET_Number05", "Sheet Number", "SHEET_Number02", "SHEET_Number01", "Drawn By", "SHEET_Number04", "SHEET_Number03",
+                }),
+            };
+        }
+
+        private static Prow.ModelSheet Ms(long id, string number, string name, string parts = null, bool placeholder = false)
+        {
+            return new Prow.ModelSheet
+            {
+                Id = id, Number = number, Name = name, Placeholder = placeholder,
+                Parts = parts == null ? new List<string> { "", "", "", "", "" } : parts.Split('-').ToList(),
+            };
+        }
+
+        /// <summary>The model of the photos: 0020 and 0030 drawn, S-0011 made by v1.5, and two sheets that are no PRoW drawing.</summary>
+        private static List<Prow.ModelSheet> HtrSheets()
+        {
+            Prow.ModelSheet steel = Ms(1, "0020", "STEELWORK GA SHEET 1", "GHD-ZZ-BD-DR-S");
+            Prow.ModelSheet abutment = Ms(2, "0030", "ABUTMENT DETAILS", "GHD-ZZ-BD-DR-S");
+            Prow.ModelSheet bearing = Ms(3, "HTR-GHD-PR-BD-DR-S-0011", "Bearing general arrangement and bearing schedule");
+            foreach (var kv in new Dictionary<string, string>
+            {
+                ["Drawn By"] = "MU", ["Checked By"] = "HA", ["Designed By"] = "AK", ["Approved By"] = "Approver",
+                ["Status"] = "FOR INFORMATION", ["Status Code"] = "S2", ["Comments"] = "",
+            })
+            {
+                abutment.Values[kv.Key] = kv.Value;
+                steel.Values[kv.Key] = kv.Key == "Status Code" ? "" : kv.Value;
+            }
+            foreach (var kv in new Dictionary<string, string>
+            {
+                ["Drawn By"] = "Author", ["Checked By"] = "Checker", ["Designed By"] = "Designer", ["Approved By"] = "Approver",
+                ["Status"] = "", ["Status Code"] = "", ["Comments"] = "",
+            })
+                bearing.Values[kv.Key] = kv.Value;
+            return new List<Prow.ModelSheet>
+            {
+                steel, abutment, bearing,
+                Ms(4, "0021", "STEELWORK GA SHEET 2"),                 // no parts filled in: its Sheet Number says which drawing
+                Ms(5, "0040", "PUMP ROOM", "GHD-ZZ-BD-DR-M"),          // another discipline's drawing 0040
+                Ms(6, "A101", "COVER"),
+            };
+        }
+
+        [Fact]
+        public void A_drawing_number_is_written_from_project_number_parts_and_sheet_number()
+        {
+            Prow.Numbering n = HtrNumbering();
+            Assert.Equal(new[] { "SHEET_Number01", "SHEET_Number02", "SHEET_Number03", "SHEET_Number04", "SHEET_Number05" }, n.Parts);
+            Assert.Equal("SHEET_Number01\u201305", n.PartsLabel);
+            Assert.Equal("HTR-GHD-ZZ-BD-DR-S-0030", Prow.DrawingNumber(Ms(1, "0030", "ABUTMENT DETAILS", "GHD-ZZ-BD-DR-S"), n));
+            // the sheet v1.5 made: all of it in Sheet Number, no part filled in
+            Assert.Equal("HTR-GHD-PR-BD-DR-S-0011", Prow.DrawingNumber(Ms(2, "HTR-GHD-PR-BD-DR-S-0011", "Bearing"), n));
+            // a part left empty is left out
+            Assert.Equal("HTR-GHD-BD-DR-S-0030", Prow.DrawingNumber(Ms(3, "0030", "X", "GHD--BD-DR-S"), n));
+            // no parts in the model: Sheet Number alone
+            Assert.Equal("0030", Prow.DrawingNumber(Ms(1, "0030", "X", "GHD-ZZ-BD-DR-S"), new Prow.Numbering { ProjectNumber = "HTR" }));
+            Assert.Equal("GHD-PR-BD-DR-S", Prow.PartsText(new[] { "GHD", "PR", "BD", "DR", "S" }));
+            Assert.Equal("GHD-?-BD-DR-S", Prow.PartsText(new[] { "GHD", "", "BD", "DR", "S" }));
+            Assert.Equal("(empty)", Prow.PartsText(new[] { "", " " }));
+            // in the order of their number, whatever the order they are found in
+            Assert.Equal(new[] { "SHEET_Number1", "Sheet_Number_2", "SHEET_Number10" },
+                         Prow.PartParameters(new[] { "SHEET_Number10", "Sheet_Number_2", "SHEET_Number1", "Sheet Number", "SHEET_Number10" }));
+            Assert.Equal("Sheet_Number_2", new Prow.Numbering { Parts = { "Sheet_Number_2" } }.PartsLabel);
+        }
+
+        [Fact]
+        public void A_register_number_splits_into_project_code_parts_and_sheet_number()
+        {
+            Prow.NumberParts p = Prow.SplitNumber("HTR-GHD-PR-BD-DR-S-0031", "HTR", 5);
+            Assert.Equal("HTR", p.Project);
+            Assert.Equal(new[] { "GHD", "PR", "BD", "DR", "S" }, p.Parts);
+            Assert.Equal("0031", p.Sheet);
+            // a Project Number with a dash in it
+            p = Prow.SplitNumber("HTR-01-GHD-PR-BD-DR-S-0031", "HTR-01", 5);
+            Assert.Equal("HTR-01", p.Project);
+            Assert.Equal("GHD", p.Parts[0]);
+            Assert.Equal("0031", p.Sheet);
+            // another project's code is still the first piece
+            Assert.Equal("ABC", Prow.SplitNumber("ABC-GHD-PR-BD-DR-S-0031", "HTR", 5).Project);
+            // what comes after the parts stays in Sheet Number
+            Assert.Equal("0031-A", Prow.SplitNumber("HTR-GHD-PR-BD-DR-S-0031-A", "HTR", 5).Sheet);
+            // too few pieces, or an empty one
+            Assert.Null(Prow.SplitNumber("HTR-GHD-0031", "HTR", 5));
+            Assert.Null(Prow.SplitNumber("HTR-GHD--BD-DR-S-0031", "HTR", 5));
+            Assert.Null(Prow.SplitNumber(" ", "HTR", 5));
+            // every number of the register splits for this project
+            Assert.All(Data.Value.Register, r => Assert.Equal("HTR", Prow.SplitNumber(r.Number, "HTR", 5).Project));
+        }
+
         [Fact]
         public void A_drawings_sheet_is_a_real_one_then_the_one_numbered_as_the_register_says()
         {
@@ -159,44 +306,120 @@ namespace DCAutomate.Tests
                 new Prow.RegisterEntry { Id = "S-0020", Number = "HTR-GHD-PR-BD-DR-S-0020", Title = "Steelwork GA (sheet 1)" },
                 new Prow.RegisterEntry { Id = "S-0031", Number = "HTR-GHD-PR-BD-DR-S-0031", Title = "West abutment layout" },
             };
-            var sheets = new[]
+            var sheets = new List<Prow.ModelSheet>
             {
-                (Number: "HTR-GHD-ZZ-BD-DR-S-0020", Placeholder: false),
-                (Number: "HTR-GHD-PR-BD-DR-S-0020", Placeholder: false),
-                (Number: "A101", Placeholder: false),
-                (Number: "HTR-GHD-PR-BD-DR-S-0031", Placeholder: true),
-                (Number: "OLD-S-0031", Placeholder: false),
+                Ms(1, "HTR-GHD-ZZ-BD-DR-S-0020", "a"), Ms(2, "HTR-GHD-PR-BD-DR-S-0020", "b"), Ms(3, "A101", "c"),
+                Ms(4, "HTR-GHD-PR-BD-DR-S-0031", "d", placeholder: true), Ms(5, "OLD-S-0031", "e"),
             };
-            var byDrawing = Prow.SheetsByDrawing(sheets, s => s.Number, s => s.Placeholder, register);
+            var whole = new Prow.Numbering();
+            Dictionary<string, Prow.ModelSheet> byDrawing = Prow.SheetsByDrawing(sheets, whole, register);
             Assert.Equal(2, byDrawing.Count);
-            Assert.Equal("HTR-GHD-PR-BD-DR-S-0020", byDrawing["S-0020"].Number);    // the register's number
-            Assert.Equal("OLD-S-0031", byDrawing["s-0031"].Number);                 // a real sheet before a placeholder
+            Assert.Equal(2, byDrawing["S-0020"].Id);        // the register's number
+            Assert.Equal(5, byDrawing["s-0031"].Id);        // a real sheet before a placeholder
             // without the register: real sheets first, then by number
-            Assert.Equal("HTR-GHD-PR-BD-DR-S-0020", Prow.SheetsByDrawing(sheets, s => s.Number, s => s.Placeholder)["S-0020"].Number);
-            var zzFirst = new[] { (Number: "HTR-GHD-ZZ-BD-DR-S-0020", Placeholder: false), (Number: "B-S-0020", Placeholder: false) };
-            Assert.Equal("B-S-0020", Prow.SheetsByDrawing(zzFirst, s => s.Number, s => s.Placeholder)["S-0020"].Number);
-            Assert.Equal("HTR-GHD-ZZ-BD-DR-S-0020",
-                         Prow.SheetsByDrawing(zzFirst, s => s.Number, s => s.Placeholder,
-                                              new[] { new Prow.RegisterEntry { Id = "S-0020", Number = "htr-ghd-zz-bd-dr-s-0020" } })["S-0020"].Number);
+            Assert.Equal(2, Prow.SheetsByDrawing(sheets, whole)["S-0020"].Id);
+            var zzFirst = new List<Prow.ModelSheet> { Ms(1, "HTR-GHD-ZZ-BD-DR-S-0020", "a"), Ms(2, "B-S-0020", "b") };
+            Assert.Equal(2, Prow.SheetsByDrawing(zzFirst, whole)["S-0020"].Id);
+            Assert.Equal(1, Prow.SheetsByDrawing(zzFirst, whole,
+                                                 new[] { new Prow.RegisterEntry { Id = "S-0020", Number = "htr-ghd-zz-bd-dr-s-0020" } })["S-0020"].Id);
         }
 
         [Fact]
-        public void Create_sheets_offers_the_missing_drawings_and_the_sheets_the_register_numbers_or_names_otherwise()
+        public void In_this_projects_model_a_sheet_is_the_drawing_its_title_block_numbers()
+        {
+            Prow.Numbering n = HtrNumbering();
+            List<Prow.ModelSheet> sheets = HtrSheets();
+            Dictionary<string, Prow.ModelSheet> by = Prow.SheetsByDrawing(sheets, n, Data.Value.Register);
+            Assert.Equal(new[] { "S-0011", "S-0020", "S-0021", "S-0030" }, by.Keys.OrderBy(k => k, StringComparer.Ordinal));
+            Assert.Equal(2, by["S-0030"].Id);
+            Assert.Equal(3, by["S-0011"].Id);                       // all of its number in Sheet Number
+            Assert.Equal(4, by["S-0021"].Id);                       // no parts filled in, Sheet Number 0021
+            Assert.Equal("S-0030", Prow.DrawingOf(sheets[1], n, Data.Value.Register));
+            Assert.Null(Prow.DrawingOf(sheets[4], n, Data.Value.Register));     // HTR-GHD-ZZ-BD-DR-M-0040
+            // with no parts in the model, 0021 is no drawing
+            Assert.Null(Prow.DrawingOf(sheets[3], new Prow.Numbering { ProjectNumber = "HTR" }, Data.Value.Register));
+        }
+
+        [Fact]
+        public void Create_sheets_numbers_new_drawings_by_their_parts_and_locks_out_the_ones_the_model_has()
+        {
+            Prow.Numbering n = HtrNumbering();
+            List<Prow.ModelSheet> sheets = HtrSheets();
+            var o = new Prow.SheetOptions { Split = true, Caps = true, FillFrom = sheets[1] };
+            Prow.SheetPlan plan = Prow.PlanSheets(Data.Value.Register, sheets, n, o);
+            Assert.True(plan.Split);
+            Assert.Empty(plan.OtherProjects);
+            Assert.Equal(new[] { "Checked By", "Designed By", "Drawn By", "Status", "Status Code" }, plan.Fill.Select(kv => kv.Key));
+            Assert.Equal("FOR INFORMATION", plan.Fill.Single(kv => kv.Key == "Status").Value);
+
+            // a sheet for each drawing the model lacks, but S-0040, whose Sheet Number another drawing has
+            Assert.Equal(new[] { "S-0010", "S-0015", "S-0031", "S-0032", "S-0033", "S-0040", "S-0050" }, plan.Missing.Select(d => d.Entry.Id));
+            Assert.Equal(new[] { "S-0010", "S-0015", "S-0031", "S-0032", "S-0033", "S-0050" }, plan.Makeable.Select(d => d.Entry.Id));
+            Assert.Equal("Sheet Number 0040 is taken by 0040 - PUMP ROOM", plan.Drawings.Single(d => d.Entry.Id == "S-0040").Locked);
+            Prow.DrawingPlan west = plan.Drawings.Single(d => d.Entry.Id == "S-0031");
+            Assert.Equal("0031", west.Number);
+            Assert.Equal(new[] { "GHD", "PR", "BD", "DR", "S" }, west.Parts);
+            Assert.Equal("WEST ABUTMENT LAYOUT", west.Name);
+            Assert.Equal("HTR-GHD-PR-BD-DR-S-0031", west.DrawingNumber);
+            Assert.Equal(new[] { "Checked By", "Designed By", "Drawn By", "Status", "Status Code" }, west.Fill);
+
+            // and what the sheets in the model are given
+            Assert.Equal(new[] { "S-0011", "S-0020", "S-0021", "S-0030" }, plan.Updates.Select(d => d.Entry.Id));
+            Prow.DrawingPlan bearing = plan.Drawings.Single(d => d.Entry.Id == "S-0011");
+            Assert.True(bearing.Renumber && bearing.Reparts && bearing.Rename);     // 0011, GHD-PR-BD-DR-S, in capitals
+            Assert.Null(bearing.RenumberBlocked);
+            Assert.Equal("BEARING GENERAL ARRANGEMENT AND BEARING SCHEDULE", bearing.Name);
+            Assert.Equal(new[] { "Checked By", "Designed By", "Drawn By", "Status", "Status Code" }, bearing.Fill);   // Revit's "Author" is no name
+            Prow.DrawingPlan steel = plan.Drawings.Single(d => d.Entry.Id == "S-0020");
+            Assert.False(steel.Renumber);
+            Assert.True(steel.Reparts);                                            // ZZ for PR
+            Assert.True(steel.Rename);                                             // STEELWORK GA (SHEET 1)
+            Assert.Equal(new[] { "Status Code" }, steel.Fill);                      // only what it has not filled in
+            Prow.DrawingPlan deck = plan.Drawings.Single(d => d.Entry.Id == "S-0021");
+            Assert.False(deck.Renumber);
+            Assert.True(deck.Reparts && deck.Rename);
+            Assert.Empty(deck.Fill);                                               // the parameters are not on it
+            Prow.DrawingPlan abutment = plan.Drawings.Single(d => d.Entry.Id == "S-0030");
+            Assert.True(abutment.Reparts && abutment.Rename && !abutment.Renumber);
+            Assert.Equal("ABUTMENT GENERAL ARRANGEMENT", abutment.Name);
+            Assert.Empty(abutment.Fill);                                           // the sheet they come from
+            Assert.Equal(0, plan.InLine);
+
+            // names as the register writes them, without capitals
+            o.Caps = false;
+            Assert.Equal("West abutment layout", Prow.PlanSheets(Data.Value.Register, sheets, n, o).Drawings.Single(d => d.Entry.Id == "S-0031").Name);
+            // a parameter skipped is neither given nor filled in
+            o.Skip.Add("Status Code");
+            plan = Prow.PlanSheets(Data.Value.Register, sheets, n, o);
+            Assert.DoesNotContain("Status Code", plan.Drawings.Single(d => d.Entry.Id == "S-0031").Fill);
+            Assert.Empty(plan.Drawings.Single(d => d.Entry.Id == "S-0020").Fill);
+        }
+
+        [Fact]
+        public void With_sheet_number_holding_the_whole_number_the_sheets_are_offered_as_before()
         {
             // the sheets the markups were made on, as the dashboard records them
-            var have = new Dictionary<string, (string Number, string Name)>(StringComparer.OrdinalIgnoreCase);
-            foreach (Prow.SheetDef s in Data.Value.Sheets.Where(s => s.ExistingNumber != null))
-                have[s.Id] = (s.ExistingNumber, s.ExistingTitle);
-            Prow.SheetPlan plan = Prow.PlanSheets(Data.Value.Register, have);
-            Assert.Equal(new[] { "S-0011", "S-0015", "S-0031", "S-0032", "S-0033", "S-0050" }, plan.Missing.Select(r => r.Id));
-            Assert.Equal(new[] { "S-0020", "S-0021", "S-0030", "S-0040" }, plan.Updates.Select(u => u.Entry.Id));
-            Assert.All(plan.Updates, u => Assert.True(u.Renumber && u.Rename));
+            List<Prow.ModelSheet> sheets = Data.Value.Sheets.Where(s => s.ExistingNumber != null)
+                .Select((s, i) => new Prow.ModelSheet { Id = i + 1, Number = s.ExistingNumber, Name = s.ExistingTitle }).ToList();
+            Prow.SheetPlan plan = Prow.PlanSheets(Data.Value.Register, sheets, new Prow.Numbering { ProjectNumber = "HTR" });
+            Assert.False(plan.Split);
+            Assert.Equal(new[] { "S-0011", "S-0015", "S-0031", "S-0032", "S-0033", "S-0050" }, plan.Makeable.Select(d => d.Entry.Id));
+            Assert.Equal(plan.Missing.Count(), plan.Makeable.Count());
+            Assert.Equal(new[] { "S-0020", "S-0021", "S-0030", "S-0040" }, plan.Updates.Select(d => d.Entry.Id));
+            Assert.All(plan.Updates, d => Assert.True(d.Renumber && d.Rename && !d.Reparts && d.Parts == null));
             Assert.Equal(1, plan.InLine);                                           // S-0010
-            Prow.SheetUpdate deck = plan.Updates.Single(u => u.Entry.Id == "S-0021");
-            Assert.Equal("HTR-GHD-ZZ-BD-DR-S-0021", deck.Number);
-            Assert.Equal("Steelwork GA sheet 2", deck.Name);
-            Assert.Equal("HTR-GHD-PR-BD-DR-S-0021", deck.Entry.Number);
-            Assert.Equal("Bridge deck general arrangement", deck.Entry.Title);
+            Prow.DrawingPlan deck = plan.Updates.Single(d => d.Entry.Id == "S-0021");
+            Assert.Equal("HTR-GHD-ZZ-BD-DR-S-0021", deck.Sheet.Number);
+            Assert.Equal("Steelwork GA sheet 2", deck.Sheet.Name);
+            Assert.Equal("HTR-GHD-PR-BD-DR-S-0021", deck.Number);
+            Assert.Equal("Bridge deck general arrangement", deck.Name);
+            // parts in the model but the split turned off: whole numbers, the parts left alone
+            Prow.SheetPlan off = Prow.PlanSheets(Data.Value.Register, sheets, HtrNumbering(), new Prow.SheetOptions { Split = false });
+            Assert.False(off.Split);
+            deck = off.Updates.Single(d => d.Entry.Id == "S-0021");
+            Assert.Equal("HTR-GHD-PR-BD-DR-S-0021", deck.Number);
+            Assert.Null(deck.Parts);
+            Assert.False(deck.Reparts);
         }
 
         [Fact]
@@ -204,23 +427,78 @@ namespace DCAutomate.Tests
         {
             var entry = new Prow.RegisterEntry { Id = "S-0031", Number = "HTR-GHD-PR-BD-DR-S-0031", Title = "West abutment layout" };
             Func<Prow.RegisterEntry, string, string, Prow.SheetPlan> plan = (r, number, name) => Prow.PlanSheets(
-                new[] { r }, new Dictionary<string, (string Number, string Name)>(StringComparer.OrdinalIgnoreCase) { ["S-0031"] = (number, name) });
+                new[] { r }, new List<Prow.ModelSheet> { new Prow.ModelSheet { Id = 1, Number = number, Name = name } }, new Prow.Numbering());
             // spaces at either end are no difference
             Assert.Equal(1, plan(entry, " HTR-GHD-PR-BD-DR-S-0031 ", "West abutment layout ").InLine);
             // case is
-            Prow.SheetUpdate u = Assert.Single(plan(entry, "HTR-GHD-PR-BD-DR-S-0031", "West Abutment Layout").Updates);
+            Prow.DrawingPlan u = Assert.Single(plan(entry, "HTR-GHD-PR-BD-DR-S-0031", "West Abutment Layout").Updates);
             Assert.False(u.Renumber);
             Assert.True(u.Rename);
             u = Assert.Single(plan(entry, "htr-ghd-pr-bd-dr-s-0031", "West abutment layout").Updates);
             Assert.True(u.Renumber);
+            Assert.Null(u.RenumberBlocked);
             Assert.False(u.Rename);
             // a register entry without a title leaves the name, one without a number the number
             var untitled = new Prow.RegisterEntry { Id = "S-0031", Number = "HTR-GHD-PR-BD-DR-S-0031", Title = " " };
             Assert.Equal(1, plan(untitled, "HTR-GHD-PR-BD-DR-S-0031", "Anything").InLine);
             var unnumbered = new Prow.RegisterEntry { Id = "S-0031", Number = null, Title = "West abutment layout" };
             Assert.Equal(1, plan(unnumbered, "X-S-0031", "West abutment layout").InLine);
-            // no sheet: a new one
-            Assert.Single(Prow.PlanSheets(new[] { entry }, new Dictionary<string, (string Number, string Name)>()).Missing);
+            // no sheet: a new one, which needs a number
+            Assert.Single(Prow.PlanSheets(new[] { entry }, new List<Prow.ModelSheet>(), new Prow.Numbering()).Makeable);
+            Assert.Equal("the register gives it no number",
+                         Prow.PlanSheets(new[] { unnumbered }, new List<Prow.ModelSheet>(), new Prow.Numbering()).Drawings.Single().Locked);
+            // in capitals, a name in capitals is no difference
+            Assert.Equal(1, Prow.PlanSheets(new[] { entry },
+                                            new List<Prow.ModelSheet> { new Prow.ModelSheet { Id = 1, Number = entry.Number, Name = "WEST ABUTMENT LAYOUT" } },
+                                            new Prow.Numbering(), new Prow.SheetOptions { Caps = true }).InLine);
+            // a Sheet Number another sheet has is shown, not offered
+            var model = new List<Prow.ModelSheet>
+            {
+                Ms(1, "HTR-GHD-PR-BD-DR-S-0031", "WEST ABUTMENT LAYOUT"),
+                Ms(2, "0031", "PUMP ROOM", "GHD-ZZ-BD-DR-M"),
+            };
+            Prow.DrawingPlan west = Prow.PlanSheets(new[] { entry }, model, HtrNumbering(), new Prow.SheetOptions { Caps = true }).Drawings.Single();
+            Assert.Equal(1, west.Sheet.Id);
+            Assert.True(west.Renumber && west.Reparts && !west.Rename);
+            Assert.Equal("0031 - PUMP ROOM has it", west.RenumberBlocked);
+            // two new drawings wanting one Sheet Number: the first has it
+            var twins = new[]
+            {
+                entry, new Prow.RegisterEntry { Id = "S-0031X", Number = "HTR-GHD-PR-BD-DR-X-0031", Title = "Twin" },
+            };
+            Prow.SheetPlan both = Prow.PlanSheets(twins, new List<Prow.ModelSheet>(), HtrNumbering());
+            Assert.Null(both.Drawings[0].Locked);
+            Assert.Equal("Sheet Number 0031 goes to S-0031 already", both.Drawings[1].Locked);
+            // a number that does not split into the parts
+            var short1 = new Prow.RegisterEntry { Id = "S-0099", Number = "HTR-S-0099", Title = "Short" };
+            Assert.Equal("HTR-S-0099 does not split into Project Number, SHEET_Number01\u201305 and Sheet Number",
+                         Prow.PlanSheets(new[] { short1 }, new List<Prow.ModelSheet>(), HtrNumbering()).Drawings.Single().Locked);
+            // a register of another project
+            var other = new Prow.RegisterEntry { Id = "S-0031", Number = "ABC-GHD-PR-BD-DR-S-0031", Title = "West" };
+            Assert.Equal(new[] { "ABC" }, Prow.PlanSheets(new[] { other }, new List<Prow.ModelSheet>(), HtrNumbering()).OtherProjects);
+        }
+
+        [Fact]
+        public void Not_filled_in_is_empty_or_what_revit_gives_every_new_sheet()
+        {
+            Assert.True(Prow.NotFilledIn("Drawn By", "Author"));
+            Assert.True(Prow.NotFilledIn("Approved By", " Approver "));
+            Assert.True(Prow.NotFilledIn("Checked By", "Checker"));
+            Assert.True(Prow.NotFilledIn("Designed By", "Designer"));
+            Assert.True(Prow.NotFilledIn("Status", " "));
+            Assert.True(Prow.NotFilledIn("Status", null));
+            Assert.False(Prow.NotFilledIn("Drawn By", "MU"));
+            Assert.False(Prow.NotFilledIn("Comments", "Author"));       // only where Revit puts it
+            var from = new Prow.ModelSheet();
+            from.Values["Status"] = "FOR INFORMATION ";
+            from.Values["Approved By"] = "Approver";
+            from.Values["SHEET_Number02"] = "ZZ";
+            from.Values["Comments"] = "";
+            List<KeyValuePair<string, string>> give = Prow.FillValues(from, HtrNumbering());
+            Assert.Equal(new[] { "Status" }, give.Select(kv => kv.Key));
+            Assert.Equal("FOR INFORMATION", give[0].Value);
+            Assert.Empty(Prow.FillValues(from, HtrNumbering(), new[] { "Status" }));
+            Assert.Empty(Prow.FillValues(null, HtrNumbering()));
         }
 
         // ------------------------------------------------------------ placing on paper
@@ -448,6 +726,186 @@ namespace DCAutomate.Tests
             Assert.True(note.Opaque);
             Assert.False(note.Framed);
             Assert.Empty(p.Masks);
+        }
+
+        // ------------------------------------------------------------ lists
+
+        [Fact]
+        public void A_list_marker_is_a_number_a_letter_or_a_bullet_before_the_item()
+        {
+            ProwPlan.Marker m = ProwPlan.MarkerOf("1. THIS OUTLINE CONSTRUCTION SEQUENCE");
+            Assert.Equal(ProwPlan.ListKind.Numbers, m.Kind);
+            Assert.Equal(1, m.Number);
+            Assert.Equal("THIS OUTLINE CONSTRUCTION SEQUENCE", m.Text);
+            Assert.Equal(3, m.TextStart);
+            m = ProwPlan.MarkerOf("   c) PROPS (ERECTION)");
+            Assert.Equal(ProwPlan.ListKind.LowerLetters, m.Kind);
+            Assert.Equal(3, m.Number);
+            Assert.Equal(3, m.Lead);
+            Assert.Equal(ProwPlan.ListKind.LowerLetters, ProwPlan.MarkerOf("b. DYNAMIC LOAD TESTING:").Kind);
+            Assert.Equal(12, ProwPlan.MarkerOf("(12) TRESTLES").Number);
+            Assert.Equal(ProwPlan.ListKind.UpperLetters, ProwPlan.MarkerOf("B) SECOND").Kind);
+            Assert.Equal(ProwPlan.ListKind.Bullet, ProwPlan.MarkerOf("- ALL TRANSITION FIXED").Kind);
+            Assert.Equal(ProwPlan.ListKind.Bullet, ProwPlan.MarkerOf("\u2022 ITEM").Kind);
+            // not items Revit can list, or not items at all
+            foreach (string s in new[] { "a1) TOP CHORD BOLTED SPLICE", "ii. SECOND", "1.5 M", "1:20", "2 No. M20 BOLTS",
+                                         "e.g. GRAVEL", "* SEE NOTE 3", "-5.000", "A. N. OTHER", "1.", "NOTES" })
+                Assert.Null(ProwPlan.MarkerOf(s));
+        }
+
+        private static List<ProwPlan.TextOp> Notes(string id)
+        {
+            return ProwPlan.Build(El(id), Data.Value.Styles).Texts;
+        }
+
+        [Fact]
+        public void Numbered_notes_become_a_revit_list_with_each_item_kept_whole()
+        {
+            // the sheet's NOTES on S-0015: the heading, then three items that run over several lines
+            List<ProwPlan.TextOp> notes = Notes("S-0015/530");
+            Assert.Equal(2, notes.Count);
+            Assert.False(notes[0].IsList);
+            Assert.Equal("NOTES", notes[0].Text);
+            ProwPlan.TextOp list = notes[1];
+            Assert.True(list.IsList);
+            Assert.Equal(new[] { 1, 2, 3 }, list.Paras.Select(p => p.Number));
+            Assert.All(list.Paras, p => Assert.Equal(ProwPlan.ListKind.Numbers, p.Kind));
+            Assert.All(list.Paras, p => Assert.Equal(0, p.Level));
+            Assert.Equal("THIS OUTLINE CONSTRUCTION SEQUENCE IS INDICATIVE ONLY AND IS TO BE AGREED\v" +
+                         "BETWEEN THE PERMANENT WORKS DESIGNER (GHD), THE MAIN CONTRACTOR (FUW)\v" +
+                         "AND ITS SUB-CONTRACTORS, THE CLIENT (PW) AND HAVANT BOROUGH COUNCIL'S\v" +
+                         "TECHNICAL APPROVAL AUTHORITY (TAA).", list.Paras[0].Text);
+            Assert.Equal("ALL LIFTING WEIGHT ESTIMATES ARE TO BE VALIDATED BY THE STEELWORK\vFABRICATOR.", list.Paras[2].Text);
+            // Revit is given the items, "\r" between them; the markup's lines are kept for where Revit will not take a list
+            Assert.Equal(string.Join("\r", list.Paras.Select(p => p.Text)), list.Text);
+            Assert.StartsWith("1. THIS OUTLINE CONSTRUCTION SEQUENCE IS INDICATIVE ONLY AND IS TO BE AGREED\rBETWEEN", list.Plain);
+            Assert.Equal(9 - 1, list.Plain.Split('\r').Length);
+        }
+
+        [Fact]
+        public void Sub_points_are_a_level_further_in()
+        {
+            ProwPlan.TextOp list = Notes("S-0015/675")[1];      // TEMPORARY WORKS DESIGN REQUIREMENTS
+            Assert.Equal(new[] { "N1/0", "N2/0", "L1/1", "L2/1", "L3/1", "L4/1", "L5/1" }, Shape(list.Paras));
+            Assert.Equal("WORKING PLATFORM OR FOUNDATIONS FOR LAYDOWN / WORKING AREA\v(ERECTION)", list.Paras[3].Text);
+            Assert.Equal(new[] { 0 }, ProwPlan.ListStarts(list.Paras).Distinct());
+        }
+
+        /// <summary>"N1/0": kind (Numbers, Letters, Bullet, - for none), number, level.</summary>
+        private static IEnumerable<string> Shape(IEnumerable<ProwPlan.Para> paras)
+        {
+            return paras.Select(p => (p.Kind == ProwPlan.ListKind.Numbers ? "N" : p.Kind == ProwPlan.ListKind.LowerLetters ? "L"
+                                      : p.Kind == ProwPlan.ListKind.Bullet ? "B" : "-") + p.Number + "/" + p.Level);
+        }
+
+        [Fact]
+        public void An_items_next_lines_under_its_text_stay_in_it()
+        {
+            // S-0011's bearing replacement notes: each item's next lines start under its text, not its number
+            List<ProwPlan.TextOp> notes = Notes("S-0011/98");
+            Assert.Equal(2, notes.Count);
+            Assert.Equal("BEARING REPLACEMENT NOTES", notes[0].Text);
+            ProwPlan.TextOp list = notes[1];
+            Assert.Equal(3, list.Paras.Count);
+            Assert.Equal("BRIDGE TO BE JACKED AT DESIGNATED JACKING POINTS\vMAXIMUM JACKING FORCE 180KN PER JACK", list.Paras[0].Text);
+            Assert.Equal(2, list.Paras[2].Text.Count(c => c == '\v'));
+            // the safety box every sheet carries: three numbered risks under CONSTRUCTION
+            ProwPlan.TextOp she = Notes("S-0033/9").Single(t => t.IsList);
+            Assert.Equal(new[] { 1, 2, 3 }, she.Paras.Select(p => p.Number));
+            Assert.StartsWith("CONTRACTOR TO BE AWARE OF TEMPORARY WORKS\vREQUIREMENTS", she.Paras[1].Text);
+        }
+
+        [Fact]
+        public void Lines_that_are_not_items_stay_paragraphs_of_their_own()
+        {
+            // a) to g) are a list; a1) to x1) are labels Revit's lists cannot write
+            ProwPlan.TextOp list = Notes("S-0015/218")[1];
+            Assert.Equal(15, list.Paras.Count);
+            Assert.Equal(7, list.Paras.Count(p => p.Kind == ProwPlan.ListKind.LowerLetters));
+            Assert.Equal("a1) TOP CHORD BOLTED SPLICE", list.Paras[7].Text);
+            Assert.Equal(ProwPlan.ListKind.None, list.Paras[7].Kind);
+            Assert.Equal("VERTICAL END POST SHS 200x200x12.5 S355J2H", list.Paras[6].Text);
+            // a heading before the items: "COMPLETE WITH" a) b)
+            ProwPlan.TextOp withList = Assert.Single(Notes("S-0015/219"));
+            Assert.Equal(new[] { ProwPlan.ListKind.None, ProwPlan.ListKind.None, ProwPlan.ListKind.LowerLetters, ProwPlan.ListKind.LowerLetters },
+                         withList.Paras.Select(p => p.Kind));
+            // a dash is a bullet, and the line it ran on to stays in the item
+            ProwPlan.TextOp bullet = Assert.Single(Notes("S-0011/87"));
+            Assert.Equal(ProwPlan.ListKind.Bullet, Assert.Single(bullet.Paras).Kind);
+            Assert.Equal("ALL TRANSITION FIXED AND ROTATION\vALL ROUND", bullet.Paras[0].Text);
+        }
+
+        [Fact]
+        public void A_list_broken_by_a_paragraph_goes_on_from_its_number()
+        {
+            // S-0040's piling notes: 4. has sub-points a. b., then a line under 4.'s text, then 5.
+            List<ProwPlan.TextOp> notes = Notes("S-0040/64");
+            ProwPlan.TextOp piling = notes.Single(t => t.IsList && t.Paras.Count == 8);
+            Assert.Equal(new[] { "N1/0", "N2/0", "N3/0", "N4/0", "L1/1", "L2/1", "-0/1", "N5/0" }, Shape(piling.Paras));
+            Assert.Equal("(THE TERM SETTLEMENT INCLUDES ELASTIC SHORTENING OF THE PILE ITSELF)", piling.Paras[6].Text);
+            // Revit starts the list again after that line: it is started at 5
+            Assert.Equal(new[] { 0, 0, 0, 0, 0, 0, 0, 5 }, ProwPlan.ListStarts(piling.Paras));
+            // b. on its own, after a. in a note above it, starts at b
+            ProwPlan.TextOp b = notes.Single(t => t.IsList && t.Paras[0].Text.StartsWith("DYNAMIC LOAD TESTING:", StringComparison.Ordinal));
+            Assert.Equal(new[] { 2 }, ProwPlan.ListStarts(b.Paras));
+        }
+
+        [Fact]
+        public void A_list_revit_would_number_otherwise_stays_as_written()
+        {
+            Func<string, double, Prow.TextLine> line = (text, y) => new Prow.TextLine
+            {
+                Text = text, Baseline = new P(10, y), CapTopLeft = new P(10, y + 2.5), WidthMm = 1.7 * text.Length,
+            };
+            var styles = new Prow.Styles();
+            Assert.Null(ProwPlan.ListParagraphs(new[] { line("1. ONE", 100), line("2. TWO", 96), line("4. FOUR", 92) }, styles));
+            Assert.Null(ProwPlan.ListParagraphs(new[] { line("a) ONE", 100), line("1. TWO", 96) }, styles));
+            Assert.Null(ProwPlan.ListParagraphs(new[] { line("NOTES", 100), line("THE END", 96) }, styles));
+            List<ProwPlan.Para> ok = ProwPlan.ListParagraphs(new[] { line("3. THREE", 100), line("4. FOUR", 96) }, styles);
+            Assert.Equal(new[] { 3, 0 }, ProwPlan.ListStarts(ok));
+            // grouped as before where the lines further in are no list Revit can write
+            Prow.Element e = new Prow.Element { Id = "X/1" };
+            e.Texts.Add(line("1. ONE", 100));
+            e.Texts.Add(new Prow.TextLine { Text = "MORE", Baseline = new P(14, 96), CapTopLeft = new P(14, 98.5), WidthMm = 7 });
+            e.Texts.Add(line("3. THREE", 92));
+            Assert.Equal(3, ProwPlan.Build(e, styles).Texts.Count);
+            Assert.All(ProwPlan.Build(e, styles).Texts, t => Assert.False(t.IsList));
+        }
+
+        [Fact]
+        public void Notes_without_a_list_are_written_as_before()
+        {
+            foreach (Prow.SheetDef s in Data.Value.Sheets)
+                foreach (Prow.Element e in s.Elements)
+                    foreach (ProwPlan.TextOp t in ProwPlan.Build(e, Data.Value.Styles).Texts.Where(x => !x.IsList))
+                    {
+                        Assert.Equal(t.Plain, t.Text);
+                        Assert.DoesNotContain("\v", t.Text);
+                    }
+            int lists = Data.Value.Sheets.SelectMany(s => s.Elements)
+                            .SelectMany(e => ProwPlan.Build(e, Data.Value.Styles).Texts).Count(t => t.IsList);
+            Assert.Equal(22, lists);
+        }
+
+        [Fact]
+        public void Notes_take_general_notes_and_hatches_and_white_boxes_white_where_the_model_has_them()
+        {
+            var texts = new[] { "2.5mm Arial", "General Notes - (Opaque)", "General Notes" };
+            Assert.Equal("General Notes - (Opaque)", Prow.PickType(null, Prow.PreferredTextType, texts));
+            // a model without it: PRoW's own, one per markup text size
+            Assert.Equal("", Prow.PickType(null, Prow.PreferredTextType, new[] { "2.5mm Arial" }));
+            // what was picked last time, where the model has it - PRoW's own too
+            Assert.Equal("2.5mm Arial", Prow.PickType("2.5mm Arial", Prow.PreferredTextType, texts));
+            Assert.Equal("", Prow.PickType("", Prow.PreferredTextType, texts));
+            // a type picked before that the model no longer has: as if none was
+            Assert.Equal("General Notes - (Opaque)", Prow.PickType("Gone", Prow.PreferredTextType, texts));
+            // a name is found in any case, and the model's spelling kept
+            var regions = new[] { "Diagonal Crosshatch", "Solid Black", "White" };
+            Assert.Equal("White", Prow.PickType(null, Prow.PreferredRegionType, regions));
+            Assert.Equal("White", Prow.PickType("WHITE", Prow.PreferredRegionType, regions));
+            // solid fills stay solid black unless another type was picked
+            Assert.Equal("", Prow.PickType(null, null, regions));
+            Assert.Equal("Solid Black", Prow.PickType("Solid Black", null, regions));
         }
 
         [Fact]

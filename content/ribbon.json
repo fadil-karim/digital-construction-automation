@@ -923,7 +923,7 @@
           "type": "pushbutton",
           "name": "ProwCreateSheets",
           "title": "Create\nSheets",
-          "tooltip": "Bring the model's sheets in line with the PRoW drawing register: make the sheets it does not have yet - the dashboard's new drawings - and give the ones it has the register's number and name. Before anything changes, a list shows each new sheet, and each number and name as it is and as it will be: tick all of it, a sheet at a time, or one by one. A drawing's sheet is the one whose number ends in its S-number; new sheets take the title block the PRoW sheets already use.",
+          "tooltip": "Bring the model's sheets in line with the PRoW drawing register: make the sheets it does not have yet and give the ones it has the register's number and name. The drawing number is read as the title block writes it - Project Number, SHEET_Number01-05 and Sheet Number where the model keeps it in parts - so a drawing that has its sheet is locked out. Sheet Number can take only the last part, names can go in capitals, and the other parameters can be filled in as on a sheet already done. Before anything changes, a list shows each new sheet and each difference as it is and as it will be: tick all of it, a sheet at a time, or one by one.",
           "author": "Fid",
           "class": "DCAutomate.Commands.ProwCreateSheetsCommand",
           "source": "",
@@ -935,7 +935,7 @@
           "type": "pushbutton",
           "name": "ProwDraftingViews",
           "title": "Drafting\nViews",
-          "tooltip": "Make a drafting view for each view of the PRoW sheets - all of them, or the ones ticked in a tree by sheet - named after its sheet and title, at its scale. It can draw each view's markups in it, and place each view on its sheet where it sits on the PDF. Run it again to redraw: the markups it drew before are replaced.",
+          "tooltip": "Make a drafting view for each view of the PRoW sheets - all of them, or the ones ticked in a tree by sheet - named in capitals after its sheet and title, at its scale. It can draw each view's markups in it - text in General Notes - (Opaque), numbered and bulleted notes as Revit lists, hatches and white boxes in White, where the model has them - and place each view on its sheet where it sits on the PDF. Run it again to redraw: the markups it drew before are replaced.",
           "author": "Fid",
           "class": "DCAutomate.Commands.ProwDraftingViewsCommand",
           "source": "",
@@ -947,13 +947,25 @@
           "type": "pushbutton",
           "name": "ProwCopyMarkups",
           "title": "Copy\nMarkups",
-          "tooltip": "Copy the markups of the ticked PRoW views into the active view, where they sit on the PDF: onto a sheet, through a placed view's viewport, or from a view's origin. Text keeps its arrows as Revit leaders pointing where the markup points; dimensions go on the markup's own lines only, never the model; lines take Revit's standard line styles and hatches the default filled region type, ready to restyle.",
+          "tooltip": "Copy the markups of the ticked PRoW views into the active view, where they sit on the PDF: onto a sheet - its notes outside the views too - through a placed view's viewport, or from a view's origin. Text keeps its arrows as Revit leaders pointing where the markup points, and numbered and bulleted notes become Revit lists; dimensions go on the markup's own lines only, never the model; text and regions take the types picked, lines Revit's standard line styles, ready to restyle.",
           "author": "Fid",
           "class": "DCAutomate.Commands.ProwCopyMarkupsCommand",
           "source": "",
           "icon": "icons/ProwBridge/ProwCopyMarkups.png",
           "icon_dark": "icons/ProwBridge/ProwCopyMarkups.dark.png",
           "bundle": "04_CopyMarkups"
+        },
+        {
+          "type": "pushbutton",
+          "name": "ProwPlaceViews",
+          "title": "Place\nViews",
+          "tooltip": "Find the drafting views of the PRoW drawings - made by Drafting Views or by hand, named after the drawing and the view - and put them on their sheets where they sit on the PDF. A tree by sheet shows what can be placed; a view already on a sheet, without a sheet yet or not found is greyed out with the reason. Each sheet's notes and lists outside its views can be drawn on the sheet as well.",
+          "author": "Fid",
+          "class": "DCAutomate.Commands.ProwPlaceViewsCommand",
+          "source": "",
+          "icon": "icons/ProwBridge/ProwPlaceViews.png",
+          "icon_dark": "icons/ProwBridge/ProwPlaceViews.dark.png",
+          "bundle": "05_PlaceViews"
         }
       ]
     }

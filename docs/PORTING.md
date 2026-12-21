@@ -690,8 +690,8 @@ the 61 button titles and authors, the order of panels and buttons (the
 order pyMEP's startup hook sorted the tab into), all 37 dialog layouts
 apart from the root line carrying `x:Class`, and all 118 icons (byte for
 byte). The three bundled HTML pages differ only where visible text names
-the product. The panel after them, PRoW Bridge, with its four buttons, its
-dialog, its eight icons and its bundled pages, is DCAutomate's own (13.2).
+the product. The panel after them, PRoW Bridge, with its five buttons, its
+two dialogs, its ten icons and its bundled pages, is DCAutomate's own (13.2).
 
 ### 13.1 Left behind on purpose
 
@@ -952,8 +952,18 @@ are the only ones without a C# counterpart.
   e.g. "S-0031/16") on everything the panel draws, which is how drawing
   again replaces it; the types it makes ("PRoW Arial 2.5 mm" and the like,
   "PRoW Mask", "PRoW Solid Black"), found again by name and then left as
-  the user styled them; drafting views named `S-0031 - <title>`; the
-  settings keys `prow_*` (GUIDE, Settings keys).
+  the user styled them, and the model's types it prefers where they are
+  there (`General Notes - (Opaque)` for text, `White` for hatches and
+  white boxes); drafting views named `S-0031 - <TITLE>`, in capitals; the
+  sheet parameters that hold parts of the drawing number, `SHEET_Number`
+  and a number; the settings keys `prow_*` (GUIDE, Settings keys).
+* Which markups are the sheet's own: `Prow.ZoneOf` - in no view, they are
+  the title block's entries where they lie in the border's right-hand
+  column (x from 697 mm) below its top at 272 mm, else the sheet's notes.
+  Lists: `ProwPlan` reads a note's numbers, letters and bullets
+  (`ProwPlan.ListParagraphs`) and `ProwRevit` makes them Revit lists
+  through `FormattedText` (indent levels first, then list types, then the
+  start numbers); a note Revit would number otherwise is kept as written.
 * Scales: five drawings' sketches were measured in Bluebeam at 1:20 while
   their titles say 1:10, 1:25 or 1:50 (S-0031 V1-V4, S-0032 V1-V4, S-0033
   V1 and V3, S-0040 V1). Revit's Replace With Text takes no number in

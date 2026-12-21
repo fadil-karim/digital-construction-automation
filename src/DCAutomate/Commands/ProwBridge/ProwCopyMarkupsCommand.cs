@@ -24,14 +24,32 @@ namespace DCAutomate.Commands
     /// Text becomes text notes with Revit leaders - a callout's leader, or a
     /// standalone arrow that starts at the text - pointing where the markup
     /// points; dimensions become Revit dimensions (no tags, and nothing
-    /// dimensions the model); lines take the standard line styles and
-    /// hatches the default filled region type. Copying again replaces what
-    /// was copied from the same markups. One undo step.
+    /// dimensions the model); numbered and bulleted notes become Revit
+    /// lists; lines take the standard line styles. Text, hatches, white boxes
+    /// and solid fills take the types chosen - General Notes - (Opaque) and
+    /// White where the model has them. A sheet's notes outside its views are
+    /// offered on their own, and the title block's entries (number, title,
+    /// status) apart from them, unticked: the title block writes those from
+    /// the sheet's parameters. Copying again replaces what was copied from
+    /// the same markups. One undo step.
     /// </summary>
     [Transaction(TransactionMode.Manual)]
     public sealed class ProwCopyMarkupsCommand : DcaCommand
     {
-        private const string Outside = "|outside";
+        // a sheet's markups outside its views: its notes, and the title block's entries
+        private const string SheetNotes = "|sheet";
+        private const string TitleBlockEntries = "|titleblock";
+
+        private static bool Outside(string key)
+        {
+            return key.EndsWith(SheetNotes, StringComparison.Ordinal) || key.EndsWith(TitleBlockEntries, StringComparison.Ordinal);
+        }
+
+        private static string KeyOf(Prow.SheetDef s, Prow.Element e)
+        {
+            if (e.ViewId != null) return e.ViewId;
+            return s.Id + (Prow.ZoneOf(e) == Prow.Zone.TitleBlock ? TitleBlockEntries : SheetNotes);
+        }
 
         protected override void Run()
         {
@@ -51,10 +69,15 @@ namespace DCAutomate.Commands
             var sheet = view as ViewSheet;
             Viewport vp = sheet == null ? ProwRevit.ViewportOf(Doc, view) : null;
             ViewSheet hostSheet = sheet ?? (vp != null ? Doc.GetElement(vp.SheetId) as ViewSheet : null);
-            string drawing = hostSheet != null ? Prow.SheetIdOf(hostSheet.SheetNumber) : null;
-            Prow.ViewDef named = data.Sheets.SelectMany(s => s.Views)
-                .FirstOrDefault(v => string.Equals(v.Name, view.Name, StringComparison.OrdinalIgnoreCase) ||
-                                     string.Equals(v.Name + " (PRoW)", view.Name, StringComparison.OrdinalIgnoreCase));
+            string drawing = hostSheet != null ? ProwRevit.DrawingOf(Doc, hostSheet, data.Register) : null;
+            List<Prow.ViewDef> all = data.Sheets.SelectMany(s => s.Views).ToList();
+            Prow.ViewDef named = all.FirstOrDefault(v => string.Equals(v.Name, view.Name, StringComparison.OrdinalIgnoreCase) ||
+                                                         string.Equals(v.Name + " (PRoW)", view.Name, StringComparison.OrdinalIgnoreCase));
+            if (named == null && !(view is ViewSheet))
+            {
+                List<Prow.ViewDef> alike = all.Where(v => Prow.ViewKey(v.Name) == Prow.ViewKey(view.Name)).ToList();
+                if (alike.Count == 1) named = alike[0];
+            }
 
             // what to tick at the start
             var pre = new HashSet<string>(StringComparer.Ordinal);
@@ -64,7 +87,7 @@ namespace DCAutomate.Commands
             {
                 Prow.SheetDef ps = data.Sheet(drawing);
                 foreach (Prow.ViewDef v in ps.Views) pre.Add(v.Id);
-                pre.Add(ps.Id + Outside);
+                pre.Add(ps.Id + SheetNotes);
             }
             else if (vp != null && drawing != null && data.Sheet(drawing) != null)
             {
@@ -102,12 +125,20 @@ namespace DCAutomate.Commands
                         Checked = pre.Contains(v.Id),
                     });
                 }
-                int rest = s.Elements.Count(e => e.ViewId == null);
-                if (rest > 0)
+                int notes = s.Elements.Count(e => Prow.ZoneOf(e) == Prow.Zone.Sheet);
+                if (notes > 0)
                     node.Children.Add(new ProwViewsWindow.Node
                     {
-                        Key = s.Id + Outside, Text = s.Views.Count > 0 ? "Notes outside the views" : "The sheet's markups",
-                        Hint = Py.Fmt("{0} markups", rest), Checked = pre.Contains(s.Id + Outside),
+                        Key = s.Id + SheetNotes, Text = s.Views.Count > 0 ? "Notes outside the views" : "The sheet's markups",
+                        Hint = Py.Fmt("{0} markups, on the sheet", notes), Checked = pre.Contains(s.Id + SheetNotes),
+                    });
+                int entries = s.Elements.Count(e => Prow.ZoneOf(e) == Prow.Zone.TitleBlock);
+                if (entries > 0)
+                    node.Children.Add(new ProwViewsWindow.Node
+                    {
+                        Key = s.Id + TitleBlockEntries, Text = "Title block entries",
+                        Hint = Py.Fmt("{0} markups: the title block writes these from the sheet's parameters", entries),
+                        Checked = false,
                     });
                 if (node.Children.Count > 0) tree.Add(node);
             }
@@ -126,12 +157,15 @@ namespace DCAutomate.Commands
                 Snapshots = settings.GetBool(ProwRevit.SETTINGS_SNAPSHOTS, false),
                 Replace = settings.GetBool(ProwRevit.SETTINGS_REPLACE, true),
             };
-            var win = new ProwViewsWindow(false, "PRoW Copy Markups",
+            List<string> textTypes, regionTypes;
+            ProwTypeChoice.Init(Doc, settings, init, out textTypes, out regionTypes);
+            var win = new ProwViewsWindow(ProwViewsWindow.Mode.Copy, "PRoW Copy Markups",
                                           "Draw the markups of the ticked views in the active view, where they are on the PDF.",
-                                          "Copy", where, tree, init);
+                                          "Copy", where, tree, init, textTypes, regionTypes);
             win.ShowDialog();
             ProwViewsWindow.Choice choice = win.Result;
             if (choice == null) throw Script.Exit();
+            ProwRevit.TypePicks picks = ProwTypeChoice.Picked(settings, choice);
             try
             {
                 settings[ProwRevit.SETTINGS_TITLES] = choice.Titles;
@@ -144,14 +178,14 @@ namespace DCAutomate.Commands
             {
             }
             var opts = new ProwPlan.Options { Titles = choice.Titles, Sketch = choice.Sketch, Snapshots = choice.Snapshots };
-            Func<Prow.SheetDef, Prow.Element, bool> chosen = (s, e) =>
-                e.ViewId != null ? choice.Keys.Contains(e.ViewId) : choice.Keys.Contains(s.Id + Outside);
+            Func<Prow.SheetDef, Prow.Element, bool> chosen = (s, e) => choice.Keys.Contains(KeyOf(s, e));
 
             // -----------------------------------------------------------------
             // 3. Draw
             // -----------------------------------------------------------------
             var tally = new ProwRevit.Tally();
             var kit = new ProwRevit.Kit(Doc);
+            kit.Choose(picks);
             ProwRevit.Mapper map;
             var t = new Transaction(Doc, Brand.Text("pyMEP: PRoW markups"));
             RevitUtil.Quiet(t);
@@ -208,7 +242,7 @@ namespace DCAutomate.Commands
                 }
             }
             List<Prow.ViewDef> ticked = data.Sheets.SelectMany(s => s.Views).Where(v => keys.Contains(v.Id)).ToList();
-            Prow.ViewDef reference = named ?? (ticked.Count == 1 && !keys.Any(k => k.EndsWith(Outside, StringComparison.Ordinal)) ? ticked[0] : null);
+            Prow.ViewDef reference = named ?? (ticked.Count == 1 && !keys.Any(Outside) ? ticked[0] : null);
             if (reference != null)
             {
                 double scale = view.Scale == reference.RevitScale ? reference.DrawScale : view.Scale;

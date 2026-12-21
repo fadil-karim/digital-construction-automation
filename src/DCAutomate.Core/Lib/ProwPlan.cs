@@ -57,7 +57,15 @@ namespace DCAutomate.Lib
 
         public sealed class TextOp
         {
-            public string Key, Text;
+            /// <summary>
+            /// Text is what the note is made with: its lines, "\r" between
+            /// them - or, for a list, its paragraphs (Paras) with "\r" between
+            /// them and "\v" between the lines of an item. Plain is the lines
+            /// as the markup writes them, for where Revit will not take the list.
+            /// </summary>
+            public string Key, Text, Plain;
+            /// <summary>The note's paragraphs where it holds a list (ListParagraphs); null where it does not.</summary>
+            public List<Para> Paras;
             /// <summary>Top of the capitals at the start of the first line.</summary>
             public P CapTopLeft;
             public double RotationDeg, CapHeightMm, WidthFactor = 1.0;
@@ -67,6 +75,33 @@ namespace DCAutomate.Lib
             public Prow.Box Box;
             public List<LeaderOp> Leaders = new List<LeaderOp>();
             public TextType Type { get { return TextType.For(CapHeightMm, Bold, WidthFactor, Framed, Opaque); } }
+            public bool IsList { get { return Paras != null; } }
+        }
+
+        /// <summary>Revit's list types (ListType): how a paragraph of a note is listed.</summary>
+        public enum ListKind { None, Bullet, Numbers, LowerLetters, UpperLetters }
+
+        /// <summary>A paragraph of a list note.</summary>
+        public sealed class Para
+        {
+            /// <summary>Its lines, "\v" between them (a line break that does not end the item); without the marker.</summary>
+            public string Text;
+            public ListKind Kind;
+            /// <summary>Tab stops it is indented by: 0 for the items of the list, 1 for their sub-points ...</summary>
+            public int Level;
+            /// <summary>The number its marker gives (1 for "1." and for "a)"); 0 for a bullet or none.</summary>
+            public int Number;
+        }
+
+        /// <summary>A list item's marker at the start of a line.</summary>
+        public sealed class Marker
+        {
+            public ListKind Kind;
+            public int Number;
+            /// <summary>Characters before the marker (spaces), and before the item's own text.</summary>
+            public int Lead, TextStart;
+            /// <summary>The item's own text.</summary>
+            public string Text;
         }
 
         public sealed class CurveOp
@@ -281,16 +316,43 @@ namespace DCAutomate.Lib
         /// together where they start at the same place along the text and
         /// follow on at an ordinary line spacing; anything else (centred
         /// titles, scattered labels) stays a note of its own, so each line
-        /// lands where it sits.
+        /// lands where it sits. In a list (ListParagraphs) a line may also
+        /// start further in - a sub-point, or an item's next line under its
+        /// text.
         /// </summary>
         public static List<List<Prow.TextLine>> GroupLines(IList<Prow.TextLine> lines, Prow.Styles styles)
+        {
+            return NotesOf(lines, styles).Select(n => n.Key).ToList();
+        }
+
+        /// <summary>The notes of GroupLines, each with its list paragraphs (null where it holds no list).</summary>
+        private static List<KeyValuePair<List<Prow.TextLine>, List<Para>>> NotesOf(IList<Prow.TextLine> lines, Prow.Styles styles)
+        {
+            var res = new List<KeyValuePair<List<Prow.TextLine>, List<Para>>>();
+            foreach (List<Prow.TextLine> g in Group(lines, styles, true))
+            {
+                List<Para> paras = ListParagraphs(g, styles);
+                if (paras == null && g.Count > 1 && Staggered(g))
+                {
+                    // lines further in only belong together as a list Revit can write; as
+                    // the markup writes them otherwise, numbers and all
+                    foreach (List<Prow.TextLine> piece in Group(g, styles, false))
+                        res.Add(new KeyValuePair<List<Prow.TextLine>, List<Para>>(piece, null));
+                    continue;
+                }
+                res.Add(new KeyValuePair<List<Prow.TextLine>, List<Para>>(g, paras));
+            }
+            return res;
+        }
+
+        private static List<List<Prow.TextLine>> Group(IList<Prow.TextLine> lines, Prow.Styles styles, bool lists)
         {
             var groups = new List<List<Prow.TextLine>>();
             List<Prow.TextLine> cur = null;
             foreach (Prow.TextLine t in lines)
             {
                 if (string.IsNullOrEmpty(t.Text) || t.Text.Trim().Length == 0) continue;
-                if (cur != null && Continues(cur, t, styles))
+                if (cur != null && Continues(cur, t, styles, lists))
                 {
                     cur.Add(t);
                     continue;
@@ -301,14 +363,26 @@ namespace DCAutomate.Lib
             return groups;
         }
 
-        private static bool Continues(List<Prow.TextLine> group, Prow.TextLine t, Prow.Styles styles)
+        /// <summary>Whether the lines do not all start at the same place along the text.</summary>
+        private static bool Staggered(List<Prow.TextLine> g)
+        {
+            return g.Any(t => Math.Abs((t.Baseline - g[0].Baseline).Dot(g[0].Dir)) > 0.8);
+        }
+
+        private static bool Continues(List<Prow.TextLine> group, Prow.TextLine t, Prow.Styles styles, bool lists)
         {
             Prow.TextLine first = group[0], prev = group[group.Count - 1];
             if (Math.Abs(Angle(first.RotationDeg - t.RotationDeg)) > 0.5) return false;
             double h0 = Cap(first, styles), h1 = Cap(t, styles);
             if (h0 <= 0 || Math.Abs(h0 - h1) > 0.12 * h0) return false;
             P along = first.Dir, up = first.Up;
-            if (Math.Abs((t.Baseline - first.Baseline).Dot(along)) > 0.8) return false;
+            double inset = (t.Baseline - first.Baseline).Dot(along);
+            if (Math.Abs(inset) > 0.8)
+            {
+                // in a list a line may start further in than the first: a
+                // sub-point, or the next line of an item, under its text
+                if (!lists || inset < -0.8 || inset > 6 * h0 || !group.Any(g => MarkerOf(g.Text) != null)) return false;
+            }
             double down = (prev.Baseline - t.Baseline).Dot(up);
             if (down < 0.9 * h0 || down > 3.0 * h0) return false;
             if (group.Count >= 2)
@@ -332,6 +406,211 @@ namespace DCAutomate.Lib
             if (a > 180) a -= 360;
             if (a < -180) a += 360;
             return a;
+        }
+
+        // ---------------------------------------------------------------- lists
+
+        // "1." "1)" "(1)", "a." "a)" "(a)", "A)" "(A)", and the dashes and
+        // bullets a list is written with - followed by a space and the item.
+        // Not "a1)" or "ii.", which Revit's lists cannot write, nor "*",
+        // which marks a footnote as often as an item.
+        private static readonly Regex MarkerRx = new Regex(
+            @"^(?<lead>\s*)(?:(?<num>\d{1,3})[.)]|\((?<num>\d{1,3})\)|(?<low>[a-z])[.)]|\((?<low>[a-z])\)|(?<up>[A-Z])\)|\((?<up>[A-Z])\)|(?<bul>[-\u2013\u2022\u00B7\u25AA\u25CF\u25CB\u25E6]))(?<gap>\s+)(?<text>\S.*)$");
+
+        /// <summary>The list marker a line starts with ("1.", "a)", "-" ...); null where it starts with none.</summary>
+        public static Marker MarkerOf(string line)
+        {
+            Match m = MarkerRx.Match(line ?? "");
+            if (!m.Success) return null;
+            var res = new Marker
+            {
+                Lead = m.Groups["lead"].Length, TextStart = m.Groups["text"].Index,
+                Text = m.Groups["text"].Value.TrimEnd(),
+            };
+            if (m.Groups["num"].Success)
+            {
+                res.Kind = ListKind.Numbers;
+                res.Number = int.Parse(m.Groups["num"].Value, CultureInfo.InvariantCulture);
+                if (res.Number < 1) return null;
+            }
+            else if (m.Groups["low"].Success)
+            {
+                res.Kind = ListKind.LowerLetters;
+                res.Number = m.Groups["low"].Value[0] - 'a' + 1;
+            }
+            else if (m.Groups["up"].Success)
+            {
+                res.Kind = ListKind.UpperLetters;
+                res.Number = m.Groups["up"].Value[0] - 'A' + 1;
+            }
+            else res.Kind = ListKind.Bullet;
+            return res;
+        }
+
+        /// <summary>
+        /// A note's lines as the paragraphs of Revit lists, where it holds a
+        /// list. A line that starts with a number, a letter or a bullet
+        /// ("1.", "a)", "(b)", "-", "•") is an item, without its marker -
+        /// Revit writes its own ("1.", "a.", "•"); one further in than the
+        /// list's items is a sub-point (indented a level). An item's next
+        /// lines stay in it, with a line break, where they start under its
+        /// text or where the line before is full (the text ran on); any other
+        /// line is a paragraph of its own, as without a list, indented to the
+        /// item whose text it sits under. Null where there is no list, or one
+        /// Revit could not number as the markup does (1, 2, 4; a sub-point
+        /// list that starts at b).
+        /// </summary>
+        public static List<Para> ListParagraphs(IList<Prow.TextLine> lines, Prow.Styles styles)
+        {
+            if (lines == null || lines.Count == 0) return null;
+            List<Marker> marks = lines.Select(l => MarkerOf(l.Text)).ToList();
+            if (marks.All(m => m == null)) return null;
+            Prow.TextLine first = lines[0];
+            P along = first.Dir;
+            double h = Cap(first, styles);
+            double tol = Math.Max(1.0, 0.6 * h);
+            int n = lines.Count;
+            // where each line starts along the text, where its marker stands
+            // (spaces before it count) and where an item's own text starts
+            var x = new double[n];
+            var markX = new double[n];
+            var textX = new double[n];
+            double right = double.MinValue;
+            for (int i = 0; i < n; i++)
+            {
+                x[i] = (lines[i].Baseline - first.Baseline).Dot(along);
+                right = Math.Max(right, x[i] + lines[i].WidthMm);
+                if (marks[i] == null) continue;
+                markX[i] = x[i] + CharsWidth(lines[i], marks[i].Lead);
+                textX[i] = x[i] + CharsWidth(lines[i], marks[i].TextStart);
+            }
+            // a level for each column the markers stand in, from the left
+            var columns = new List<double>();
+            foreach (double c in Enumerable.Range(0, n).Where(i => marks[i] != null).Select(i => markX[i]).OrderBy(v => v))
+                if (columns.Count == 0 || c - columns[columns.Count - 1] > Math.Max(0.8, 0.5 * h)) columns.Add(c);
+            Func<double, int> levelOf = c =>
+            {
+                int lv = 0;
+                for (int k = 0; k < columns.Count; k++)
+                    if (columns[k] <= c + Math.Max(0.8, 0.5 * h)) lv = k;
+                return lv;
+            };
+
+            var paras = new List<Para>();
+            var levels = new int[n];
+            int item = -1;
+            for (int i = 0; i < n; i++)
+            {
+                string text = lines[i].Text.Trim();
+                if (marks[i] != null)
+                {
+                    levels[i] = levelOf(markX[i]);
+                    paras.Add(new Para { Kind = marks[i].Kind, Number = marks[i].Number, Level = levels[i], Text = marks[i].Text.Trim() });
+                    item = i;
+                    continue;
+                }
+                if (item >= 0)
+                {
+                    bool hangs = textX[item] - markX[item] > tol;
+                    bool under = hangs && Math.Abs(x[i] - textX[item]) <= tol;
+                    bool column = Math.Abs(x[i] - x[item]) <= 0.8 || Math.Abs(x[i] - markX[item]) <= 0.8;
+                    if (under || (column && RanOn(lines[i - 1], x[i - 1], lines[i], right)))
+                    {
+                        paras[paras.Count - 1].Text += "\v" + text;
+                        continue;
+                    }
+                }
+                // a paragraph of its own: indented to the item whose text it sits under
+                int level = 0;
+                for (int j = i - 1; j >= 0; j--)
+                {
+                    if (marks[j] == null || textX[j] - markX[j] <= tol) continue;
+                    if (Math.Abs(x[i] - textX[j]) <= tol) { level = levels[j] + 1; break; }
+                }
+                paras.Add(new Para { Kind = ListKind.None, Level = level, Text = text });
+                item = -1;
+            }
+            return Numbered(paras) ? paras : null;
+        }
+
+        /// <summary>The paragraphs of a list note as Revit makes the note: "\r" between paragraphs.</summary>
+        public static string ListText(IEnumerable<Para> paras)
+        {
+            return string.Join("\r", paras.Select(p => p.Text));
+        }
+
+        /// <summary>
+        /// For each paragraph, the number its list is to start at where it
+        /// starts a list of the first level at another number than 1 ("5."
+        /// after a paragraph that broke the list; "b." in a note of its own);
+        /// 0 elsewhere - Revit counts on by itself.
+        /// </summary>
+        public static int[] ListStarts(IList<Para> paras)
+        {
+            var res = new int[paras == null ? 0 : paras.Count];
+            bool running = false;
+            for (int i = 0; i < res.Length; i++)
+            {
+                Para p = paras[i];
+                if (p.Kind == ListKind.None)
+                {
+                    running = false;
+                    continue;
+                }
+                if (p.Level > 0) continue;
+                if (!running && p.Kind != ListKind.Bullet && p.Number != 1) res[i] = p.Number;
+                running = true;
+            }
+            return res;
+        }
+
+        /// <summary>
+        /// Whether Revit numbers the paragraphs as their markers do. Revit
+        /// counts on through the items of a level that follow each other (a
+        /// sub-list between them does not stop it), and starts again after a
+        /// paragraph that is no item; a list of the first level can be
+        /// started at any number, a sub-list only at 1. The items of a list
+        /// share one kind.
+        /// </summary>
+        private static bool Numbered(List<Para> paras)
+        {
+            var runs = new Dictionary<int, Para>();
+            foreach (Para p in paras)
+            {
+                if (p.Kind == ListKind.None)
+                {
+                    runs.Clear();
+                    continue;
+                }
+                foreach (int deeper in runs.Keys.Where(k => k > p.Level).ToList()) runs.Remove(deeper);
+                Para last;
+                bool ordered = p.Kind != ListKind.Bullet;
+                if (runs.TryGetValue(p.Level, out last))
+                {
+                    if (last.Kind != p.Kind) return false;
+                    if (ordered && p.Number != last.Number + 1) return false;
+                }
+                else if (ordered && p.Level > 0 && p.Number != 1) return false;
+                runs[p.Level] = p;
+            }
+            return true;
+        }
+
+        /// <summary>Whether a line ran on into the next: the next one's first word would not have fitted after it.</summary>
+        private static bool RanOn(Prow.TextLine prev, double prevX, Prow.TextLine next, double right)
+        {
+            string t = next.Text.Trim();
+            int sp = t.IndexOf(' ');
+            string word = sp > 0 ? t.Substring(0, sp) : t;
+            double ch = next.WidthMm / Math.Max(1, next.Text.Length);
+            return prevX + prev.WidthMm + ch * (word.Length + 1) > right - 0.25 * ch;
+        }
+
+        /// <summary>Roughly how wide the first characters of a line are (a share of its width).</summary>
+        private static double CharsWidth(Prow.TextLine t, int chars)
+        {
+            int len = (t.Text ?? "").Length;
+            return len > 0 ? t.WidthMm * Math.Min(chars, len) / len : 0.0;
         }
 
         // ---------------------------------------------------------------- dimensions
@@ -525,14 +804,17 @@ namespace DCAutomate.Lib
             }
 
             // text notes, and the leaders they carry
-            foreach (List<Prow.TextLine> g in GroupLines(e.Texts, styles))
+            foreach (KeyValuePair<List<Prow.TextLine>, List<Para>> n in NotesOf(e.Texts, styles))
             {
+                List<Prow.TextLine> g = n.Key;
+                List<Para> paras = n.Value;
                 Prow.TextLine first = g[0];
                 Prow.TextStyle ts;
                 styles.Texts.TryGetValue(first.Type ?? "", out ts);
+                string plain = string.Join("\r", g.Select(t => t.Text.TrimEnd()));
                 var op = new TextOp
                 {
-                    Key = e.Id, Text = string.Join("\r", g.Select(t => t.Text.TrimEnd())),
+                    Key = e.Id, Plain = plain, Paras = paras, Text = paras != null ? ListText(paras) : plain,
                     CapTopLeft = first.CapTopLeft, RotationDeg = first.RotationDeg,
                     CapHeightMm = ts != null && ts.CapHeightMm > 0 ? ts.CapHeightMm : (first.CapTopLeft - first.Baseline).Length,
                     Bold = ts != null && (ts.Bold || (ts.Font ?? "").IndexOf("Black", StringComparison.OrdinalIgnoreCase) >= 0),

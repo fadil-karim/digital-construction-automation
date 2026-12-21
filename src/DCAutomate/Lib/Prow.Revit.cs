@@ -34,6 +34,10 @@ namespace DCAutomate.Lib
         public const string SETTINGS_PLACE = "prow_draft_place";
         public const string SETTINGS_REPLACE = "prow_copy_replace";
         public const string SETTINGS_DRAFT_VIEWS = "prow_draft_views";
+        public const string SETTINGS_SHEET_SPLIT = "prow_sheet_split";
+        public const string SETTINGS_SHEET_CAPS = "prow_sheet_caps";
+        public const string SETTINGS_SHEET_FILL = "prow_sheet_fill";
+        public const string SETTINGS_PLACE_SKIP = "prow_place_skip";
 
         /// <summary>
         /// How far above its capitals a text note's box starts, in cap
@@ -62,18 +66,188 @@ namespace DCAutomate.Lib
 
         // ------------------------------------------------------------------ sheets and views of the model
 
+        /// <summary>The model's sheets as Create Sheets reads them, and how the model writes its drawing numbers.</summary>
+        public sealed class ModelSheets
+        {
+            public Prow.Numbering Numbering = new Prow.Numbering();
+            public List<Prow.ModelSheet> Sheets = new List<Prow.ModelSheet>();
+            public Dictionary<long, ViewSheet> ById = new Dictionary<long, ViewSheet>();
+
+            public ViewSheet Of(Prow.ModelSheet s)
+            {
+                ViewSheet v;
+                return s != null && ById.TryGetValue(s.Id, out v) ? v : null;
+            }
+        }
+
+        // what a sheet's other parameters are not: its number, name and date, and what Revit keeps for itself
+        private static readonly HashSet<BuiltInParameter> NotFilled = new HashSet<BuiltInParameter>
+        {
+            BuiltInParameter.SHEET_NUMBER, BuiltInParameter.SHEET_NAME, BuiltInParameter.VIEW_NAME,
+            BuiltInParameter.SHEET_ISSUE_DATE, BuiltInParameter.SHEET_SCHEDULED, BuiltInParameter.ALL_MODEL_MARK,
+            BuiltInParameter.ELEM_PARTITION_PARAM, BuiltInParameter.IFC_GUID, BuiltInParameter.IFC_TYPE_GUID,
+            BuiltInParameter.SHEET_WIDTH, BuiltInParameter.SHEET_HEIGHT,
+        };
+
         /// <summary>
-        /// The model's sheets by the PRoW drawing their number ends in (S-0031).
-        /// Where several end in it, a real sheet before a placeholder, then the
-        /// one the register's number is (Prow.SheetsByDrawing).
+        /// The model's sheets: number, name, placeholder, the parts of the
+        /// drawing number kept in sheet parameters (SHEET_Number01 ...) and,
+        /// with <paramref name="values"/>, the other parameters that can be
+        /// filled in - the sheet's own, then its title block's.
+        /// </summary>
+        public static ModelSheets ReadSheets(Document doc, bool values = false)
+        {
+            var res = new ModelSheets();
+            List<ViewSheet> sheets = new FilteredElementCollector(doc).OfClass(typeof(ViewSheet)).Cast<ViewSheet>().ToList();
+            var tbs = new Dictionary<long, FamilyInstance>();
+            foreach (FamilyInstance tb in new FilteredElementCollector(doc).OfCategory(BuiltInCategory.OST_TitleBlocks)
+                                             .WhereElementIsNotElementType().OfType<FamilyInstance>())
+            {
+                long owner = RevitUtil.IdValue(tb.OwnerViewId);
+                if (!tbs.ContainsKey(owner)) tbs[owner] = tb;
+            }
+            try { res.Numbering.ProjectNumber = (doc.ProjectInformation.Number ?? "").Trim(); } catch (Exception) { }
+
+            // the parts: sheet parameters by name, from the sheets, their title blocks and what is bound to sheets
+            var names = new List<string>();
+            foreach (ViewSheet s in sheets.Take(50))
+                foreach (Parameter p in s.Parameters) names.Add(p.Definition.Name);
+            foreach (FamilyInstance tb in tbs.Values.Take(50))
+                foreach (Parameter p in tb.Parameters) names.Add(p.Definition.Name);
+            try
+            {
+                Category cat = Category.GetCategory(doc, BuiltInCategory.OST_Sheets);
+                DefinitionBindingMapIterator it = doc.ParameterBindings.ForwardIterator();
+                while (it.MoveNext())
+                {
+                    var b = it.Current as ElementBinding;
+                    if (b != null && cat != null && b.Categories.Contains(cat) && it.Key != null) names.Add(it.Key.Name);
+                }
+            }
+            catch (Exception)
+            {
+            }
+            res.Numbering.Parts = Prow.PartParameters(names);
+            var parts = new HashSet<string>(res.Numbering.Parts, StringComparer.OrdinalIgnoreCase);
+
+            foreach (ViewSheet s in sheets)
+            {
+                FamilyInstance tb;
+                tbs.TryGetValue(RevitUtil.IdValue(s.Id), out tb);
+                var ms = new Prow.ModelSheet
+                {
+                    Id = RevitUtil.IdValue(s.Id), Number = s.SheetNumber ?? "", Name = s.Name ?? "", Placeholder = s.IsPlaceholder,
+                };
+                foreach (string part in res.Numbering.Parts) ms.Parts.Add(Text(SheetParameter(s, tb, part)));
+                if (values)
+                {
+                    foreach (Element owner in new Element[] { s, tb })
+                    {
+                        if (owner == null) continue;
+                        foreach (Parameter p in owner.Parameters)
+                        {
+                            string name = p.Definition.Name;
+                            if (string.IsNullOrEmpty(name) || parts.Contains(name) || ms.Values.ContainsKey(name) || !Fillable(p)) continue;
+                            ms.Values[name] = Text(p);
+                        }
+                    }
+                }
+                res.Sheets.Add(ms);
+                res.ById[ms.Id] = s;
+            }
+            return res;
+        }
+
+        /// <summary>A parameter a sheet can take from another: writable text or a whole number, not Revit's own bookkeeping.</summary>
+        private static bool Fillable(Parameter p)
+        {
+            if (p == null || p.IsReadOnly) return false;
+            if (p.StorageType != StorageType.String && p.StorageType != StorageType.Integer) return false;
+            var idef = p.Definition as InternalDefinition;
+            if (idef != null && NotFilled.Contains(idef.BuiltInParameter)) return false;
+            string n = p.Definition.Name ?? "";
+            return n.IndexOf("GUID", StringComparison.OrdinalIgnoreCase) < 0;
+        }
+
+        /// <summary>A sheet's parameter by name, else its title block's.</summary>
+        public static Parameter SheetParameter(ViewSheet sheet, FamilyInstance tb, string name)
+        {
+            Parameter p = sheet != null ? sheet.LookupParameter(name) : null;
+            if (p == null && tb != null) p = tb.LookupParameter(name);
+            return p;
+        }
+
+        /// <summary>A parameter's value as text: "" where it has none.</summary>
+        public static string Text(Parameter p)
+        {
+            if (p == null) return "";
+            try
+            {
+                switch (p.StorageType)
+                {
+                    case StorageType.String: return p.AsString() ?? "";
+                    case StorageType.Integer: return p.HasValue ? p.AsInteger().ToString(System.Globalization.CultureInfo.InvariantCulture) : "";
+                    default: return p.AsValueString() ?? "";
+                }
+            }
+            catch (Exception)
+            {
+                return "";
+            }
+        }
+
+        /// <summary>Set a text or whole-number parameter from text; false where Revit refuses it.</summary>
+        public static bool SetText(Parameter p, string value)
+        {
+            if (p == null || p.IsReadOnly) return false;
+            try
+            {
+                switch (p.StorageType)
+                {
+                    case StorageType.String:
+                        return p.Set(value ?? "");
+                    case StorageType.Integer:
+                        int i;
+                        return int.TryParse(value, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out i) && p.Set(i);
+                    default:
+                        return false;
+                }
+            }
+            catch (Exception)
+            {
+                return false;
+            }
+        }
+
+        /// <summary>
+        /// The model's sheets by the PRoW drawing they are (Prow.DrawingOf:
+        /// the S-number their drawing number ends in - Project Number, the
+        /// parts and Sheet Number where the model keeps the number in parts).
+        /// Where several are one drawing, a real sheet before a placeholder,
+        /// then the one numbered as the register says.
         /// </summary>
         public static Dictionary<string, ViewSheet> SheetsByDrawing(Document doc, IEnumerable<Prow.RegisterEntry> register)
         {
-            IEnumerable<ViewSheet> all = new FilteredElementCollector(doc).OfClass(typeof(ViewSheet)).Cast<ViewSheet>();
-            return Prow.SheetsByDrawing(all, s => s.SheetNumber, s => s.IsPlaceholder, register);
+            ModelSheets ms = ReadSheets(doc);
+            var res = new Dictionary<string, ViewSheet>(StringComparer.OrdinalIgnoreCase);
+            foreach (KeyValuePair<string, Prow.ModelSheet> kv in Prow.SheetsByDrawing(ms.Sheets, ms.Numbering, register))
+            {
+                ViewSheet v = ms.Of(kv.Value);
+                if (v != null) res[kv.Key] = v;
+            }
+            return res;
         }
 
-        /// <summary>The model's drafting views by name.</summary>
+        /// <summary>The PRoW drawing a sheet is (S-0031), or null.</summary>
+        public static string DrawingOf(Document doc, ViewSheet sheet, IEnumerable<Prow.RegisterEntry> register)
+        {
+            if (sheet == null) return null;
+            ModelSheets ms = ReadSheets(doc);
+            Prow.ModelSheet s = ms.Sheets.FirstOrDefault(x => x.Id == RevitUtil.IdValue(sheet.Id));
+            return s != null ? Prow.DrawingOf(s, ms.Numbering, register) : Prow.SheetIdOf(sheet.SheetNumber);
+        }
+
+        /// <summary>The model's drafting views by name (any case).</summary>
         public static Dictionary<string, ViewDrafting> DraftingViewsByName(Document doc)
         {
             var res = new Dictionary<string, ViewDrafting>(StringComparer.OrdinalIgnoreCase);
@@ -83,6 +257,113 @@ namespace DCAutomate.Lib
                 if (!res.ContainsKey(v.Name)) res[v.Name] = v;
             }
             return res;
+        }
+
+        /// <summary>
+        /// The model's drafting view for each PRoW view: the one named as
+        /// Drafting Views names it, in any case (with " (PRoW)" after it where
+        /// another kind of view had the name), else the one its name is with
+        /// spaces and punctuation aside, else the one most of the view's
+        /// markups were drawn in - a view renamed since keeps them.
+        /// </summary>
+        public static Dictionary<string, ViewDrafting> FindDraftingViews(Document doc, Prow.DataSet data)
+        {
+            var res = new Dictionary<string, ViewDrafting>(StringComparer.Ordinal);
+            List<ViewDrafting> all = new FilteredElementCollector(doc).OfClass(typeof(ViewDrafting)).Cast<ViewDrafting>()
+                .Where(v => !v.IsTemplate).ToList();
+            var byName = new Dictionary<string, ViewDrafting>(StringComparer.OrdinalIgnoreCase);
+            var byKey = new Dictionary<string, List<ViewDrafting>>(StringComparer.Ordinal);
+            foreach (ViewDrafting v in all)
+            {
+                if (!byName.ContainsKey(v.Name)) byName[v.Name] = v;
+                string k = Prow.ViewKey(v.Name);
+                List<ViewDrafting> l;
+                if (!byKey.TryGetValue(k, out l)) byKey[k] = l = new List<ViewDrafting>();
+                l.Add(v);
+            }
+            var taken = new HashSet<long>();
+            List<Prow.ViewDef> views = data.Sheets.SelectMany(s => s.Views).ToList();
+            foreach (Prow.ViewDef vd in views)
+            {
+                ViewDrafting v;
+                if (byName.TryGetValue(vd.Name, out v) || byName.TryGetValue(vd.Name + " (PRoW)", out v))
+                {
+                    res[vd.Id] = v;
+                    taken.Add(RevitUtil.IdValue(v.Id));
+                }
+            }
+            foreach (Prow.ViewDef vd in views.Where(x => !res.ContainsKey(x.Id)))
+            {
+                List<ViewDrafting> l;
+                if (byKey.TryGetValue(Prow.ViewKey(vd.Name), out l))
+                {
+                    List<ViewDrafting> free = l.Where(v => !taken.Contains(RevitUtil.IdValue(v.Id))).ToList();
+                    if (free.Count == 1)
+                    {
+                        res[vd.Id] = free[0];
+                        taken.Add(RevitUtil.IdValue(free[0].Id));
+                    }
+                }
+            }
+            if (views.Any(x => !res.ContainsKey(x.Id)))
+            {
+                // the markups drawn in each drafting view, by the PRoW view they belong to
+                var viewOf = new Dictionary<string, string>(StringComparer.Ordinal);
+                foreach (Prow.Element e in data.Sheets.SelectMany(s => s.Elements))
+                    if (e.ViewId != null && e.Id != null) viewOf[e.Id] = e.ViewId;
+                var drafting = new Dictionary<long, ViewDrafting>();
+                foreach (ViewDrafting v in all) drafting[RevitUtil.IdValue(v.Id)] = v;
+                var counts = new Dictionary<string, Dictionary<long, int>>(StringComparer.Ordinal);
+                try
+                {
+                    foreach (Element el in new FilteredElementCollector(doc).WherePasses(new ExtensibleStorageFilter(SchemaGuid)))
+                    {
+                        long owner = RevitUtil.IdValue(el.OwnerViewId);
+                        string tag, pv;
+                        if (!drafting.ContainsKey(owner) || (tag = TagOf(el)) == null || !viewOf.TryGetValue(tag, out pv)) continue;
+                        Dictionary<long, int> c;
+                        if (!counts.TryGetValue(pv, out c)) counts[pv] = c = new Dictionary<long, int>();
+                        c[owner] = Py.Get(c, owner, 0) + 1;
+                    }
+                }
+                catch (Exception)
+                {
+                }
+                foreach (Prow.ViewDef vd in views.Where(x => !res.ContainsKey(x.Id)))
+                {
+                    Dictionary<long, int> c;
+                    if (!counts.TryGetValue(vd.Id, out c)) continue;
+                    var best = c.Where(kv => !taken.Contains(kv.Key)).OrderByDescending(kv => kv.Value).ThenBy(kv => kv.Key)
+                                .Select(kv => (long?)kv.Key).FirstOrDefault();
+                    if (best == null) continue;
+                    res[vd.Id] = drafting[best.Value];
+                    taken.Add(best.Value);
+                }
+            }
+            return res;
+        }
+
+        /// <summary>
+        /// A drafting view found for a PRoW view, named in capitals where its
+        /// name differs from Drafting Views' only in case. The name it had
+        /// before, where it changed; null where it did not. Needs an open
+        /// transaction.
+        /// </summary>
+        public static string NameInCaps(View view, Prow.ViewDef vd)
+        {
+            string was = view.Name, want = null;
+            if (string.Equals(was, vd.Name, StringComparison.OrdinalIgnoreCase)) want = vd.Name;
+            else if (string.Equals(was, vd.Name + " (PRoW)", StringComparison.OrdinalIgnoreCase)) want = vd.Name + " (PRoW)";
+            if (want == null || string.Equals(was, want, StringComparison.Ordinal)) return null;
+            try
+            {
+                view.Name = want;
+                return was;
+            }
+            catch (Exception)
+            {
+                return null;
+            }
         }
 
         /// <summary>The viewport that shows a view on a sheet, or null.</summary>
@@ -392,6 +673,62 @@ namespace DCAutomate.Lib
             return n;
         }
 
+        // ------------------------------------------------------------------ the types picked
+
+        public const string SETTINGS_TEXT_TYPE = "prow_text_type";
+        public const string SETTINGS_HATCH_TYPE = "prow_region_type";
+        public const string SETTINGS_MASK_TYPE = "prow_mask_type";
+        public const string SETTINGS_FILL_TYPE = "prow_fill_type";
+
+        /// <summary>The types the markups take, by name: "" for PRoW's own.</summary>
+        public sealed class TypePicks
+        {
+            /// <summary>Every note's text type; "" for one of PRoW's own per markup text size.</summary>
+            public string Text = "";
+            /// <summary>Filled region types: the hatches ("" the model's default), the white boxes ("" PRoW Mask), the small solid fills ("" solid black).</summary>
+            public string Hatch = "", Mask = "", Solid = "";
+        }
+
+        /// <summary>The model's text types, by name.</summary>
+        public static List<string> TextTypeNames(Document doc)
+        {
+            return new FilteredElementCollector(doc).OfClass(typeof(TextNoteType)).Cast<TextNoteType>()
+                .Select(t => t.Name).Where(n => !string.IsNullOrEmpty(n)).Distinct().OrderBy(n => n, StringComparer.OrdinalIgnoreCase).ToList();
+        }
+
+        /// <summary>The model's filled region types, by name.</summary>
+        public static List<string> RegionTypeNames(Document doc)
+        {
+            return new FilteredElementCollector(doc).OfClass(typeof(FilledRegionType)).Cast<FilledRegionType>()
+                .Select(t => t.Name).Where(n => !string.IsNullOrEmpty(n)).Distinct().OrderBy(n => n, StringComparer.OrdinalIgnoreCase).ToList();
+        }
+
+        /// <summary>
+        /// The types to start the dialog at: those picked last time, else
+        /// "General Notes - (Opaque)" for the text and "White" for the hatches
+        /// and white boxes where the model has them, else PRoW's own.
+        /// </summary>
+        public static TypePicks LoadPicks(JObj settings, List<string> texts, List<string> regions)
+        {
+            Func<string, string> remembered = key => settings != null && settings.ContainsKey(key) ? Py.Str(settings.Get(key) ?? "") : null;
+            return new TypePicks
+            {
+                Text = Prow.PickType(remembered(SETTINGS_TEXT_TYPE), Prow.PreferredTextType, texts),
+                Hatch = Prow.PickType(remembered(SETTINGS_HATCH_TYPE), Prow.PreferredRegionType, regions),
+                Mask = Prow.PickType(remembered(SETTINGS_MASK_TYPE), Prow.PreferredRegionType, regions),
+                Solid = Prow.PickType(remembered(SETTINGS_FILL_TYPE), null, regions),
+            };
+        }
+
+        public static void SavePicks(JObj settings, TypePicks p)
+        {
+            if (settings == null || p == null) return;
+            settings[SETTINGS_TEXT_TYPE] = p.Text ?? "";
+            settings[SETTINGS_HATCH_TYPE] = p.Hatch ?? "";
+            settings[SETTINGS_MASK_TYPE] = p.Mask ?? "";
+            settings[SETTINGS_FILL_TYPE] = p.Solid ?? "";
+        }
+
         // ------------------------------------------------------------------ styles and types
 
         /// <summary>The line styles, text types and region types the markups are drawn with.</summary>
@@ -404,6 +741,50 @@ namespace DCAutomate.Lib
             private readonly Dictionary<string, ElementId> _textTypes = new Dictionary<string, ElementId>(StringComparer.Ordinal);
             private ElementId _regionType, _solidType, _maskType, _arrowhead;
             public readonly List<string> TypesMade = new List<string>();
+
+            /// <summary>The text type every note takes; null for one of PRoW's own per markup text size.</summary>
+            public ElementId FixedText;
+
+            /// <summary>The filled region types chosen for hatches, the white boxes and the small solid fills; null for PRoW's own.</summary>
+            public ElementId HatchChoice, MaskChoice, SolidChoice;
+
+            private readonly Dictionary<long, double> _sizes = new Dictionary<long, double>();
+
+            /// <summary>The types picked in a dialog, by name ("" or a name the model lacks: PRoW's own).</summary>
+            public void Choose(TypePicks picks)
+            {
+                if (picks == null) return;
+                FixedText = TypeId<TextNoteType>(picks.Text);
+                HatchChoice = TypeId<FilledRegionType>(picks.Hatch);
+                MaskChoice = TypeId<FilledRegionType>(picks.Mask);
+                SolidChoice = TypeId<FilledRegionType>(picks.Solid);
+            }
+
+            private ElementId TypeId<T>(string name) where T : ElementType
+            {
+                if (string.IsNullOrEmpty(name)) return null;
+                T t = new FilteredElementCollector(Doc).OfClass(typeof(T)).Cast<T>().FirstOrDefault(x => x.Name == name);
+                return t != null ? t.Id : null;
+            }
+
+            /// <summary>How tall a text type's letters are on paper (mm): its Text Size; the fallback where it has none.</summary>
+            public double SizeMm(ElementId type, double fallback)
+            {
+                long k = RevitUtil.IdValue(type);
+                double mm;
+                if (_sizes.TryGetValue(k, out mm)) return mm;
+                mm = fallback;
+                try
+                {
+                    Parameter p = Doc.GetElement(type).get_Parameter(BuiltInParameter.TEXT_SIZE);
+                    if (p != null && p.AsDouble() > 0) mm = p.AsDouble() * Prow.MmPerFoot;
+                }
+                catch (Exception)
+                {
+                }
+                _sizes[k] = mm;
+                return mm;
+            }
 
             public Kit(Document doc)
             {
@@ -454,9 +835,14 @@ namespace DCAutomate.Lib
 
             // ---------------------------------------------------- text
 
-            /// <summary>The text type for a markup text size: found by its name, else made black Arial from the default type.</summary>
+            /// <summary>
+            /// The text type for a markup text size: the one chosen for every
+            /// note, else PRoW's own for the size - found by its name, else
+            /// made black Arial from the default type.
+            /// </summary>
             public ElementId TextType(ProwPlan.TextType t)
             {
+                if (FixedText != null) return FixedText;
                 string name = t.Name;
                 ElementId id;
                 if (_textTypes.TryGetValue(name, out id)) return id;
@@ -525,8 +911,11 @@ namespace DCAutomate.Lib
 
             // ---------------------------------------------------- regions
 
-            /// <summary>The model's default filled region type: the markups' hatches all take it, to be changed by hand.</summary>
-            public ElementId RegionType
+            /// <summary>The filled region type the hatches take: the one chosen, else the model's default.</summary>
+            public ElementId RegionType { get { return HatchChoice ?? DefaultRegionType; } }
+
+            /// <summary>The model's default filled region type.</summary>
+            public ElementId DefaultRegionType
             {
                 get
                 {
@@ -543,11 +932,12 @@ namespace DCAutomate.Lib
                 }
             }
 
-            /// <summary>Solid black, for the small solid fills (dots, bullets): the model's own where it has one.</summary>
+            /// <summary>The small solid fills (dots, bullets): the type chosen, else solid black - the model's own where it has one.</summary>
             public ElementId SolidType
             {
                 get
                 {
+                    if (SolidChoice != null) return SolidChoice;
                     if (_solidType != null) return _solidType;
                     ElementId solid = SolidPattern();
                     FilledRegionType have = new FilteredElementCollector(Doc).OfClass(typeof(FilledRegionType))
@@ -560,11 +950,12 @@ namespace DCAutomate.Lib
                 }
             }
 
-            /// <summary>White and masking, for the white boxes the markups hide things behind.</summary>
+            /// <summary>The white boxes the markups hide things behind: the type chosen, else white and masking ("PRoW Mask").</summary>
             public ElementId MaskType
             {
                 get
                 {
+                    if (MaskChoice != null) return MaskChoice;
                     if (_maskType != null) return _maskType;
                     FilledRegionType have = new FilteredElementCollector(Doc).OfClass(typeof(FilledRegionType))
                         .Cast<FilledRegionType>().FirstOrDefault(t => t.Name == "PRoW Mask");
@@ -599,8 +990,8 @@ namespace DCAutomate.Lib
 
             private ElementId MakeRegionType(string name, ElementId solid, Color colour, bool masking)
             {
-                var baseType = Doc.GetElement(RegionType) as FilledRegionType;
-                if (baseType == null || solid == null) return RegionType;
+                var baseType = Doc.GetElement(DefaultRegionType) as FilledRegionType;
+                if (baseType == null || solid == null) return DefaultRegionType;
                 try
                 {
                     var t = (FilledRegionType)baseType.Duplicate(name);
@@ -616,7 +1007,7 @@ namespace DCAutomate.Lib
                 }
                 catch (Exception)
                 {
-                    return RegionType;
+                    return DefaultRegionType;
                 }
             }
 
@@ -663,7 +1054,7 @@ namespace DCAutomate.Lib
 
             public static readonly string[] Order =
             {
-                "Text notes", "Leaders", "Dimensions", "Dimensions drawn as lines", "Lines", "Ellipses", "Regions",
+                "Text notes", "Lists", "Leaders", "Dimensions", "Dimensions drawn as lines", "Lines", "Ellipses", "Regions",
                 "Solid fills", "Masks",
             };
         }
@@ -987,11 +1378,13 @@ namespace DCAutomate.Lib
                 try
                 {
                     ElementId type = _kit.TextType(op.Type);
+                    // the note's capitals are as tall as its type's Text Size: the markup's, or the type chosen for all
+                    double cap = _kit.FixedText != null ? _kit.SizeMm(type, op.CapHeightMm) : op.CapHeightMm;
                     double rot = op.RotationDeg * Math.PI / 180.0;
                     while (rot > Math.PI) rot -= 2 * Math.PI;
                     while (rot < -Math.PI) rot += 2 * Math.PI;
                     var up = new P(-Math.Sin(rot), Math.Cos(rot));
-                    P anchor = op.CapTopLeft + up * (TEXT_TOP_GAP * op.CapHeightMm);
+                    P anchor = op.CapTopLeft + up * (TEXT_TOP_GAP * cap);
                     var o = new TextNoteOptions(type)
                     {
                         HorizontalAlignment = HorizontalTextAlignment.Left,
@@ -1002,11 +1395,74 @@ namespace DCAutomate.Lib
                     TextNote tn = TextNote.Create(_doc, _view.Id, _map.At(anchor), op.Text, o);
                     Tag(tn, key);
                     Tally.Add(Tally.Made, "Text notes");
+                    if (op.IsList)
+                    {
+                        string why = MakeList(tn, op);
+                        if (why == null) Tally.Add(Tally.Made, "Lists");
+                        else
+                        {
+                            try { tn.Text = op.Plain; } catch (Exception) { }
+                            Tally.Fail("Lists", key, new InvalidOperationException(why + "; kept as the markup writes it"));
+                        }
+                    }
                     if (op.Leaders.Count > 0) _leaders.Add((tn, op, key));
                 }
                 catch (Exception ex)
                 {
                     Tally.Fail("Text notes", key, ex);
+                }
+            }
+
+            /// <summary>
+            /// A list note's paragraphs made Revit list items: indented first
+            /// (a sub-point's level), then numbered, lettered or bulleted, then
+            /// started at the markup's number where a list starts at another
+            /// than 1. Null when done; else why not.
+            /// </summary>
+            private static string MakeList(TextNote tn, ProwPlan.TextOp op)
+            {
+                try
+                {
+                    FormattedText ft = tn.GetFormattedText();
+                    string[] paras = ft.GetPlainText().TrimEnd('\r').Split('\r');
+                    if (paras.Length != op.Paras.Count) return "Revit made the note's paragraphs otherwise";
+                    var ranges = new TextRange[paras.Length];
+                    int at = 0;
+                    for (int i = 0; i < paras.Length; i++)
+                    {
+                        ranges[i] = new TextRange(at, Math.Max(1, paras[i].Length));
+                        at += paras[i].Length + 1;
+                    }
+                    int deepest = ft.GetMaximumIndentLevel();
+                    for (int i = 0; i < paras.Length; i++)
+                        if (op.Paras[i].Level > 0) ft.SetIndentLevel(ranges[i], Math.Min(op.Paras[i].Level, deepest));
+                    for (int i = 0; i < paras.Length; i++)
+                    {
+                        ListType lt = ListTypeOf(op.Paras[i].Kind);
+                        if (lt != ListType.None) ft.SetListType(ranges[i], lt);
+                    }
+                    int[] starts = ProwPlan.ListStarts(op.Paras);
+                    int lo = ft.GetMinimumListStartNumber(), hi = ft.GetMaximumListStartNumber();
+                    for (int i = 0; i < paras.Length; i++)
+                        if (starts[i] > 0) ft.SetListStartNumber(ranges[i], Math.Max(lo, Math.Min(hi, starts[i])));
+                    tn.SetFormattedText(ft);
+                    return null;
+                }
+                catch (Exception ex)
+                {
+                    return ex.Message.Trim();
+                }
+            }
+
+            private static ListType ListTypeOf(ProwPlan.ListKind k)
+            {
+                switch (k)
+                {
+                    case ProwPlan.ListKind.Bullet: return ListType.Bullet;
+                    case ProwPlan.ListKind.Numbers: return ListType.ArabicNumbers;
+                    case ProwPlan.ListKind.LowerLetters: return ListType.LowerCaseLetters;
+                    case ProwPlan.ListKind.UpperLetters: return ListType.UpperCaseLetters;
+                    default: return ListType.None;
                 }
             }
 
@@ -1131,6 +1587,58 @@ namespace DCAutomate.Lib
                 // left centred on where the view is on the PDF
             }
             return vp;
+        }
+
+        /// <summary>Whether markups were drawn in a view by this panel: its coordinates are then the PDF view's, corner at the origin.</summary>
+        public static bool HoldsMarkups(Document doc, View view)
+        {
+            try
+            {
+                return new FilteredElementCollector(doc, view.Id).WherePasses(new ExtensibleStorageFilter(SchemaGuid)).Any();
+            }
+            catch (Exception)
+            {
+                return false;
+            }
+        }
+
+        /// <summary>
+        /// Put a drafting view made for a PRoW view on its drawing's sheet,
+        /// where the view is on the PDF; what happened, in words. A view the
+        /// markups were drawn in goes by its corner, which is the view's
+        /// origin; any other - drawn by hand - is centred on where the view
+        /// is on the PDF. A view already on a sheet stays where it is. Needs
+        /// an open transaction.
+        /// </summary>
+        public static string PlaceView(Document doc, ViewSheet sheet, View view, Prow.ViewDef vd)
+        {
+            Viewport on = ViewportOf(doc, view);
+            if (on != null)
+            {
+                var other = doc.GetElement(on.SheetId) as ViewSheet;
+                return other != null ? "already on " + other.SheetNumber : "already on a sheet";
+            }
+            if (sheet == null) return "no sheet for " + vd.SheetId + " (Create Sheets makes it)";
+            if (sheet.IsPlaceholder) return sheet.SheetNumber + " is a placeholder";
+            try
+            {
+                doc.Regenerate();
+                if (!Viewport.CanAddViewToSheet(doc, sheet.Id, view.Id))
+                    return "not placed: Revit will not put it on " + sheet.SheetNumber + " (an empty view?)";
+                if (HoldsMarkups(doc, view))
+                {
+                    PlaceInPlace(doc, sheet, view, vd, DraftingMapper(view, vd));
+                    return "placed on " + sheet.SheetNumber +
+                           (SheetProjection.Exact ? "" : " (as near as Revit 2022 tells: check it against the PDF)");
+                }
+                P centre = Prow.ToSheet(vd.Rect.Centre, PageOrigin(doc, sheet));
+                Viewport.Create(doc, sheet.Id, view.Id, new XYZ(centre.X, centre.Y, 0));
+                return "placed on " + sheet.SheetNumber + ", centred where the view is on the PDF";
+            }
+            catch (Exception ex)
+            {
+                return "not placed: " + ex.Message.Trim();
+            }
         }
 
         // ------------------------------------------------------------------ the report

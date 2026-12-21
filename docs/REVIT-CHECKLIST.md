@@ -340,22 +340,29 @@ the PDFs and the dashboard, in a copy of the PRoW bridge model.
 - [ ] Opens in the browser from the installed copy with the network off: the sheets, their markups and the views' outlines and labels.
 
 ### Create Sheets
-- [ ] *New sheets* holds only the drawings with no sheet; a sheet numbered with another prefix (`HTR-GHD-ZZ-...-S-0031`) counts as S-0031.
-- [ ] *Sheets already in the model* shows S-0020, S-0021, S-0030 and S-0040 (in the set the markups were made on) with their number and name now and as the register has them, the columns lined up; a sheet that differs in one only shows the other "as the register has it", with no tick.
-- [ ] Ticks: a sheet's own tick takes both of its changes and shows the in-between box when one is ticked; *Tick all* and *Untick all* act on their list; the count follows; OK with nothing ticked says so and stays open.
-- [ ] Untick one number and one name: only the ticked changes happen, the output lists the sheets changed with what they were and the unticked ones as left; one undo takes it all back, new sheets included.
-- [ ] The new sheets take the register's number and title and the title block the PRoW sheets use; a second run says every drawing has a sheet, numbered and named as the register says.
-- [ ] A number another sheet already has (make a placeholder `HTR-GHD-PR-BD-DR-S-0020` beside the ZZ sheet): reported, the rest goes ahead.
+In the HTR model (title block writing Project Number, `SHEET_Number01`-`05` and Sheet Number):
+- [ ] 0020 and 0030 (parts GHD ZZ BD DR S) and the sheet v1.5 made (`HTR-GHD-PR-BD-DR-S-0011`, no parts) are their drawings: S-0011, S-0020 and S-0030 are greyed out in *The register's drawings*, "already in the model" with their sheet.
+- [ ] The split example reads `HTR-GHD-PR-BD-DR-S-0031: Sheet Number 0031, SHEET_Number01–05 GHD, PR, BD, DR, S`; the new sheets' title blocks write `HTR-GHD-PR-BD-DR-S-0031` and the like, with Sheet Number `0031`.
+- [ ] *Sheets already in the model*: S-0011 `HTR-GHD-PR-BD-DR-S-0011` -> `0011`, its parts `(empty)` -> `GHD-PR-BD-DR-S`, its name in capitals, its Author/Checker/Designer values to fill in; S-0020 and S-0030 their parts `ZZ` -> `PR` and their names as the register has them.
+- [ ] Capitals off and on, split off and on, another sheet to fill in from, a value unticked: the lists are worked out again, the ticks given stay, the count follows.
+- [ ] *Fill in*: the list offers 0030 first with its values (Drawn By MU, Checked By HA, Designed By AK, Status, Status Code ...), not its issue date or number; a new sheet gets all the ticked ones; a sheet in the model only those it has empty or as Revit's Author/Checker/Designer/Approver.
+- [ ] A drawing whose Sheet Number another sheet has (make a sheet `0031` of another discipline): locked out with the reason, and shown without a tick where a sheet in the model would be renumbered to it.
+- [ ] Untick some changes: only the ticked ones happen; the output lists the new sheets and the changed ones with their drawing numbers and what they were, the unticked and the locked-out ones; one undo takes it all back.
+- [ ] A second run with the same options says every drawing that can have a sheet has one, numbered and named as the register says.
+- [ ] In a model without `SHEET_Number` parameters the split option is not shown and Sheet Number takes the whole number, as in v1.6.
 
 ### Drafting Views
 - [ ] The tree: a sheet's box ticks its views, a second click unticks them, a partly ticked sheet shows the in-between box, the count follows; ticks and options are remembered.
-- [ ] Views are named `S-0031 - WEST ABUTMENT SECTION A-A`, at 1:20 where the tree says "1:20 (titled 1:25)". A second run uses them again, replaces their markups (nothing doubled) and keeps a scale changed by hand.
+- [ ] Views are named in capitals `S-0031 - WEST ABUTMENT SECTION A-A`, at 1:20 where the tree says "1:20 (titled 1:25)". A second run uses them again, replaces their markups (nothing doubled) and keeps a scale changed by hand; a view v1.6 made ("S-0015 - 1 Ground preparation") is found, put into capitals and listed in the output, and so is one renamed with other spacing or punctuation.
+- [ ] Type lists: Text starts at `General Notes - (Opaque)`, Hatched regions and White boxes at `White`, Solid fills at "Solid black"; a model without them starts at PRoW's own; the picks are remembered by all three buttons.
+- [ ] Every note takes the type picked and its capitals sit where the markup's do; with PRoW's own, the PRoW Arial types as before.
+- [ ] Lists: S-0015's NOTES (1.-3.) and its 1./2. with a)-e) are Revit lists, sub-points a level in; S-0040's 1.-4., a)/b), a paragraph, then 5. carries on from 5; an item's second line stays in its item. S-0015's a1)... and the boxed SHE notes stay plain text. Say whether the numbers line up with the PDF's.
 - [ ] Text: Revit's Text Size is taken to be the capitals' height and the note is set 0.26 of it above them (`ProwRevit.TEXT_TOP_GAP`). Check that a note's capitals sit on the markup's, in a drafting view and copied onto a sheet. Multi-line notes keep Revit's own line spacing: say how far it is from the PDF's.
 - [ ] Framed notes: the border sits about where Bluebeam's box does (offset 1.5 mm, `BORDER_OFFSET_MM`); opaque notes hide what is behind them.
 - [ ] Leaders end where the markup's arrows point, bend where they bend, with a filled arrowhead; an arrow with no note near it is a line.
 - [ ] Dimensions: the two short reference lines do not show or print; the witness lines start at the measured points; every figure reads as on the PDF (S-0031's 1:20 sketches; S-0020's "500", which measures 501.8: a dimension reading 500, or drawn as lines where Revit refuses the number, and the output says which); a markup with no figure shows Revit's measurement.
 - [ ] Lines: Thin, Medium, Wide, Hidden and Centre where expected; smooth curves are smooth (a spline through the points); circles and ellipses.
-- [ ] Regions: hatches take the default filled region type and keep their outline; "PRoW Mask" hides what is behind it on every year from 2022; solid dots are solid black.
+- [ ] Regions: hatches and the white boxes take `White` (or the types picked) and hatches keep their outline; with the first items picked, hatches take the default type and "PRoW Mask" hides what is behind it on every year from 2022; solid dots are solid black.
 - [ ] Place on sheets: each view sits on its sheet where it is on the PDF (2023 and later exactly; on 2022 by the view's middle - say how far off); a view already placed stays; an empty view is reported, not placed.
 - [ ] One undo step takes all of it away.
 
@@ -365,3 +372,12 @@ the PDFs and the dashboard, in a copy of the PRoW bridge model.
 - [ ] In a drafting view named after a PRoW view: as Drafting Views draws them; in another view on no sheet, at its origin.
 - [ ] *Replace*: copying twice leaves one set; unticked, two.
 - [ ] Onto a sheet, the dimensions carry the markup's figure, or are drawn as lines where Revit refuses a number (the output says which).
+- [ ] On a sheet: *Notes outside the views* ticked, *Title block entries* unticked; the notes in the border's right-hand column land in it, the title block's own fields are not drawn unless ticked.
+- [ ] The sheet's number read as the title block writes it: on 0030 (parts GHD ZZ BD DR S) the tree opens with S-0030 ticked.
+
+### Place Views
+- [ ] The tree by sheet: views found ticked with their drafting view's name and scale; greyed out with the reason - not found (with the name to give it), no sheet yet, on its sheet already, on another sheet, empty.
+- [ ] A view Drafting Views drew is placed by its corner: its markups land on the PDF's places (2023 and later exactly; on 2022 by the view's middle - say how far off). A view drawn by hand is centred where the view is on the PDF.
+- [ ] A view named in mixed case is put into capitals and listed.
+- [ ] *The sheet's notes*: the notes and lists outside the views drawn on the sheet in the types picked, the right-hand column's general notes in it; a second run replaces them, nothing doubled.
+- [ ] Unticked views stay unticked next time; a view made since starts ticked. One undo step takes all of it away.

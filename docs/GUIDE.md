@@ -108,7 +108,7 @@ The tab, in ribbon order:
 | Site | Place at Coordinates, Element Coordinates, Move to Coordinates |
 | Bridges | Bridge Builder, Build Bridge, Update Bridges, Delete Bridges |
 | CAD Coordination | Copy CAD Lines |
-| PRoW Bridge | Dashboard, Create Sheets, Drafting Views, Copy Markups |
+| PRoW Bridge | Dashboard, Create Sheets, Drafting Views, Copy Markups, Place Views |
 
 ## Panels
 
@@ -1320,50 +1320,88 @@ copy.
 
 **Create Sheets** - brings the model's sheets in line with the register:
 it makes the sheets of the drawings the model does not have, and gives
-the sheets it has the register's number and name. A drawing's sheet is
-the one whose number ends in its S-number (`S-0031`), whatever comes
-before it; placeholder sheets count, a real sheet before a placeholder
-where both do, then the one already numbered as the register says.
+the sheets it has the register's number and name.
 
-Nothing changes before a list has shown all of it, everything ticked:
+Which sheet is which drawing goes by the drawing number as the title
+block writes it. Where the title block writes it from several parameters
+- this project's writes Project Number (`HTR`), `SHEET_Number01` to
+`SHEET_Number05` (`GHD`, `ZZ`, `BD`, `DR`, `S`) and Sheet Number (`0030`)
+as `HTR-GHD-ZZ-BD-DR-S-0030` - Create Sheets reads it the same way: the
+sheet parameters named `SHEET_Number` and a number are the parts, in
+their number's order, and the drawing number is Project Number, the parts
+and Sheet Number with dashes between them, the empty ones left out. A
+drawing's sheet is the one whose drawing number ends in its S-number
+(`S-0030`); a sheet with none of the parts filled in is also the drawing
+its Sheet Number is the last part of (`0030`). Where the model has no
+such parameters, Sheet Number is the whole drawing number. Placeholder
+sheets count, a real sheet before a placeholder where both do, then the
+one already numbered as the register says.
 
-* *New sheets* - the missing drawings, numbered and named as the
-  dashboard shows them (`HTR-GHD-PR-BD-DR-S-0031`, "West abutment
-  layout"); those the set has no markups for yet say so.
-* *Sheets already in the model* - each sheet the register numbers or
-  names otherwise, its number and its name as the model has them and as
-  the register has them (`HTR-GHD-ZZ-BD-DR-S-0020` -> `HTR-GHD-PR-BD-DR-S-0020`,
-  "Steelwork GA sheet 1" -> "Steelwork GA (sheet 1)"). The number and the
-  name each have a tick, and the sheet's own tick takes both, so the
-  changes go all at once (*Tick all*), a sheet at a time or one by one.
-  Case counts as a difference; spaces at either end do not.
+The options at the top of the dialog are remembered:
+
+* *Sheet Number takes only the last part of the drawing number* (on, and
+  there only where the model has the parts) - `HTR-GHD-PR-BD-DR-S-0031`
+  becomes Sheet Number `0031` and `SHEET_Number01`-`05` `GHD`, `PR`, `BD`,
+  `DR`, `S`. Off, Sheet Number takes the whole number and the parts are
+  left as they are.
+* *Sheet names in capitals* (on) - "West abutment layout" is named
+  `WEST ABUTMENT LAYOUT`.
+* *Fill in the sheets' other parameters as on* a sheet chosen from a list
+  (on) - the values filled in on that sheet, each with a tick: Drawn By,
+  Checked By, Designed By, status and the like, the title block's own
+  included, but not its number, name, issue date or the parts. New sheets
+  take every value ticked; the sheets already in the model only those
+  they have not filled in - empty, or Revit's own `Author`, `Checker`,
+  `Designer` or `Approver`. The list offers the PRoW drawings' sheets
+  first, the one with most filled in at the top.
+
+Below them two lists, everything ticked; changing an option works them
+out again and keeps the ticks given:
+
+* *The register's drawings* - a new sheet for each drawing the model has
+  no sheet for, with its drawing number, name and Sheet Number; those the
+  set has no markups for yet say so. A drawing that has its sheet is
+  locked out, greyed with the sheet it has ("already in the model: 0030 -
+  ABUTMENT DETAILS"), and so is one whose Sheet Number another sheet has
+  ("Sheet Number 0040 is taken by 0040 - PUMP ROOM") or another new
+  drawing takes first.
+* *Sheets already in the model* - each sheet that differs from the
+  register, every difference as it is and as it will be: Sheet Number
+  (`HTR-GHD-PR-BD-DR-S-0011` -> `0011`), the parts (`ZZ` -> `PR`), the name,
+  the values to fill in. Each has a tick and the sheet's own tick takes
+  all of them, so the changes go all at once (*Tick all*), a sheet at a
+  time or one by one. Case counts as a difference; spaces at either end
+  do not. A Sheet Number another sheet has is shown without a tick.
 
 The new sheets take the title block most of the model's PRoW sheets use -
-else the only one loaded, else the one picked from a list. One undo step
-takes everything back. The output lists the new sheets, the sheets
-changed with what they were, and what was left unticked; a number Revit
-will not take (another sheet has it) is reported and the rest goes ahead.
+else the one on the sheet filled in from, else the only one loaded, else
+the one picked from a list. One undo step takes everything back. The
+output lists the new sheets and the sheets changed, with their drawing
+numbers and what they were, then what was left unticked and what was
+locked out; a value Revit will not take is reported and the rest goes
+ahead.
 
 **Drafting Views** - a drafting view for each ticked view. The dialog
 shows the sheets with their views in a tree - ticking a sheet ticks all of
 its views, and *Tick all*, *Untick all*, *Expand* and *Collapse* act on
 the whole tree - each view with its scale, how many markups it holds and
-whether its drafting view is in the model already. A view is named after
-its sheet and title (`S-0031 - WEST ABUTMENT SECTION A-A`; " (PRoW)" is
-added where a view of another kind has that name) and gets the view's
-scale. Two options:
+whether its drafting view is in the model already. A view is named in
+capitals after its sheet and title (`S-0031 - WEST ABUTMENT SECTION A-A`;
+" (PRoW)" is added where a view of another kind has that name) and gets
+the view's scale. Two options:
 
 * *Draw each view's markups in it* - the view's markups, its bottom-left
   corner at the drafting view's origin.
-* *Place each view on its sheet, where it is on the PDF* - the view goes
-  on the sheet whose number ends in the drawing's S-number, moved so it
-  sits where it does on the PDF. A view already on a sheet stays where it
-  is; a sheet the model lacks is reported (Create Sheets makes it); an
-  empty view cannot be placed, Revit refuses it.
+* *Place each view on its sheet, where it is on the PDF* - as Place Views
+  does it.
 
-A drafting view made before is used again: its name and scale stay as
-they are and what was drawn in it from the same markups is replaced. The
-ticks and options are remembered. One undo step.
+A drafting view made before is used again - found by its name in any case,
+else by its name with spaces and punctuation set aside, else by the
+markups drawn in it - its scale stays, and what was drawn in it from the
+same markups is replaced. A name that differs only in case goes into
+capitals ("S-0015 - 1 Ground preparation", as earlier versions named it,
+becomes `S-0015 - 1 GROUND PREPARATION`); the output lists the views
+renamed. The ticks and options are remembered. One undo step.
 
 **Copy Markups** - draws the markups of the ticked views in the active
 view (a sheet, a drafting view, a plan, a section or elevation, a legend),
@@ -1377,18 +1415,48 @@ where they are on the PDF:
   named after (or of the one view ticked) at the view's origin and at the
   view's scale - else the page's corner.
 
-The tree opens with what the active view stands for ticked: its PRoW view,
-the whole sheet, or the views the viewport covers. *Replace what was
-copied here from the same markups before* deletes that first, so copying
-twice does not double anything. One undo step.
+A sheet's markups outside its views come as two: *Notes outside the
+views* - the notes and lists on the sheet, the general notes in the
+border's right-hand column among them - and *Title block entries*, the
+number, title and status written into the title block, never ticked to
+begin with: the title block writes those from the sheet's parameters.
+The tree opens with what the active view stands for ticked: its PRoW
+view, the whole sheet with its notes, or the views the viewport covers.
+*Replace what was copied here from the same markups before* deletes that
+first, so copying twice does not double anything. One undo step.
 
-How the markups are drawn, by both buttons:
+**Place Views** - finds the drafting views of the PRoW drawings, made by
+Drafting Views or by hand, and puts them on their sheets where they sit
+on the PDF. A view is found as Drafting Views finds it - by its name in
+any case or with spaces and punctuation aside, or by the markups drawn in
+it - and its sheet is its drawing's, found as Create Sheets finds it. The
+tree by sheet ticks what can be placed and greys out the rest with the
+reason: no drafting view found (with the name to give it), no sheet yet
+(Create Sheets makes it), already on a sheet, or empty (Revit places no
+empty view). A view the markups were drawn in is placed by its corner, so
+they land exactly where they are on the PDF; one drawn by hand is centred
+on where the view is on the PDF. *The sheet's notes*, under each sheet,
+draws the notes and lists outside its views on the sheet - in place of
+those drawn there before - in the types chosen. A name that differs from
+Drafting Views' only in case goes into capitals. What was left unticked is
+remembered; a view found later starts ticked. One undo step.
 
-* Text is a text note per paragraph, black Arial, with one text type per
-  markup text size ("PRoW Arial 2.5 mm", "PRoW Arial 1.8 mm Bold") made
-  the first time and left alone after that, so restyle them freely. A text
-  box's frame becomes the note's border, its white background an opaque
-  one.
+How the markups are drawn, by all three:
+
+* Text is a text note per paragraph in the type chosen for all of them:
+  `General Notes - (Opaque)` where the model has it, else - or with
+  *PRoW's own* picked - black Arial with one text type per markup text
+  size ("PRoW Arial 2.5 mm", "PRoW Arial 1.8 mm Bold") made the first time
+  and left alone after that, so restyle them freely. With PRoW's own, a
+  text box's frame becomes the note's border, its white background an
+  opaque one.
+* Notes that number, letter or bullet their lines (`1.`, `2)`, `(3)`,
+  `a)`, `-`, `•`) become Revit lists: each item one paragraph with its
+  next lines kept in it, sub-points (`a)` under `1.`) a level in, a list
+  broken by a paragraph going on from its number. Markers Revit does not
+  write (`a1)`, `ii.`, `1.5`) are kept as text, and so is a list Revit
+  would number otherwise; where Revit will not take a list the note keeps
+  the markup's text and the output says so.
 * A callout's leader, and a standalone arrow that starts at a note,
   become Revit leaders of that note, ending where the markup points. An
   arrow with no note near its tail stays a line.
@@ -1406,9 +1474,13 @@ How the markups are drawn, by both buttons:
   which.
 * Lines are detail lines in Thin, Medium or Wide Lines by their weight,
   Hidden or Centre lines where they are dashed; curves stay smooth.
-* Hatched regions take the model's default filled region type and keep
-  their outline; small solid fills take a solid black type; the white
-  boxes that hide things on the PDF become masking regions ("PRoW Mask").
+* Hatched regions keep their outline and the white boxes that hide things
+  on the PDF are drawn over them, both in `White` where the model has it;
+  small solid fills are solid black. Each has a list of the model's filled
+  region types; picking the first item gives the model's default type for
+  hatches, a white masking type for the boxes ("PRoW Mask") and a solid
+  black one for the fills.
+* The types picked are remembered by all three buttons.
 * Left out: pictures pasted onto the PDF, view titles written on the
   markups when *View titles* is unticked, sketches and snapshots unless
   ticked.
@@ -1459,7 +1531,10 @@ Written by the Settings dialog to `%APPDATA%\pyRevit\pyMEP_settings.json`
 | `topfam_label` / `topfam_delete` | Family at Pipe Top: last family type used, and whether the original is deleted afterwards |
 | `lines_*` | Lines to Pipes dialog memory (style, workset, segment, dia, default gradient, invert, types) |
 | `prow_draft_views` / `prow_draft_markups` / `prow_draft_place` | DCAutomate's own: PRoW Bridge > Drafting Views - the views ticked, and whether to draw their markups and place them on their sheets |
-| `prow_titles` / `prow_sketch` / `prow_snapshots` / `prow_copy_replace` | DCAutomate's own: PRoW Bridge - the markup options both dialogs share, and Copy Markups' "replace what was copied before" |
+| `prow_titles` / `prow_sketch` / `prow_snapshots` / `prow_copy_replace` | DCAutomate's own: PRoW Bridge - the markup options Drafting Views and Copy Markups share, and Copy Markups' "replace what was copied before" |
+| `prow_text_type` / `prow_region_type` / `prow_mask_type` / `prow_fill_type` | DCAutomate's own: PRoW Bridge - the types picked for text, hatched regions, white boxes and solid fills, by name (blank: PRoW's own). Not set: `General Notes - (Opaque)` and `White` where the model has them |
+| `prow_sheet_split` / `prow_sheet_caps` / `prow_sheet_fill` | DCAutomate's own: PRoW Bridge > Create Sheets - Sheet Number takes only the last part of the number, names in capitals, the other parameters filled in (all on unless turned off) |
+| `prow_place_skip` | DCAutomate's own: PRoW Bridge > Place Views - the views and sheet notes left unticked |
 
 DCAutomate does not read pyMEP's `github_repo` key: the settings file is
 shared with a pyMEP install, and the two products update from different

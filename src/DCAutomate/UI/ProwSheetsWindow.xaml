@@ -2,7 +2,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="PRoW Create Sheets"
-        Width="900" Height="700" MinWidth="720" MinHeight="420"
+        Width="940" Height="780" MinWidth="740" MinHeight="460"
         WindowStartupLocation="CenterScreen"
         ShowInTaskbar="False"
         Background="White">
@@ -16,6 +16,12 @@
             <Setter Property="FontSize" Value="11"/>
             <Setter Property="TextWrapping" Value="Wrap"/>
             <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+        <Style x:Key="Hint" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="#888888"/>
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="Margin" Value="22,1,0,2"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
         </Style>
         <Style x:Key="DialogButton" TargetType="Button">
             <Setter Property="MinWidth" Value="96"/>
@@ -46,7 +52,31 @@
 
         <ScrollViewer Grid.Row="1" Margin="14,12,14,0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
             <StackPanel>
-                <GroupBox x:Name="BoxNew" Header="New sheets">
+                <GroupBox Header="Numbers, names and the other parameters">
+                    <StackPanel>
+                        <StackPanel x:Name="PanelSplit">
+                            <CheckBox x:Name="ChkSplit" Margin="0,2,0,0" Click="on_option"
+                                      Content="Sheet Number takes only the last part of the drawing number; the other parameters of the number take the rest"/>
+                            <TextBlock x:Name="TxtSplit" Style="{StaticResource Hint}" Text=""/>
+                        </StackPanel>
+                        <CheckBox x:Name="ChkCaps" Margin="0,6,0,0" Click="on_option" Content="Sheet names in capitals"/>
+                        <TextBlock x:Name="TxtCaps" Style="{StaticResource Hint}" Text=""/>
+                        <StackPanel x:Name="PanelFill">
+                            <DockPanel Margin="0,6,0,0">
+                                <CheckBox x:Name="ChkFill" Click="on_option" VerticalAlignment="Center"
+                                          Content="Fill in the sheets' other parameters as on"/>
+                                <ComboBox x:Name="CmbSource" Margin="8,0,0,0" MinWidth="320" HorizontalAlignment="Left"/>
+                            </DockPanel>
+                            <TextBlock Style="{StaticResource Hint}"
+                                       Text="New sheets take every value ticked; the sheets already in the model only those they have not filled in - empty, or Revit's own Author, Checker, Designer or Approver."/>
+                            <WrapPanel x:Name="PanelValues" Margin="22,2,0,0"/>
+                        </StackPanel>
+                        <TextBlock x:Name="TxtNoFill" Style="{StaticResource Hint}" Margin="0,6,0,0" Visibility="Collapsed"
+                                   Text="No sheet in the model has other parameters filled in to pass on (Drawn By, Checked By, status ...)."/>
+                    </StackPanel>
+                </GroupBox>
+
+                <GroupBox x:Name="BoxNew" Header="The register's drawings">
                     <StackPanel>
                         <DockPanel>
                             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top">
@@ -54,7 +84,7 @@
                                 <Button Content="Untick all" Style="{StaticResource SmallButton}" Click="on_new_none"/>
                             </StackPanel>
                             <TextBlock Style="{StaticResource Note}"
-                                       Text="The drawings of the register the model has no sheet for, numbered and named as the register says."/>
+                                       Text="A new sheet for each drawing the model has no sheet for. A drawing that has one - its number as the title block writes it ends in the drawing's - is locked out, and so is one whose Sheet Number another sheet has."/>
                         </DockPanel>
                         <StackPanel x:Name="ListNew" Grid.IsSharedSizeScope="True" Margin="0,8,0,0"/>
                     </StackPanel>
@@ -68,7 +98,7 @@
                                 <Button Content="Untick all" Style="{StaticResource SmallButton}" Click="on_change_none"/>
                             </StackPanel>
                             <TextBlock Style="{StaticResource Note}"
-                                       Text="Each sheet's number and name as the model has them, then as the register has them. Tick what to change: all of it, a sheet at a time with the sheet's own tick, or one number or name at a time."/>
+                                       Text="What differs from the register on each sheet, as it is and as it will be. Tick what to change: all of it, a sheet at a time with the sheet's own tick, or one thing at a time."/>
                         </DockPanel>
                         <StackPanel x:Name="ListChange" Grid.IsSharedSizeScope="True" Margin="0,4,0,0"/>
                     </StackPanel>

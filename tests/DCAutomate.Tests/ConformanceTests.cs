@@ -72,7 +72,7 @@ namespace DCAutomate.Tests
         /// <summary>
         /// The other direction: a button in the ribbon with no command behind
         /// it. pyMEP has 61 buttons; every one of them has to be here, and
-        /// the four of PRoW Bridge, which are DCAutomate's own.
+        /// the five of PRoW Bridge, which are DCAutomate's own.
         /// </summary>
         [Fact]
         public void Every_ribbon_button_has_its_command()
@@ -82,7 +82,7 @@ namespace DCAutomate.Tests
                 Sources("src/DCAutomate/Commands", "*Command.cs").Select(f => Path.GetFileNameWithoutExtension(f)),
                 StringComparer.Ordinal);
             List<RibbonItemDef> buttons = manifest.Buttons().ToList();
-            Assert.Equal(65, buttons.Count);
+            Assert.Equal(66, buttons.Count);
             var missing = new List<string>();
             foreach (RibbonItemDef button in buttons)
             {
@@ -174,7 +174,7 @@ namespace DCAutomate.Tests
                 Assert.Matches(@"^DCAutomate\.Commands\.[A-Z][A-Za-z0-9]*Command$", b.Class);
                 Assert.True(seen.Add(b.Class), "two buttons share " + b.Class);
             }
-            Assert.Equal(65, seen.Count);
+            Assert.Equal(66, seen.Count);
         }
     }
 }
