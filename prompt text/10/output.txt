@@ -10,7 +10,7 @@ They're drawn at true size as lines, hatches, notes with leaders and Revit dimen
 
 **To get them:** run *DCAutomate > Install Update*, then Drafting Views on S-0011, S-0033 and S-0040. Views you've already made are redrawn in place. Then run Place Views with *The sheet's notes* ticked.
 
-**The hatch patterns** are in `PRoW hatches.pat`: 25 of them, covering every hatch on the PDFs and in the redrawn details. The file is attached with a picture of which is which, and both are on the dashboard's Handover page. To load one in Revit:
+**The hatch patterns** are in `PRoW hatches.pat`: 25 of them, covering every hatch on the PDFs and in the redrawn details. The file is attached above with a picture of which is which, and both are on the dashboard's Handover page. To load one in Revit:
 
 1. Go to Manage > Additional Settings > Fill Patterns, pick Drafting and click New.
 2. Choose Custom, then Browse to the file (some versions say Import).
@@ -27,7 +27,9 @@ They're drawn at true size as lines, hatches, notes with leaders and Revit dimen
 
 **Still optional:** the "example of detail" on S-0011 is from another job, and the deck plan copied onto S-0021 should come from your model. Both stay off unless you tick *Snapshots*.
 
-**Checked:** it builds for all six Revit years with no warnings, and the 2,403 tests pass on Linux and on Windows. One of them measures all 43 redrawn dimensions against the figures they show. (Along the way I said 46 dimensions and 206 new pieces; it's 43 and 205.) All 45 dialogs load in every build and the three installer trials pass. The release carries `DCAutomate-Setup.exe`, `DCAutomate.zip`, `DCAccelerate.zip` and `DCForge.zip`.
+**Checked:** it builds for all six Revit years with no warnings, and the 2,403 tests pass on Linux and on Windows. One of them measures all 43 redrawn dimensions against the figures they show. All 44 dialogs load in every build and the three installer trials pass. The release carries `DCAutomate-Setup.exe`, `DCAutomate.zip`, `DCAccelerate.zip` and `DCForge.zip`.
+
+Three counts of mine were off: it's 43 dimensions, not 46; 205 new pieces, not 206; and 44 dialogs, not the 45 I gave last time too. The copy of this reply filed with v1.9 still says 45. It's fixed on the working branch.
 
 **Not checked:** none of this has been run in Revit. Please look at three things there:
 
