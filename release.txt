@@ -1,10 +1,6 @@
-Tag: v1.7  —  Title: PRoW Bridge places your drafting views on their sheets
-Description: A new Place Views button finds the drafting views you have made and
-puts each one on its sheet where the PDF has it, and Drafting Views now names
-them in capitals. Create Sheets builds each drawing number from the project's
-own number fields, never makes a second sheet for a drawing the model already
-has, can write names in capitals and fills in the rest of a sheet's details from
-one you have finished. Markups come in with the text and region types you pick,
-General Notes - (Opaque) for text and White for hatched and white areas unless
-you say otherwise, numbered and bulleted notes become real lists, and notes from
-the right-hand column of the border go on the sheet.
+Tag: v1.8  —  Title: Create Sheets no longer locks out new drawings
+Description: Create Sheets now works out from your own sheets how many parts of
+the drawing number the title block writes, so a model with more number fields
+than its title block uses no longer has every new drawing locked out. When there
+is nothing left to make, it now says how many drawings already have a sheet and
+why the rest cannot, instead of saying they all have one.

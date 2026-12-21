@@ -1,0 +1,22 @@
+v1.8 is out, and it fixes what your screenshot shows.
+
+**What went wrong:** your model has SHEET_Number01 to SHEET_Number12, and your title block writes five of them. v1.7 took all twelve as parts of the number, so it wanted twelve pieces between HTR and the sheet number. HTR-GHD-PR-BD-DR-S-0031 only has five, so it didn't split, and all six drawings without a sheet got locked out. The message then said every drawing had a sheet, which wasn't true either.
+
+**What v1.8 does:**
+
+- It counts the parts from your sheets. Most of them fill in SHEET_Number01–05, so it uses those five, the dialog says SHEET_Number01–05, and 06–12 are left alone.
+- A register number with fewer parts fills in as many as it has and leaves the rest empty.
+- When there's nothing left to make, the message says how many drawings have a sheet and lists the rest with the reason, instead of claiming they all have one.
+
+**What you'll see:** after *DCAutomate > Install Update*, Create Sheets offers S-0011, S-0015, S-0031, S-0032, S-0033 and S-0050 as new sheets. Place Views can then put your drafting views on them. The sheets you already have for S-0010, S-0020, S-0021, S-0030 and S-0040 now also show the ZZ → PR change I mentioned last time, wherever they say ZZ. It starts ticked, so untick it to keep ZZ.
+
+**Checked:** it builds for all six Revit years with no warnings, and the 2,390 tests pass on Linux and on Windows. Two of them are new. One rebuilds your model (twelve parameters, five in use, those five sheets) and checks that the same six drawings are now offered. All 45 dialogs load in every build. The three installer trials still pass. v1.8 is tagged on the released commit and carries `DCAutomate-Setup.exe`, `DCAutomate.zip`, `DCAccelerate.zip` and `DCForge.zip`.
+
+**Not checked:** I haven't run it in Revit on your model. Things to confirm there: the new sheets' title blocks read HTR-GHD-PR-BD-DR-S-0031 and so on, and SHEET_Number06–12 stay empty.
+
+The release text:
+
+```
+Tag: v1.8  —  Title: Create Sheets no longer locks out new drawings
+Description: Create Sheets now works out from your own sheets how many parts of the drawing number the title block writes, so a model with more number fields than its title block uses no longer has every new drawing locked out. When there is nothing left to make, it now says how many drawings already have a sheet and why the rest cannot, instead of saying they all have one.
+```
