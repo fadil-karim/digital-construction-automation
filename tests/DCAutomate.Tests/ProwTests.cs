@@ -151,6 +151,78 @@ namespace DCAutomate.Tests
             Assert.Null(Prow.SheetIdOf(null));
         }
 
+        [Fact]
+        public void A_drawings_sheet_is_a_real_one_then_the_one_numbered_as_the_register_says()
+        {
+            var register = new List<Prow.RegisterEntry>
+            {
+                new Prow.RegisterEntry { Id = "S-0020", Number = "HTR-GHD-PR-BD-DR-S-0020", Title = "Steelwork GA (sheet 1)" },
+                new Prow.RegisterEntry { Id = "S-0031", Number = "HTR-GHD-PR-BD-DR-S-0031", Title = "West abutment layout" },
+            };
+            var sheets = new[]
+            {
+                (Number: "HTR-GHD-ZZ-BD-DR-S-0020", Placeholder: false),
+                (Number: "HTR-GHD-PR-BD-DR-S-0020", Placeholder: false),
+                (Number: "A101", Placeholder: false),
+                (Number: "HTR-GHD-PR-BD-DR-S-0031", Placeholder: true),
+                (Number: "OLD-S-0031", Placeholder: false),
+            };
+            var byDrawing = Prow.SheetsByDrawing(sheets, s => s.Number, s => s.Placeholder, register);
+            Assert.Equal(2, byDrawing.Count);
+            Assert.Equal("HTR-GHD-PR-BD-DR-S-0020", byDrawing["S-0020"].Number);    // the register's number
+            Assert.Equal("OLD-S-0031", byDrawing["s-0031"].Number);                 // a real sheet before a placeholder
+            // without the register: real sheets first, then by number
+            Assert.Equal("HTR-GHD-PR-BD-DR-S-0020", Prow.SheetsByDrawing(sheets, s => s.Number, s => s.Placeholder)["S-0020"].Number);
+            var zzFirst = new[] { (Number: "HTR-GHD-ZZ-BD-DR-S-0020", Placeholder: false), (Number: "B-S-0020", Placeholder: false) };
+            Assert.Equal("B-S-0020", Prow.SheetsByDrawing(zzFirst, s => s.Number, s => s.Placeholder)["S-0020"].Number);
+            Assert.Equal("HTR-GHD-ZZ-BD-DR-S-0020",
+                         Prow.SheetsByDrawing(zzFirst, s => s.Number, s => s.Placeholder,
+                                              new[] { new Prow.RegisterEntry { Id = "S-0020", Number = "htr-ghd-zz-bd-dr-s-0020" } })["S-0020"].Number);
+        }
+
+        [Fact]
+        public void Create_sheets_offers_the_missing_drawings_and_the_sheets_the_register_numbers_or_names_otherwise()
+        {
+            // the sheets the markups were made on, as the dashboard records them
+            var have = new Dictionary<string, (string Number, string Name)>(StringComparer.OrdinalIgnoreCase);
+            foreach (Prow.SheetDef s in Data.Value.Sheets.Where(s => s.ExistingNumber != null))
+                have[s.Id] = (s.ExistingNumber, s.ExistingTitle);
+            Prow.SheetPlan plan = Prow.PlanSheets(Data.Value.Register, have);
+            Assert.Equal(new[] { "S-0011", "S-0015", "S-0031", "S-0032", "S-0033", "S-0050" }, plan.Missing.Select(r => r.Id));
+            Assert.Equal(new[] { "S-0020", "S-0021", "S-0030", "S-0040" }, plan.Updates.Select(u => u.Entry.Id));
+            Assert.All(plan.Updates, u => Assert.True(u.Renumber && u.Rename));
+            Assert.Equal(1, plan.InLine);                                           // S-0010
+            Prow.SheetUpdate deck = plan.Updates.Single(u => u.Entry.Id == "S-0021");
+            Assert.Equal("HTR-GHD-ZZ-BD-DR-S-0021", deck.Number);
+            Assert.Equal("Steelwork GA sheet 2", deck.Name);
+            Assert.Equal("HTR-GHD-PR-BD-DR-S-0021", deck.Entry.Number);
+            Assert.Equal("Bridge deck general arrangement", deck.Entry.Title);
+        }
+
+        [Fact]
+        public void A_sheet_is_renumbered_or_renamed_only_where_it_differs_from_the_register()
+        {
+            var entry = new Prow.RegisterEntry { Id = "S-0031", Number = "HTR-GHD-PR-BD-DR-S-0031", Title = "West abutment layout" };
+            Func<Prow.RegisterEntry, string, string, Prow.SheetPlan> plan = (r, number, name) => Prow.PlanSheets(
+                new[] { r }, new Dictionary<string, (string Number, string Name)>(StringComparer.OrdinalIgnoreCase) { ["S-0031"] = (number, name) });
+            // spaces at either end are no difference
+            Assert.Equal(1, plan(entry, " HTR-GHD-PR-BD-DR-S-0031 ", "West abutment layout ").InLine);
+            // case is
+            Prow.SheetUpdate u = Assert.Single(plan(entry, "HTR-GHD-PR-BD-DR-S-0031", "West Abutment Layout").Updates);
+            Assert.False(u.Renumber);
+            Assert.True(u.Rename);
+            u = Assert.Single(plan(entry, "htr-ghd-pr-bd-dr-s-0031", "West abutment layout").Updates);
+            Assert.True(u.Renumber);
+            Assert.False(u.Rename);
+            // a register entry without a title leaves the name, one without a number the number
+            var untitled = new Prow.RegisterEntry { Id = "S-0031", Number = "HTR-GHD-PR-BD-DR-S-0031", Title = " " };
+            Assert.Equal(1, plan(untitled, "HTR-GHD-PR-BD-DR-S-0031", "Anything").InLine);
+            var unnumbered = new Prow.RegisterEntry { Id = "S-0031", Number = null, Title = "West abutment layout" };
+            Assert.Equal(1, plan(unnumbered, "X-S-0031", "West abutment layout").InLine);
+            // no sheet: a new one
+            Assert.Single(Prow.PlanSheets(new[] { entry }, new Dictionary<string, (string Number, string Name)>()).Missing);
+        }
+
         // ------------------------------------------------------------ placing on paper
 
         [Fact]

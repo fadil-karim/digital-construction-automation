@@ -265,6 +265,90 @@ namespace DCAutomate.Lib
             return m.Success ? m.Groups[1].Value.ToUpperInvariant() : null;
         }
 
+        // ---------------------------------------------------------------- the model's sheets
+
+        /// <summary>
+        /// The model's sheet for each PRoW drawing: the one whose number ends
+        /// in the drawing's S-number. Where several do, a real sheet before a
+        /// placeholder (views go on real ones), then the one numbered as the
+        /// register says, then the first by number.
+        /// </summary>
+        public static Dictionary<string, T> SheetsByDrawing<T>(IEnumerable<T> sheets, Func<T, string> number,
+                                                               Func<T, bool> placeholder,
+                                                               IEnumerable<RegisterEntry> register = null)
+        {
+            var wanted = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            foreach (RegisterEntry r in register ?? Enumerable.Empty<RegisterEntry>())
+                if (!string.IsNullOrEmpty(r.Id) && !wanted.ContainsKey(r.Id)) wanted[r.Id] = r.Number;
+            var res = new Dictionary<string, T>(StringComparer.OrdinalIgnoreCase);
+            foreach (var g in sheets.Select(s => new { Sheet = s, Id = SheetIdOf(number(s)) })
+                                    .Where(x => x.Id != null).GroupBy(x => x.Id))
+            {
+                string want;
+                wanted.TryGetValue(g.Key, out want);
+                res[g.Key] = g.OrderBy(x => placeholder(x.Sheet) ? 1 : 0)
+                              .ThenBy(x => want != null && string.Equals(Trim(number(x.Sheet)), Trim(want),
+                                                                        StringComparison.OrdinalIgnoreCase) ? 0 : 1)
+                              .ThenBy(x => number(x.Sheet) ?? "", StringComparer.Ordinal)
+                              .First().Sheet;
+            }
+            return res;
+        }
+
+        /// <summary>What Create Sheets would change of a sheet the model has: its number, its name, or both.</summary>
+        public sealed class SheetUpdate
+        {
+            public RegisterEntry Entry;
+            /// <summary>The sheet's number and name as the model has them.</summary>
+            public string Number, Name;
+            public bool Renumber, Rename;
+        }
+
+        /// <summary>What Create Sheets offers, in the register's order.</summary>
+        public sealed class SheetPlan
+        {
+            /// <summary>The drawings the model has no sheet for.</summary>
+            public List<RegisterEntry> Missing = new List<RegisterEntry>();
+            /// <summary>The sheets the register numbers or names otherwise.</summary>
+            public List<SheetUpdate> Updates = new List<SheetUpdate>();
+            /// <summary>How many sheets are numbered and named as the register says.</summary>
+            public int InLine;
+        }
+
+        /// <summary>
+        /// A new sheet for each drawing the model lacks, and the register's
+        /// number and name for each sheet that has another. Numbers and names
+        /// are compared as written - a difference in case counts - but for
+        /// spaces at either end; a register entry without a number or a title
+        /// changes nothing of it.
+        /// </summary>
+        /// <param name="have">The model's sheets by drawing (SheetsByDrawing): number and name.</param>
+        public static SheetPlan PlanSheets(IEnumerable<RegisterEntry> register,
+                                           IDictionary<string, (string Number, string Name)> have)
+        {
+            var plan = new SheetPlan();
+            foreach (RegisterEntry r in register)
+            {
+                (string Number, string Name) s;
+                if (!have.TryGetValue(r.Id, out s))
+                {
+                    plan.Missing.Add(r);
+                    continue;
+                }
+                var u = new SheetUpdate
+                {
+                    Entry = r, Number = s.Number, Name = s.Name,
+                    Renumber = Trim(r.Number).Length > 0 && !string.Equals(Trim(s.Number), Trim(r.Number), StringComparison.Ordinal),
+                    Rename = Trim(r.Title).Length > 0 && !string.Equals(Trim(s.Name), Trim(r.Title), StringComparison.Ordinal),
+                };
+                if (u.Renumber || u.Rename) plan.Updates.Add(u);
+                else plan.InLine++;
+            }
+            return plan;
+        }
+
+        private static string Trim(string s) { return (s ?? "").Trim(); }
+
         /// <summary>A view name Revit accepts: "S-0031 - TITLE", without the characters names may not hold.</summary>
         public static string ViewName(string sheetId, string title)
         {

@@ -340,8 +340,12 @@ the PDFs and the dashboard, in a copy of the PRoW bridge model.
 - [ ] Opens in the browser from the installed copy with the network off: the sheets, their markups and the views' outlines and labels.
 
 ### Create Sheets
-- [ ] The list holds only the drawings with no sheet; a sheet numbered with another prefix (`HTR-GHD-ZZ-...-S-0031`) counts as S-0031.
-- [ ] The new sheets take the register's number and title and the title block the PRoW sheets use; a second run says every drawing has a sheet.
+- [ ] *New sheets* holds only the drawings with no sheet; a sheet numbered with another prefix (`HTR-GHD-ZZ-...-S-0031`) counts as S-0031.
+- [ ] *Sheets already in the model* shows S-0020, S-0021, S-0030 and S-0040 (in the set the markups were made on) with their number and name now and as the register has them, the columns lined up; a sheet that differs in one only shows the other "as the register has it", with no tick.
+- [ ] Ticks: a sheet's own tick takes both of its changes and shows the in-between box when one is ticked; *Tick all* and *Untick all* act on their list; the count follows; OK with nothing ticked says so and stays open.
+- [ ] Untick one number and one name: only the ticked changes happen, the output lists the sheets changed with what they were and the unticked ones as left; one undo takes it all back, new sheets included.
+- [ ] The new sheets take the register's number and title and the title block the PRoW sheets use; a second run says every drawing has a sheet, numbered and named as the register says.
+- [ ] A number another sheet already has (make a placeholder `HTR-GHD-PR-BD-DR-S-0020` beside the ZZ sheet): reported, the rest goes ahead.
 
 ### Drafting Views
 - [ ] The tree: a sheet's box ticks its views, a second click unticks them, a partly ticked sheet shows the in-between box, the count follows; ticks and options are remembered.

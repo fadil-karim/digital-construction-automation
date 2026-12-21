@@ -1318,16 +1318,31 @@ its markups over the PDF and the views it is bundled into outlined and
 labelled, the register and the notes. It runs offline from the installed
 copy.
 
-**Create Sheets** - makes the sheets of the register's drawings that the
-model does not have. A drawing is in the model when a sheet number ends
-in its S-number (`S-0031`), whatever comes before it; placeholder sheets
-count. A list shows the missing drawings, all ticked (those the set has no
-markups for yet say so). The new sheets are numbered and named as the
-dashboard shows them (`HTR-GHD-PR-BD-DR-S-0031`, "West abutment layout")
-and take the title block most of the model's PRoW sheets use - else the
-only one loaded, else the one picked from a list. Sheets already in the
-model are not touched; the output lists those the register names
-differently.
+**Create Sheets** - brings the model's sheets in line with the register:
+it makes the sheets of the drawings the model does not have, and gives
+the sheets it has the register's number and name. A drawing's sheet is
+the one whose number ends in its S-number (`S-0031`), whatever comes
+before it; placeholder sheets count, a real sheet before a placeholder
+where both do, then the one already numbered as the register says.
+
+Nothing changes before a list has shown all of it, everything ticked:
+
+* *New sheets* - the missing drawings, numbered and named as the
+  dashboard shows them (`HTR-GHD-PR-BD-DR-S-0031`, "West abutment
+  layout"); those the set has no markups for yet say so.
+* *Sheets already in the model* - each sheet the register numbers or
+  names otherwise, its number and its name as the model has them and as
+  the register has them (`HTR-GHD-ZZ-BD-DR-S-0020` -> `HTR-GHD-PR-BD-DR-S-0020`,
+  "Steelwork GA sheet 1" -> "Steelwork GA (sheet 1)"). The number and the
+  name each have a tick, and the sheet's own tick takes both, so the
+  changes go all at once (*Tick all*), a sheet at a time or one by one.
+  Case counts as a difference; spaces at either end do not.
+
+The new sheets take the title block most of the model's PRoW sheets use -
+else the only one loaded, else the one picked from a list. One undo step
+takes everything back. The output lists the new sheets, the sheets
+changed with what they were, and what was left unticked; a number Revit
+will not take (another sheet has it) is reported and the rest goes ahead.
 
 **Drafting Views** - a drafting view for each ticked view. The dialog
 shows the sheets with their views in a tree - ticking a sheet ticks all of

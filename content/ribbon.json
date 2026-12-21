@@ -923,7 +923,7 @@
           "type": "pushbutton",
           "name": "ProwCreateSheets",
           "title": "Create\nSheets",
-          "tooltip": "Make the sheets of the PRoW drawing register that the model does not have yet - the dashboard's new drawings - numbered and named as the dashboard shows them. A drawing counts as in the model when a sheet number ends in its S-number. Tick the ones to make; the new sheets take the title block the PRoW sheets already use. Sheets that exist are left as they are.",
+          "tooltip": "Bring the model's sheets in line with the PRoW drawing register: make the sheets it does not have yet - the dashboard's new drawings - and give the ones it has the register's number and name. Before anything changes, a list shows each new sheet, and each number and name as it is and as it will be: tick all of it, a sheet at a time, or one by one. A drawing's sheet is the one whose number ends in its S-number; new sheets take the title block the PRoW sheets already use.",
           "author": "Fid",
           "class": "DCAutomate.Commands.ProwCreateSheetsCommand",
           "source": "",

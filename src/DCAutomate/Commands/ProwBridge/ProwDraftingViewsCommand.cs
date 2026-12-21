@@ -39,7 +39,7 @@ namespace DCAutomate.Commands
                 Forms.Alert("The model has no drafting view type.", exitscript: true);
                 throw Script.Exit();
             }
-            Dictionary<string, ViewSheet> modelSheets = ProwRevit.SheetsByDrawing(Doc);
+            Dictionary<string, ViewSheet> modelSheets = ProwRevit.SheetsByDrawing(Doc, data.Register);
             Dictionary<string, ViewDrafting> existing = ProwRevit.DraftingViewsByName(Doc);
 
             // -----------------------------------------------------------------

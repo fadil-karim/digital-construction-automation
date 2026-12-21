@@ -62,18 +62,15 @@ namespace DCAutomate.Lib
 
         // ------------------------------------------------------------------ sheets and views of the model
 
-        /// <summary>The model's sheets by the PRoW drawing their number ends in (S-0031); real sheets before placeholders.</summary>
-        public static Dictionary<string, ViewSheet> SheetsByDrawing(Document doc)
+        /// <summary>
+        /// The model's sheets by the PRoW drawing their number ends in (S-0031).
+        /// Where several end in it, a real sheet before a placeholder, then the
+        /// one the register's number is (Prow.SheetsByDrawing).
+        /// </summary>
+        public static Dictionary<string, ViewSheet> SheetsByDrawing(Document doc, IEnumerable<Prow.RegisterEntry> register)
         {
-            var res = new Dictionary<string, ViewSheet>(StringComparer.OrdinalIgnoreCase);
-            IEnumerable<ViewSheet> all = new FilteredElementCollector(doc).OfClass(typeof(ViewSheet)).Cast<ViewSheet>()
-                .OrderBy(s => s.IsPlaceholder ? 1 : 0).ThenBy(s => s.SheetNumber, StringComparer.Ordinal);
-            foreach (ViewSheet s in all)
-            {
-                string id = Prow.SheetIdOf(s.SheetNumber);
-                if (id != null && !res.ContainsKey(id)) res[id] = s;
-            }
-            return res;
+            IEnumerable<ViewSheet> all = new FilteredElementCollector(doc).OfClass(typeof(ViewSheet)).Cast<ViewSheet>();
+            return Prow.SheetsByDrawing(all, s => s.SheetNumber, s => s.IsPlaceholder, register);
         }
 
         /// <summary>The model's drafting views by name.</summary>
