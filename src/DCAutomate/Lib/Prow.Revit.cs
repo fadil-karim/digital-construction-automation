@@ -1,0 +1,1094 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using Autodesk.Revit.DB;
+using Autodesk.Revit.DB.ExtensibleStorage;
+using DCAutomate.Core;
+using DCAutomate.Framework;
+using P = DCAutomate.Lib.Prow.P;
+
+namespace DCAutomate.Lib
+{
+    /// <summary>
+    /// PRoW Bridge in Revit: the markup set of content/prow/revit drawn as
+    /// native annotation - text notes with leaders, dimensions, detail lines,
+    /// filled and masking regions - in a drafting view, a view on a sheet or
+    /// the sheet itself, where the markup sits on the PDF.
+    ///
+    /// Every element it draws is tagged with the markup it came from
+    /// (Extensible Storage, schema PRoWMarkup), so drawing the same markups
+    /// again replaces them instead of doubling them.
+    ///
+    /// What comes out is plain Revit: one text type per markup text size,
+    /// the standard Thin/Medium/Wide/Hidden/Centre line styles, the model's
+    /// default filled region type - all of it there to be restyled.
+    /// </summary>
+    public static class ProwRevit
+    {
+        // settings (pyMEP_settings.json); this panel's own keys
+        public const string SETTINGS_SKETCH = "prow_sketch";
+        public const string SETTINGS_SNAPSHOTS = "prow_snapshots";
+        public const string SETTINGS_TITLES = "prow_titles";
+        public const string SETTINGS_DRAW = "prow_draft_markups";
+        public const string SETTINGS_PLACE = "prow_draft_place";
+        public const string SETTINGS_REPLACE = "prow_copy_replace";
+        public const string SETTINGS_DRAFT_VIEWS = "prow_draft_views";
+
+        /// <summary>
+        /// How far above its capitals a text note's box starts, in cap
+        /// heights: Arial's ascent over its cap height. The note is placed
+        /// so its capitals land where the markup's do.
+        /// </summary>
+        public const double TEXT_TOP_GAP = 0.26;
+
+        /// <summary>The gap between a note and its border or leader, mm on paper (Bluebeam's text boxes leave about 1.6).</summary>
+        public const double BORDER_OFFSET_MM = 1.5;
+
+        // ------------------------------------------------------------------ data
+
+        /// <summary>content/prow/revit, read. Stops the command (after saying so) when it is not installed.</summary>
+        public static Prow.DataSet LoadData()
+        {
+            string folder = Script.ContentFile("prow", "revit");
+            if (!File.Exists(Path.Combine(folder, "index.json")))
+            {
+                Forms.Alert(Brand.Text(Py.Fmt("The PRoW markup set is not installed with pyMEP ({0} is missing). " +
+                                              "Install the latest release again.", folder)), exitscript: true);
+                throw Script.Exit();
+            }
+            return Prow.Load(folder);
+        }
+
+        // ------------------------------------------------------------------ sheets and views of the model
+
+        /// <summary>The model's sheets by the PRoW drawing their number ends in (S-0031); real sheets before placeholders.</summary>
+        public static Dictionary<string, ViewSheet> SheetsByDrawing(Document doc)
+        {
+            var res = new Dictionary<string, ViewSheet>(StringComparer.OrdinalIgnoreCase);
+            IEnumerable<ViewSheet> all = new FilteredElementCollector(doc).OfClass(typeof(ViewSheet)).Cast<ViewSheet>()
+                .OrderBy(s => s.IsPlaceholder ? 1 : 0).ThenBy(s => s.SheetNumber, StringComparer.Ordinal);
+            foreach (ViewSheet s in all)
+            {
+                string id = Prow.SheetIdOf(s.SheetNumber);
+                if (id != null && !res.ContainsKey(id)) res[id] = s;
+            }
+            return res;
+        }
+
+        /// <summary>The model's drafting views by name.</summary>
+        public static Dictionary<string, ViewDrafting> DraftingViewsByName(Document doc)
+        {
+            var res = new Dictionary<string, ViewDrafting>(StringComparer.OrdinalIgnoreCase);
+            foreach (ViewDrafting v in new FilteredElementCollector(doc).OfClass(typeof(ViewDrafting)).Cast<ViewDrafting>())
+            {
+                if (v.IsTemplate) continue;
+                if (!res.ContainsKey(v.Name)) res[v.Name] = v;
+            }
+            return res;
+        }
+
+        /// <summary>The viewport that shows a view on a sheet, or null.</summary>
+        public static Viewport ViewportOf(Document doc, View view)
+        {
+            if (view == null || view is ViewSheet) return null;
+            return new FilteredElementCollector(doc).OfClass(typeof(Viewport)).Cast<Viewport>()
+                .FirstOrDefault(vp => vp.ViewId.Equals(view.Id));
+        }
+
+        /// <summary>The title block on a sheet, or null.</summary>
+        public static FamilyInstance TitleBlockOn(Document doc, ViewSheet sheet)
+        {
+            return new FilteredElementCollector(doc, sheet.Id).OfCategory(BuiltInCategory.OST_TitleBlocks)
+                .WhereElementIsNotElementType().OfType<FamilyInstance>().FirstOrDefault();
+        }
+
+        /// <summary>Where the PDF page's bottom-left corner lies on a sheet (feet), from its title block.</summary>
+        public static P PageOrigin(Document doc, ViewSheet sheet)
+        {
+            FamilyInstance tb = TitleBlockOn(doc, sheet);
+            BoundingBoxXYZ bb = null;
+            try { bb = tb != null ? tb.get_BoundingBox(sheet) : null; }
+            catch (Exception) { }
+            if (bb == null) return Prow.PageOrigin(0, 0, 0, 0, false);
+            return Prow.PageOrigin(bb.Min.X, bb.Min.Y, bb.Max.X, bb.Max.Y, true);
+        }
+
+        /// <summary>Whether markups can be drawn in a view: a sheet, a drafting view, a plan, a section or elevation, a legend.</summary>
+        public static bool TakesMarkups(View view)
+        {
+            if (view == null || view.IsTemplate) return false;
+            switch (view.ViewType)
+            {
+                case ViewType.DrawingSheet:
+                case ViewType.DraftingView:
+                case ViewType.FloorPlan:
+                case ViewType.CeilingPlan:
+                case ViewType.EngineeringPlan:
+                case ViewType.AreaPlan:
+                case ViewType.Section:
+                case ViewType.Elevation:
+                case ViewType.Detail:
+                case ViewType.Legend:
+                    return true;
+                default:
+                    return false;
+            }
+        }
+
+        // ------------------------------------------------------------------ where paper goes
+
+        /// <summary>Where paper points (mm, the PDF page's corner at 0,0) go in a Revit view.</summary>
+        public sealed class Mapper
+        {
+            private readonly Func<P, XYZ> _raw;
+            private XYZ _planeOrigin = XYZ.Zero;
+            private XYZ _normal = XYZ.BasisZ;
+
+            /// <summary>Model mm per paper mm: what Revit's dimensions measure a paper length as.</summary>
+            public double Scale { get; private set; }
+
+            /// <summary>For the report: how the markups were placed.</summary>
+            public string How { get; private set; }
+
+            private Mapper(Func<P, XYZ> raw, double scale, string how)
+            {
+                _raw = raw;
+                Scale = scale;
+                How = how;
+            }
+
+            public XYZ At(P p)
+            {
+                XYZ q = _raw(p);
+                return q - _normal * (q - _planeOrigin).DotProduct(_normal);
+            }
+
+            /// <summary>The model direction of a paper direction at a paper point.</summary>
+            public XYZ Dir(P at, P dir)
+            {
+                XYZ d = At(at + dir) - At(at);
+                return d.IsZeroLength() ? XYZ.BasisX : d.Normalize();
+            }
+
+            /// <summary>On a sheet: the page's corner where the title block puts it, 1:1.</summary>
+            public static Mapper ForSheet(Document doc, ViewSheet sheet)
+            {
+                P o = PageOrigin(doc, sheet);
+                return new Mapper(p =>
+                {
+                    P s = Prow.ToSheet(p, o);
+                    return new XYZ(s.X, s.Y, 0);
+                }, 1.0, Py.Fmt("on sheet {0} where they are on the PDF", sheet.SheetNumber));
+            }
+
+            /// <summary>In a view on a sheet: through its viewport, so the markups land where they are on the PDF.</summary>
+            public static Mapper ForViewport(Document doc, View view, Viewport vp, ViewSheet sheet)
+            {
+                P o = PageOrigin(doc, sheet);
+                SheetProjection proj = ProjectionOf(doc, view, vp);
+                return new Mapper(p =>
+                {
+                    P s = Prow.ToSheet(p, o);
+                    return proj.ToModel(new XYZ(s.X, s.Y, 0));
+                }, view.Scale, Py.Fmt("through the view's viewport on sheet {0}, where they are on the PDF{1}", sheet.SheetNumber,
+                                      SheetProjection.Exact ? "" : " (as near as Revit 2022 tells: check them against the PDF)"));
+            }
+
+            /// <summary>In a view of its own: a paper point at the view's origin, the drawing at a scale.</summary>
+            public static Mapper Local(View view, P origin, double scale, string how)
+            {
+                XYZ o = view.Origin, r = view.RightDirection, u = view.UpDirection;
+                double k = scale / Prow.MmPerFoot;
+                return new Mapper(p => o + r * ((p.X - origin.X) * k) + u * ((p.Y - origin.Y) * k), scale, how);
+            }
+
+            /// <summary>
+            /// The plane the view takes detail lines in: the first of its
+            /// sketch plane, its level, its origin and the model's origin that
+            /// Revit accepts a probe line in. Needs an open transaction.
+            /// </summary>
+            public void FindPlane(Document doc, View view, P sample)
+            {
+                XYZ n = view.ViewDirection.Normalize();
+                var cands = new List<XYZ>();
+                try { cands.Add(_raw(sample)); } catch (Exception) { }
+                try { if (view.SketchPlane != null) cands.Add(view.SketchPlane.GetPlane().Origin); } catch (Exception) { }
+                try { if (view.GenLevel != null) cands.Add(new XYZ(0, 0, view.GenLevel.ProjectElevation)); } catch (Exception) { }
+                try { if (view.GenLevel != null) cands.Add(new XYZ(0, 0, view.GenLevel.Elevation)); } catch (Exception) { }
+                try { cands.Add(view.Origin); } catch (Exception) { }
+                cands.Add(XYZ.Zero);
+                XYZ r = view.RightDirection;
+                foreach (XYZ c in cands)
+                {
+                    try
+                    {
+                        DetailCurve probe = doc.Create.NewDetailCurve(view, Line.CreateBound(c, c + r));
+                        doc.Delete(probe.Id);
+                        _planeOrigin = c;
+                        _normal = n;
+                        return;
+                    }
+                    catch (Exception)
+                    {
+                    }
+                }
+                throw new InvalidOperationException(Py.Fmt("'{0}' does not take detail lines", view.Name));
+            }
+        }
+
+        /// <summary>Where a view's model points land on the sheet its viewport is on, and back.</summary>
+        public sealed class SheetProjection
+        {
+            public Func<XYZ, XYZ> ToSheet, ToModel;
+
+            /// <summary>
+            /// Whether Revit gives the transforms (2023 and later). Revit 2022
+            /// has none: there the viewport's box is taken to be centred on the
+            /// view's crop region, or on what a view without one shows.
+            /// </summary>
+#if REVIT2023_OR_GREATER
+            public static readonly bool Exact = true;
+#else
+            public static readonly bool Exact = false;
+#endif
+        }
+
+        /// <summary>The projection of a view onto its sheet, through its viewport.</summary>
+        public static SheetProjection ProjectionOf(Document doc, View view, Viewport vp)
+        {
+#if REVIT2023_OR_GREATER
+            IList<TransformWithBoundary> tbs = view.GetModelToProjectionTransforms();
+            if (tbs == null || tbs.Count == 0) throw new InvalidOperationException("the view has no projection");
+            Transform toSheet = vp.GetProjectionToSheetTransform().Multiply(tbs[0].GetModelToProjectionTransform());
+            Transform toModel = toSheet.Inverse;
+            return new SheetProjection { ToSheet = toSheet.OfPoint, ToModel = toModel.OfPoint };
+#else
+            XYZ c = ViewCentre(doc, view);
+            if (c == null) throw new InvalidOperationException("the view shows nothing to place by");
+            XYZ b = vp.GetBoxCenter();
+            XYZ r = view.RightDirection, u = view.UpDirection;
+            double k = view.Scale;
+            return new SheetProjection
+            {
+                ToSheet = p => new XYZ(b.X + (p - c).DotProduct(r) / k, b.Y + (p - c).DotProduct(u) / k, 0),
+                ToModel = q => c + r * ((q.X - b.X) * k) + u * ((q.Y - b.Y) * k),
+            };
+#endif
+        }
+
+#if !REVIT2023_OR_GREATER
+        /// <summary>
+        /// The model point a viewport's box is centred on: the middle of the
+        /// view's crop region, else of the extents of what the view shows.
+        /// Null when it shows nothing.
+        /// </summary>
+        private static XYZ ViewCentre(Document doc, View view)
+        {
+            XYZ r = view.RightDirection, u = view.UpDirection, o = view.Origin;
+            if (view.CropBoxActive)
+            {
+                BoundingBoxXYZ cb = view.CropBox;
+                return cb.Transform.OfPoint((cb.Min + cb.Max) / 2);
+            }
+            double x0 = double.MaxValue, y0 = double.MaxValue, x1 = double.MinValue, y1 = double.MinValue;
+            foreach (Element el in new FilteredElementCollector(doc, view.Id).WhereElementIsNotElementType())
+            {
+                BoundingBoxXYZ bb;
+                try { bb = el.get_BoundingBox(view); }
+                catch (Exception) { continue; }
+                if (bb == null) continue;
+                foreach (double x in new[] { bb.Min.X, bb.Max.X })
+                    foreach (double y in new[] { bb.Min.Y, bb.Max.Y })
+                        foreach (double z in new[] { bb.Min.Z, bb.Max.Z })
+                        {
+                            XYZ q = bb.Transform.OfPoint(new XYZ(x, y, z)) - o;
+                            double a = q.DotProduct(r), v = q.DotProduct(u);
+                            x0 = Math.Min(x0, a); x1 = Math.Max(x1, a);
+                            y0 = Math.Min(y0, v); y1 = Math.Max(y1, v);
+                        }
+            }
+            if (x0 > x1) return null;
+            return o + r * ((x0 + x1) / 2) + u * ((y0 + y1) / 2);
+        }
+#endif
+
+        // ------------------------------------------------------------------ the tag on what is drawn
+
+        private static readonly Guid SchemaGuid = new Guid("cd36836e-5d1b-4a6c-8d4c-52410dd50252");
+        private const string TagField = "Markup";
+
+        private static Schema MarkupSchema()
+        {
+            Schema s = Schema.Lookup(SchemaGuid);
+            if (s != null) return s;
+            var b = new SchemaBuilder(SchemaGuid);
+            b.SetSchemaName("PRoWMarkup");
+            b.SetDocumentation("The PRoW markup (S-0031/16) a PRoW Bridge element was drawn from.");
+            b.SetReadAccessLevel(AccessLevel.Public);
+            b.SetWriteAccessLevel(AccessLevel.Public);
+            b.SetVendorId("GLNT");
+            b.AddSimpleField(TagField, typeof(string));
+            return b.Finish();
+        }
+
+        public static void Tag(Element el, string markup)
+        {
+            if (el == null) return;
+            try
+            {
+                var en = new Entity(MarkupSchema());
+                en.Set<string>(TagField, markup ?? "");
+                el.SetEntity(en);
+            }
+            catch (Exception)
+            {
+            }
+        }
+
+        public static string TagOf(Element el)
+        {
+            try
+            {
+                Entity en = el.GetEntity(MarkupSchema());
+                return en != null && en.IsValid() ? en.Get<string>(TagField) : null;
+            }
+            catch (Exception)
+            {
+                return null;
+            }
+        }
+
+        /// <summary>Delete what was drawn in a view from these markups before; how many elements went.</summary>
+        public static int DeleteDrawn(Document doc, View view, ICollection<string> markups)
+        {
+            var ids = new List<ElementId>();
+            IEnumerable<Element> tagged;
+            try
+            {
+                tagged = new FilteredElementCollector(doc).OwnedByView(view.Id)
+                    .WherePasses(new ExtensibleStorageFilter(SchemaGuid)).ToElements();
+            }
+            catch (Exception)
+            {
+                return 0;
+            }
+            foreach (Element el in tagged)
+            {
+                string t = TagOf(el);
+                if (t != null && markups.Contains(t)) ids.Add(el.Id);
+            }
+            if (ids.Count == 0) return 0;
+            int n = 0;
+            foreach (ElementId id in ids)
+            {
+                try
+                {
+                    if (doc.GetElement(id) == null) continue;     // a dimension goes with its lines
+                    doc.Delete(id);
+                    n++;
+                }
+                catch (Exception)
+                {
+                }
+            }
+            return n;
+        }
+
+        // ------------------------------------------------------------------ styles and types
+
+        /// <summary>The line styles, text types and region types the markups are drawn with.</summary>
+        public sealed class Kit
+        {
+            public readonly Document Doc;
+            public readonly double ShortCurve;
+            private readonly Dictionary<ProwPlan.LineKind, GraphicsStyle> _lines = new Dictionary<ProwPlan.LineKind, GraphicsStyle>();
+            public GraphicsStyle Invisible { get; private set; }
+            private readonly Dictionary<string, ElementId> _textTypes = new Dictionary<string, ElementId>(StringComparer.Ordinal);
+            private ElementId _regionType, _solidType, _maskType, _arrowhead;
+            public readonly List<string> TypesMade = new List<string>();
+
+            public Kit(Document doc)
+            {
+                Doc = doc;
+                double tol = 0.0026;
+                try { tol = doc.Application.ShortCurveTolerance; } catch (Exception) { }
+                ShortCurve = tol;
+                ReadLineStyles();
+            }
+
+            private void ReadLineStyles()
+            {
+                var subs = new List<Category>();
+                try
+                {
+                    foreach (Category c in Doc.Settings.Categories.get_Item(BuiltInCategory.OST_Lines).SubCategories) subs.Add(c);
+                }
+                catch (Exception)
+                {
+                }
+                Func<BuiltInCategory, string[], GraphicsStyle> find = (bic, names) =>
+                {
+                    var id = new ElementId(bic);
+                    Category c = subs.FirstOrDefault(x => x.Id.Equals(id));
+                    foreach (string n in names)
+                        if (c == null) c = subs.FirstOrDefault(x => string.Equals(x.Name, n, StringComparison.OrdinalIgnoreCase));
+                    try { return c != null ? c.GetGraphicsStyle(GraphicsStyleType.Projection) : null; }
+                    catch (Exception) { return null; }
+                };
+                GraphicsStyle thin = find(BuiltInCategory.OST_CurvesThinLines, new[] { "Thin Lines" });
+                GraphicsStyle lines = find(BuiltInCategory.OST_GenericLines, new[] { "Lines" });
+                thin = thin ?? lines;
+                _lines[ProwPlan.LineKind.Thin] = thin;
+                _lines[ProwPlan.LineKind.Medium] = find(BuiltInCategory.OST_CurvesMediumLines, new[] { "Medium Lines" }) ?? thin;
+                _lines[ProwPlan.LineKind.Wide] = find(BuiltInCategory.OST_CurvesWideLines, new[] { "Wide Lines" }) ?? thin;
+                _lines[ProwPlan.LineKind.Hidden] = find(BuiltInCategory.OST_LinesHiddenLines, new[] { "Hidden Lines", "<Hidden>" }) ?? thin;
+                _lines[ProwPlan.LineKind.Centre] = find(BuiltInCategory.OST_CenterLines, new[] { "<Centerline>", "Center Lines", "Centre Lines" }) ?? thin;
+                Invisible = find(BuiltInCategory.OST_InvisibleLines, new[] { "<Invisible lines>" });
+            }
+
+            public GraphicsStyle Line(ProwPlan.LineKind kind)
+            {
+                GraphicsStyle gs;
+                return _lines.TryGetValue(kind, out gs) ? gs : null;
+            }
+
+            public GraphicsStyle Thin { get { return Line(ProwPlan.LineKind.Thin); } }
+
+            // ---------------------------------------------------- text
+
+            /// <summary>The text type for a markup text size: found by its name, else made black Arial from the default type.</summary>
+            public ElementId TextType(ProwPlan.TextType t)
+            {
+                string name = t.Name;
+                ElementId id;
+                if (_textTypes.TryGetValue(name, out id)) return id;
+                TextNoteType have = new FilteredElementCollector(Doc).OfClass(typeof(TextNoteType)).Cast<TextNoteType>()
+                    .FirstOrDefault(x => x.Name == name);
+                if (have != null)
+                {
+                    _textTypes[name] = have.Id;        // made before: left as the user styled it
+                    return have.Id;
+                }
+                TextNoteType baseType = Doc.GetElement(Doc.GetDefaultElementTypeId(ElementTypeGroup.TextNoteType)) as TextNoteType
+                                        ?? new FilteredElementCollector(Doc).OfClass(typeof(TextNoteType)).Cast<TextNoteType>().First();
+                var nt = (TextNoteType)baseType.Duplicate(name);
+                Set(nt, BuiltInParameter.TEXT_FONT, "Arial");
+                Set(nt, BuiltInParameter.TEXT_SIZE, t.SizeMm / Prow.MmPerFoot);
+                Set(nt, BuiltInParameter.TEXT_WIDTH_SCALE, t.WidthFactor);
+                Set(nt, BuiltInParameter.TEXT_STYLE_BOLD, t.Bold ? 1 : 0);
+                Set(nt, BuiltInParameter.TEXT_STYLE_ITALIC, 0);
+                Set(nt, BuiltInParameter.TEXT_STYLE_UNDERLINE, 0);
+                Set(nt, BuiltInParameter.LINE_COLOR, 0);
+                Set(nt, BuiltInParameter.TEXT_BACKGROUND, t.Opaque ? 0 : 1);
+                Set(nt, BuiltInParameter.TEXT_BOX_VISIBILITY, t.Framed ? 1 : 0);
+                Set(nt, BuiltInParameter.LEADER_OFFSET_SHEET, BORDER_OFFSET_MM / Prow.MmPerFoot);
+                try
+                {
+                    Parameter head = nt.get_Parameter(BuiltInParameter.LEADER_ARROWHEAD);
+                    if (head != null && !head.IsReadOnly &&
+                        (head.AsElementId() == null || head.AsElementId().Equals(ElementId.InvalidElementId)))
+                    {
+                        ElementId a = Arrowhead();
+                        if (!a.Equals(ElementId.InvalidElementId)) head.Set(a);
+                    }
+                }
+                catch (Exception)
+                {
+                }
+                _textTypes[name] = nt.Id;
+                TypesMade.Add(name);
+                return nt.Id;
+            }
+
+            /// <summary>A filled arrowhead type for leaders that have none.</summary>
+            private ElementId Arrowhead()
+            {
+                if (_arrowhead != null) return _arrowhead;
+                _arrowhead = ElementId.InvalidElementId;
+                try
+                {
+                    List<ElementType> heads = new FilteredElementCollector(Doc).OfClass(typeof(ElementType)).Cast<ElementType>()
+                        .Where(t => t.get_Parameter(BuiltInParameter.ARROW_TYPE) != null).ToList();
+                    Func<ElementType, int> rank = t =>
+                    {
+                        string n = t.Name ?? "";
+                        bool arrow = n.IndexOf("Arrow", StringComparison.OrdinalIgnoreCase) >= 0;
+                        bool filled = n.IndexOf("Filled", StringComparison.OrdinalIgnoreCase) >= 0;
+                        return arrow && filled ? 0 : arrow ? 1 : 2;
+                    };
+                    ElementType best = heads.OrderBy(rank).ThenBy(t => t.Name, StringComparer.Ordinal).FirstOrDefault();
+                    if (best != null) _arrowhead = best.Id;
+                }
+                catch (Exception)
+                {
+                }
+                return _arrowhead;
+            }
+
+            // ---------------------------------------------------- regions
+
+            /// <summary>The model's default filled region type: the markups' hatches all take it, to be changed by hand.</summary>
+            public ElementId RegionType
+            {
+                get
+                {
+                    if (_regionType != null) return _regionType;
+                    ElementId id = Doc.GetDefaultElementTypeId(ElementTypeGroup.FilledRegionType);
+                    if (id == null || id.Equals(ElementId.InvalidElementId) || !(Doc.GetElement(id) is FilledRegionType))
+                    {
+                        FilledRegionType any = new FilteredElementCollector(Doc).OfClass(typeof(FilledRegionType))
+                            .Cast<FilledRegionType>().FirstOrDefault(t => !t.IsMasking);
+                        id = any != null ? any.Id : ElementId.InvalidElementId;
+                    }
+                    _regionType = id;
+                    return id;
+                }
+            }
+
+            /// <summary>Solid black, for the small solid fills (dots, bullets): the model's own where it has one.</summary>
+            public ElementId SolidType
+            {
+                get
+                {
+                    if (_solidType != null) return _solidType;
+                    ElementId solid = SolidPattern();
+                    FilledRegionType have = new FilteredElementCollector(Doc).OfClass(typeof(FilledRegionType))
+                        .Cast<FilledRegionType>()
+                        .Where(t => !t.IsMasking && solid != null && t.ForegroundPatternId.Equals(solid) && IsBlack(t.ForegroundPatternColor))
+                        .OrderBy(t => t.Name.IndexOf("Solid", StringComparison.OrdinalIgnoreCase) >= 0 ? 0 : 1)
+                        .FirstOrDefault();
+                    _solidType = have != null ? have.Id : MakeRegionType("PRoW Solid Black", solid, new Color(0, 0, 0), false);
+                    return _solidType;
+                }
+            }
+
+            /// <summary>White and masking, for the white boxes the markups hide things behind.</summary>
+            public ElementId MaskType
+            {
+                get
+                {
+                    if (_maskType != null) return _maskType;
+                    FilledRegionType have = new FilteredElementCollector(Doc).OfClass(typeof(FilledRegionType))
+                        .Cast<FilledRegionType>().FirstOrDefault(t => t.Name == "PRoW Mask");
+                    _maskType = have != null ? have.Id : MakeRegionType("PRoW Mask", SolidPattern(), new Color(255, 255, 255), true);
+                    return _maskType;
+                }
+            }
+
+            private static bool IsBlack(Color c)
+            {
+                try { return c != null && c.IsValid && c.Red == 0 && c.Green == 0 && c.Blue == 0; }
+                catch (Exception) { return false; }
+            }
+
+            private ElementId SolidPattern()
+            {
+                FillPatternElement fp = new FilteredElementCollector(Doc).OfClass(typeof(FillPatternElement)).Cast<FillPatternElement>()
+                    .FirstOrDefault(f =>
+                    {
+                        try
+                        {
+                            FillPattern p = f.GetFillPattern();
+                            return p.IsSolidFill && p.Target == FillPatternTarget.Drafting;
+                        }
+                        catch (Exception)
+                        {
+                            return false;
+                        }
+                    });
+                return fp != null ? fp.Id : null;
+            }
+
+            private ElementId MakeRegionType(string name, ElementId solid, Color colour, bool masking)
+            {
+                var baseType = Doc.GetElement(RegionType) as FilledRegionType;
+                if (baseType == null || solid == null) return RegionType;
+                try
+                {
+                    var t = (FilledRegionType)baseType.Duplicate(name);
+                    t.ForegroundPatternId = solid;
+                    t.ForegroundPatternColor = colour;
+                    try { t.BackgroundPatternId = ElementId.InvalidElementId; } catch (Exception) { }
+                    if (masking)
+                    {
+                        try { t.IsMasking = true; } catch (Exception) { }
+                    }
+                    TypesMade.Add(name);
+                    return t.Id;
+                }
+                catch (Exception)
+                {
+                    return RegionType;
+                }
+            }
+
+            private static void Set(Element el, BuiltInParameter bip, object value)
+            {
+                try
+                {
+                    Parameter p = el.get_Parameter(bip);
+                    if (p == null || p.IsReadOnly) return;
+                    switch (p.StorageType)
+                    {
+                        case StorageType.String: p.Set(Convert.ToString(value)); break;
+                        case StorageType.Double: p.Set(Convert.ToDouble(value)); break;
+                        case StorageType.Integer: p.Set(Convert.ToInt32(value)); break;
+                    }
+                }
+                catch (Exception)
+                {
+                }
+            }
+        }
+
+        // ------------------------------------------------------------------ drawing
+
+        /// <summary>What was drawn, what was not and why.</summary>
+        public sealed class Tally
+        {
+            public readonly Dictionary<string, int> Made = new Dictionary<string, int>(StringComparer.Ordinal);
+            public readonly Dictionary<string, int> Failed = new Dictionary<string, int>(StringComparer.Ordinal);
+            public readonly Dictionary<string, int> LeftOut = new Dictionary<string, int>(StringComparer.Ordinal);
+            public readonly List<string> Problems = new List<string>();
+            public int Replaced;
+
+            public void Add(Dictionary<string, int> d, string what, int n = 1) { d[what] = Py.Get(d, what, 0) + n; }
+
+            public void Fail(string what, string markup, Exception ex)
+            {
+                Add(Failed, what);
+                if (Problems.Count < 40)
+                    Problems.Add(Py.Fmt("{0} {1}: {2}", markup, what.ToLowerInvariant(), ex != null ? ex.Message.Trim() : "not drawn"));
+            }
+
+            public int Count(string what) { return Py.Get(Made, what, 0); }
+
+            public static readonly string[] Order =
+            {
+                "Text notes", "Leaders", "Dimensions", "Dimensions drawn as lines", "Lines", "Ellipses", "Regions",
+                "Solid fills", "Masks",
+            };
+        }
+
+        /// <summary>Draws planned markups into one view.</summary>
+        public sealed class Drawer
+        {
+            private readonly Document _doc;
+            private readonly View _view;
+            private readonly Mapper _map;
+            private readonly Kit _kit;
+            private readonly Prow.Styles _styles;
+            public readonly Tally Tally;
+            private readonly List<(TextNote Note, ProwPlan.TextOp Op, string Key)> _leaders = new List<(TextNote, ProwPlan.TextOp, string)>();
+
+            public Drawer(Document doc, View view, Mapper map, Kit kit, Prow.Styles styles, Tally tally)
+            {
+                _doc = doc;
+                _view = view;
+                _map = map;
+                _kit = kit;
+                _styles = styles;
+                Tally = tally ?? new Tally();
+            }
+
+            /// <summary>
+            /// The chosen markups of one sheet: every element the options
+            /// want, standalone arrows as leaders of the text they start at
+            /// (or as lines where no text is near), in the markups' own order.
+            /// </summary>
+            public void DrawSheet(Prow.SheetDef sheet, Func<Prow.Element, bool> chosen, ProwPlan.Options o)
+            {
+                List<ProwPlan.ArrowLink> links = ProwPlan.LinkArrows(sheet, o);
+                var linked = new HashSet<Prow.Element>(links.Where(l => l.Text != null).Select(l => l.Arrow));
+                foreach (Prow.Element e in sheet.Elements)
+                {
+                    if (!chosen(e)) continue;
+                    if (e.Category == "image" || e.Excluded)
+                    {
+                        Tally.Add(Tally.LeftOut, e.Category == "image" ? "Pasted pictures" : "Markups the set leaves out");
+                        continue;
+                    }
+                    if (e.Category == "arrow")
+                    {
+                        if (linked.Contains(e))
+                        {
+                            ProwPlan.ArrowLink l = links.First(x => x.Arrow == e);
+                            if (!chosen(l.Text) || !ProwPlan.Wanted(l.Text, o)) Tally.Add(Tally.LeftOut, "Arrows of notes not drawn");
+                            continue;           // drawn with its note
+                        }
+                        Draw(ProwPlan.Build(e, _styles), sheet.View(e.ViewId));
+                        continue;
+                    }
+                    if (!ProwPlan.Wanted(e, o))
+                    {
+                        Tally.Add(Tally.LeftOut, e.ViewTitle ? "View titles" : e.Category == "sketch" ? "Sketches" :
+                                                 e.Category == "snapshot" ? "Snapshots" : "Markups the set leaves out");
+                        continue;
+                    }
+                    Draw(ProwPlan.Build(e, _styles, links), sheet.View(e.ViewId));
+                }
+            }
+
+            /// <summary>One element's plan: masks, regions, lines, ellipses, notes, dimensions.</summary>
+            public void Draw(ProwPlan.ElementPlan plan, Prow.ViewDef pview)
+            {
+                string key = plan.Element.Id;
+                foreach (ProwPlan.RegionOp r in plan.Masks) Region(r, key);
+                foreach (ProwPlan.RegionOp r in plan.Regions) Region(r, key);
+                foreach (ProwPlan.CurveOp c in plan.Curves) Curve(c, key);
+                foreach (ProwPlan.EllipseOp el in plan.Ellipses) Ellipse(el, key);
+                foreach (ProwPlan.TextOp t in plan.Texts) Text(t, key);
+                foreach (ProwPlan.DimOp d in plan.Dims) Dim(d, plan.Element, pview, key);
+            }
+
+            /// <summary>The leaders, once the notes they hang from are in place.</summary>
+            public void FinishLeaders()
+            {
+                if (_leaders.Count == 0) return;
+                try { _doc.Regenerate(); } catch (Exception) { }
+                foreach (var item in _leaders)
+                {
+                    foreach (ProwPlan.LeaderOp l in item.Op.Leaders)
+                    {
+                        try
+                        {
+                            Leader ld = item.Note.AddLeader(l.Left ? TextNoteLeaderTypes.TNLT_STRAIGHT_L : TextNoteLeaderTypes.TNLT_STRAIGHT_R);
+                            ld.End = _map.At(l.Tip);
+                            if (l.Elbow.HasValue)
+                            {
+                                try { ld.Elbow = _map.At(l.Elbow.Value); }
+                                catch (Exception) { }
+                            }
+                            Tally.Add(Tally.Made, "Leaders");
+                        }
+                        catch (Exception ex)
+                        {
+                            Tally.Fail("Leaders", item.Key, ex);
+                        }
+                    }
+                }
+                _leaders.Clear();
+            }
+
+            // ---------------------------------------------------- pieces
+
+            /// <summary>Paper points in the view, without the steps Revit finds too short.</summary>
+            private List<XYZ> Model(IEnumerable<P> pts, bool closed)
+            {
+                double min = _kit.ShortCurve * 1.05;
+                var res = new List<XYZ>();
+                foreach (P p in pts)
+                {
+                    XYZ q = _map.At(p);
+                    if (res.Count == 0 || q.DistanceTo(res[res.Count - 1]) >= min) res.Add(q);
+                }
+                if (closed)
+                    while (res.Count > 2 && res[res.Count - 1].DistanceTo(res[0]) < min) res.RemoveAt(res.Count - 1);
+                return res;
+            }
+
+            private DetailCurve NewCurve(Curve c, GraphicsStyle gs, string key)
+            {
+                DetailCurve dc = _doc.Create.NewDetailCurve(_view, c);
+                if (gs != null)
+                {
+                    try { dc.LineStyle = gs; }
+                    catch (Exception)
+                    {
+                        try { if (_kit.Thin != null) dc.LineStyle = _kit.Thin; } catch (Exception) { }
+                    }
+                }
+                Tag(dc, key);
+                return dc;
+            }
+
+            private void Curve(ProwPlan.CurveOp op, string key)
+            {
+                try
+                {
+                    List<XYZ> pts = Model(op.Points, op.Closed);
+                    if (pts.Count < 2)
+                    {
+                        Tally.Add(Tally.LeftOut, "Lines too short for Revit");
+                        return;
+                    }
+                    GraphicsStyle gs = _kit.Line(op.Kind);
+                    if (op.Smooth && pts.Count >= 3)
+                    {
+                        try
+                        {
+                            Curve spline = NurbSpline.CreateCurve(HermiteSpline.Create(pts, op.Closed && pts.Count >= 3));
+                            NewCurve(spline, gs, key);
+                            Tally.Add(Tally.Made, "Lines");
+                            return;
+                        }
+                        catch (Exception)
+                        {
+                            // straight pieces below
+                        }
+                    }
+                    int n = pts.Count;
+                    int segs = op.Closed && n >= 3 ? n : n - 1;
+                    for (int i = 0; i < segs; i++)
+                        NewCurve(Line.CreateBound(pts[i], pts[(i + 1) % n]), gs, key);
+                    Tally.Add(Tally.Made, "Lines");
+                }
+                catch (Exception ex)
+                {
+                    Tally.Fail("Lines", key, ex);
+                }
+            }
+
+            private void Ellipse(ProwPlan.EllipseOp op, string key)
+            {
+                try
+                {
+                    XYZ c = _map.At(op.Centre);
+                    XYZ r = _map.Dir(op.Centre, new P(1, 0)), u = _map.Dir(op.Centre, new P(0, 1));
+                    double k = _map.Scale / Prow.MmPerFoot;
+                    double rx = op.Rx * k, ry = op.Ry * k;
+                    if (Math.Min(rx, ry) < _kit.ShortCurve)
+                    {
+                        Tally.Add(Tally.LeftOut, "Lines too short for Revit");
+                        return;
+                    }
+                    GraphicsStyle gs = _kit.Line(op.Kind);
+                    if (Math.Abs(rx - ry) <= 1e-6 * Math.Max(rx, ry))
+                    {
+                        NewCurve(Arc.Create(c, rx, 0, Math.PI, r, u), gs, key);
+                        NewCurve(Arc.Create(c, rx, Math.PI, 2 * Math.PI, r, u), gs, key);
+                    }
+                    else
+                    {
+                        NewCurve(Autodesk.Revit.DB.Ellipse.CreateCurve(c, rx, ry, r, u, 0, Math.PI), gs, key);
+                        NewCurve(Autodesk.Revit.DB.Ellipse.CreateCurve(c, rx, ry, r, u, Math.PI, 2 * Math.PI), gs, key);
+                    }
+                    Tally.Add(Tally.Made, "Ellipses");
+                }
+                catch (Exception ex)
+                {
+                    Tally.Fail("Ellipses", key, ex);
+                }
+            }
+
+            private CurveLoop Loop(IList<P> pts)
+            {
+                List<XYZ> m = Model(pts, true);
+                if (m.Count < 3) return null;
+                var cl = new CurveLoop();
+                for (int i = 0; i < m.Count; i++) cl.Append(Line.CreateBound(m[i], m[(i + 1) % m.Count]));
+                return cl;
+            }
+
+            private void Region(ProwPlan.RegionOp op, string key)
+            {
+                string what = op.Mask ? "Masks" : op.Solid ? "Solid fills" : "Regions";
+                try
+                {
+                    var loops = new List<CurveLoop>();
+                    foreach (List<P> lp in op.Loops)
+                    {
+                        CurveLoop cl = null;
+                        try { cl = Loop(lp); } catch (Exception) { }
+                        if (cl != null) loops.Add(cl);
+                    }
+                    if (loops.Count == 0)
+                    {
+                        Tally.Add(Tally.LeftOut, "Regions too small for Revit");
+                        return;
+                    }
+                    ElementId type = op.Mask ? _kit.MaskType : op.Solid ? _kit.SolidType : _kit.RegionType;
+                    var made = new List<FilledRegion>();
+                    try
+                    {
+                        made.Add(FilledRegion.Create(_doc, type, _view.Id, loops));
+                    }
+                    catch (Exception)
+                    {
+                        if (loops.Count == 1) throw;
+                        // loops that do not make one region (overlapping outlines): one region each
+                        foreach (CurveLoop cl in loops)
+                        {
+                            try { made.Add(FilledRegion.Create(_doc, type, _view.Id, new List<CurveLoop> { cl })); }
+                            catch (Exception) { }
+                        }
+                        if (made.Count == 0) throw;
+                    }
+                    GraphicsStyle edge = op.Boundary.HasValue ? _kit.Line(op.Boundary.Value) : _kit.Invisible;
+                    foreach (FilledRegion fr in made)
+                    {
+                        if (edge != null)
+                        {
+                            try { fr.SetLineStyleId(edge.Id); } catch (Exception) { }
+                        }
+                        Tag(fr, key);
+                    }
+                    Tally.Add(Tally.Made, what);
+                }
+                catch (Exception ex)
+                {
+                    Tally.Fail(what, key, ex);
+                }
+            }
+
+            private void Text(ProwPlan.TextOp op, string key)
+            {
+                try
+                {
+                    ElementId type = _kit.TextType(op.Type);
+                    double rot = op.RotationDeg * Math.PI / 180.0;
+                    while (rot > Math.PI) rot -= 2 * Math.PI;
+                    while (rot < -Math.PI) rot += 2 * Math.PI;
+                    var up = new P(-Math.Sin(rot), Math.Cos(rot));
+                    P anchor = op.CapTopLeft + up * (TEXT_TOP_GAP * op.CapHeightMm);
+                    var o = new TextNoteOptions(type)
+                    {
+                        HorizontalAlignment = HorizontalTextAlignment.Left,
+                        VerticalAlignment = VerticalTextAlignment.Top,
+                        Rotation = rot,
+                        KeepRotatedTextReadable = false,
+                    };
+                    TextNote tn = TextNote.Create(_doc, _view.Id, _map.At(anchor), op.Text, o);
+                    Tag(tn, key);
+                    Tally.Add(Tally.Made, "Text notes");
+                    if (op.Leaders.Count > 0) _leaders.Add((tn, op, key));
+                }
+                catch (Exception ex)
+                {
+                    Tally.Fail("Text notes", key, ex);
+                }
+            }
+
+            /// <summary>
+            /// A native dimension between two short invisible lines at the
+            /// measured points, its line where the markup's is. Where its
+            /// figure has to be the markup's and Revit will not take it, the
+            /// dimension is drawn as the markup draws it instead.
+            /// </summary>
+            private void Dim(ProwPlan.DimOp d, Prow.Element e, Prow.ViewDef pview, string key)
+            {
+                var made = new List<ElementId>();
+                try
+                {
+                    GraphicsStyle hide = _kit.Invisible ?? _kit.Thin;
+                    double refLen = Math.Max(1.0, 2.0 * _kit.ShortCurve * Prow.MmPerFoot / Math.Max(_map.Scale, 1e-9));
+                    DetailCurve r1 = NewCurve(Line.CreateBound(_map.At(d.P1), _map.At(d.P1 - d.Witness * refLen)), hide, key);
+                    made.Add(r1.Id);
+                    DetailCurve r2 = NewCurve(Line.CreateBound(_map.At(d.P2), _map.At(d.P2 - d.Witness * refLen)), hide, key);
+                    made.Add(r2.Id);
+                    P d1 = d.P1 + d.Witness * d.Offset;
+                    P d2 = d.P2 + d.Witness * (d1 - d.P2).Dot(d.Witness);
+                    var refs = new ReferenceArray();
+                    refs.Append(r1.GeometryCurve.Reference);
+                    refs.Append(r2.GeometryCurve.Reference);
+                    Dimension dim = _doc.Create.NewDimension(_view, Line.CreateBound(_map.At(d1), _map.At(d2)), refs);
+                    if (dim == null) throw new InvalidOperationException("Revit made no dimension");
+                    made.Add(dim.Id);
+                    Tag(dim, key);
+                    string figure = ProwPlan.DimOverride(d, _map.Scale, pview != null ? pview.Measure : null);
+                    if (figure != null) dim.ValueOverride = figure;
+                    Tally.Add(Tally.Made, "Dimensions");
+                }
+                catch (Exception ex)
+                {
+                    // as the markup draws it: its lines, arrowheads and figure
+                    try { if (made.Count > 0) _doc.Delete(made); } catch (Exception) { }
+                    ProwPlan.ElementPlan drawn = ProwPlan.Build(e, _styles, null, dimAsDrawn: true);
+                    if (drawn.Count == 0)
+                    {
+                        Tally.Fail("Dimensions", key, ex);
+                        return;
+                    }
+                    Draw(drawn, pview);
+                    Tally.Add(Tally.Made, "Dimensions drawn as lines");
+                    if (Tally.Problems.Count < 40)
+                        Tally.Problems.Add(Py.Fmt("{0} dimension drawn as lines: {1}", key, ex.Message.Trim()));
+                }
+            }
+        }
+
+        // ------------------------------------------------------------------ drafting views
+
+        /// <summary>The drafting view family type, or null when the model has none.</summary>
+        public static ViewFamilyType DraftingType(Document doc)
+        {
+            return new FilteredElementCollector(doc).OfClass(typeof(ViewFamilyType)).Cast<ViewFamilyType>()
+                .FirstOrDefault(t => t.ViewFamily == ViewFamily.Drafting);
+        }
+
+        /// <summary>A new drafting view named for a PRoW view, at its scale.</summary>
+        public static ViewDrafting NewDraftingView(Document doc, ViewFamilyType type, Prow.ViewDef vd)
+        {
+            ViewDrafting v = ViewDrafting.Create(doc, type.Id);
+            try
+            {
+                v.Name = vd.Name;
+            }
+            catch (Exception)
+            {
+                v.Name = vd.Name + " (PRoW)";       // the name is another kind of view's
+            }
+            try { v.Scale = vd.RevitScale; } catch (Exception) { }
+            return v;
+        }
+
+        /// <summary>
+        /// Paper to a drafting view made for a PRoW view: the view's corner
+        /// at the view's origin, the drawing at the view's scale (its exact
+        /// one while the view keeps the scale it was made with).
+        /// </summary>
+        public static Mapper DraftingMapper(View view, Prow.ViewDef vd)
+        {
+            double scale = view.Scale == vd.RevitScale ? vd.DrawScale : view.Scale;
+            return Mapper.Local(view, vd.Origin, scale, Py.Fmt("with the view's corner at its origin, 1:{0}", view.Scale));
+        }
+
+        /// <summary>
+        /// Place a drafting view on its sheet where the PRoW view is on the
+        /// PDF: the viewport goes on, then moves so the view's corner lands
+        /// on the page's. Needs an open transaction.
+        /// </summary>
+        public static Viewport PlaceInPlace(Document doc, ViewSheet sheet, View view, Prow.ViewDef vd, Mapper local)
+        {
+            P page = PageOrigin(doc, sheet);
+            P centre = Prow.ToSheet(vd.Rect.Centre, page);
+            doc.Regenerate();
+            Viewport vp = Viewport.Create(doc, sheet.Id, view.Id, new XYZ(centre.X, centre.Y, 0));
+            doc.Regenerate();
+            try
+            {
+                XYZ at = ProjectionOf(doc, view, vp).ToSheet(local.At(vd.Origin));
+                P want = Prow.ToSheet(vd.Origin, page);
+                var move = new XYZ(want.X - at.X, want.Y - at.Y, 0);
+                if (!move.IsZeroLength()) ElementTransformUtils.MoveElement(doc, vp.Id, move);
+            }
+            catch (Exception)
+            {
+                // left centred on where the view is on the PDF
+            }
+            return vp;
+        }
+
+        // ------------------------------------------------------------------ the report
+
+        public static void Report(Output output, string heading, Tally tally)
+        {
+            var rows = new List<List<object>>();
+            foreach (string what in Tally.Order)
+            {
+                int made = Py.Get(tally.Made, what, 0), failed = Py.Get(tally.Failed, what, 0);
+                if (made == 0 && failed == 0) continue;
+                rows.Add(new List<object> { what, made, failed > 0 ? (object)failed : "" });
+            }
+            if (rows.Count > 0) output.PrintTable(rows, new List<string> { "Drawn", "Made", "Not made" }, title: heading);
+            else output.PrintMd("### " + heading + "\n\nNothing to draw with these options.");
+            if (tally.Replaced > 0) output.PrintMd(Py.Fmt("Replaced {0} elements drawn from the same markups before.", tally.Replaced));
+            if (tally.LeftOut.Count > 0)
+                output.PrintMd("Left out: " + string.Join(", ", tally.LeftOut.OrderBy(kv => kv.Key, StringComparer.Ordinal)
+                                                                     .Select(kv => Py.Fmt("{0} {1}", kv.Value, kv.Key.ToLowerInvariant()))) + ".");
+            if (tally.Problems.Count > 0)
+                output.PrintMd("Not as on the markups:\n\n" + string.Join("\n", tally.Problems.Select(p => "- " + p)));
+        }
+    }
+}

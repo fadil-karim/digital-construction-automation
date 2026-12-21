@@ -20,7 +20,8 @@ namespace DCAutomate.Core
             "Fencing", "Path", "Chamber Drawing Setup",
             "Parameters", "Project Data Transfer",
             "Annotate", "Conduits", "Manhole Plan", "COBie",
-            "Struct", "Site", "Bridges", "CAD Coordination"
+            "Struct", "Site", "Bridges", "CAD Coordination",
+            "PRoW Bridge"
         };
 
         /// <summary>

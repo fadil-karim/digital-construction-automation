@@ -120,10 +120,10 @@ namespace DCAutomate.Tests
         {
             RibbonManifest m = Manifest();
             Assert.Equal("DCAutomate", m.Tab);
-            Assert.Equal(20, m.Panels.Count);
+            Assert.Equal(21, m.Panels.Count);
             Assert.True(m.Panels[0].Setup);
             Assert.Equal("DCAutomate v9.8.7", m.Panels[0].Title);
-            Assert.Equal(61, m.Buttons().Count());
+            Assert.Equal(65, m.Buttons().Count());
             // panel keys are the ribbon's stable internal names
             Assert.Equal(m.Panels.Count, m.Panels.Select(p => p.Key).Distinct().Count());
             Assert.All(m.Panels, p => Assert.False(string.IsNullOrEmpty(p.Key)));

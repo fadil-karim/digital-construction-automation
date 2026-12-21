@@ -108,6 +108,7 @@ The tab, in ribbon order:
 | Site | Place at Coordinates, Element Coordinates, Move to Coordinates |
 | Bridges | Bridge Builder, Build Bridge, Update Bridges, Delete Bridges |
 | CAD Coordination | Copy CAD Lines |
+| PRoW Bridge | Dashboard, Create Sheets, Drafting Views, Copy Markups |
 
 ## Panels
 
@@ -1299,6 +1300,120 @@ dialog unless nothing could be made. The ticked layers, the line style,
 the choice of detail or model lines and the level are remembered for
 next time.
 
+### PRoW Bridge
+
+DCAutomate's own panel: pyMEP has nothing like it. It works from the PRoW
+markup set installed with DCAutomate in `content\prow` - the Bluebeam
+markups of the PRoW bridge drawings, read off the PDFs as geometry in
+millimetres on the page, with the drawing register and the engineer's
+notes. Every marked-up sheet is bundled into views, one for each drawing
+on it (a plan, a section, a detail), each with its title, its scale and
+its rectangle on the page. Those views are what the buttons make drafting
+views and viewports from; markups that belong to no view are the sheet's
+"notes outside the views".
+
+**Dashboard** - opens the PRoW dashboard
+(`content\prow\dashboard\index.html`) in the browser: every sheet with
+its markups over the PDF and the views it is bundled into outlined and
+labelled, the register and the notes. It runs offline from the installed
+copy.
+
+**Create Sheets** - makes the sheets of the register's drawings that the
+model does not have. A drawing is in the model when a sheet number ends
+in its S-number (`S-0031`), whatever comes before it; placeholder sheets
+count. A list shows the missing drawings, all ticked (those the set has no
+markups for yet say so). The new sheets are numbered and named as the
+dashboard shows them (`HTR-GHD-PR-BD-DR-S-0031`, "West abutment layout")
+and take the title block most of the model's PRoW sheets use - else the
+only one loaded, else the one picked from a list. Sheets already in the
+model are not touched; the output lists those the register names
+differently.
+
+**Drafting Views** - a drafting view for each ticked view. The dialog
+shows the sheets with their views in a tree - ticking a sheet ticks all of
+its views, and *Tick all*, *Untick all*, *Expand* and *Collapse* act on
+the whole tree - each view with its scale, how many markups it holds and
+whether its drafting view is in the model already. A view is named after
+its sheet and title (`S-0031 - WEST ABUTMENT SECTION A-A`; " (PRoW)" is
+added where a view of another kind has that name) and gets the view's
+scale. Two options:
+
+* *Draw each view's markups in it* - the view's markups, its bottom-left
+  corner at the drafting view's origin.
+* *Place each view on its sheet, where it is on the PDF* - the view goes
+  on the sheet whose number ends in the drawing's S-number, moved so it
+  sits where it does on the PDF. A view already on a sheet stays where it
+  is; a sheet the model lacks is reported (Create Sheets makes it); an
+  empty view cannot be placed, Revit refuses it.
+
+A drafting view made before is used again: its name and scale stay as
+they are and what was drawn in it from the same markups is replaced. The
+ticks and options are remembered. One undo step.
+
+**Copy Markups** - draws the markups of the ticked views in the active
+view (a sheet, a drafting view, a plan, a section or elevation, a legend),
+where they are on the PDF:
+
+* on a sheet, at their place on the page: the title block gives the
+  page's corner (on a sheet without one, the sheet's origin);
+* in a view placed on a sheet, through its viewport, so they land where
+  they are on the PDF;
+* in a view on no sheet, with the corner of the PRoW view the view is
+  named after (or of the one view ticked) at the view's origin and at the
+  view's scale - else the page's corner.
+
+The tree opens with what the active view stands for ticked: its PRoW view,
+the whole sheet, or the views the viewport covers. *Replace what was
+copied here from the same markups before* deletes that first, so copying
+twice does not double anything. One undo step.
+
+How the markups are drawn, by both buttons:
+
+* Text is a text note per paragraph, black Arial, with one text type per
+  markup text size ("PRoW Arial 2.5 mm", "PRoW Arial 1.8 mm Bold") made
+  the first time and left alone after that, so restyle them freely. A text
+  box's frame becomes the note's border, its white background an opaque
+  one.
+* A callout's leader, and a standalone arrow that starts at a note,
+  become Revit leaders of that note, ending where the markup points. An
+  arrow with no note near its tail stays a line.
+* Dimensions are Revit dimensions between two short invisible lines at
+  the points the markup measures - never on the model - and nothing is
+  tagged. At a view's own scale Revit's measurement is the markup's
+  figure, for every dimension of the set; a markup with no figure shows
+  Revit's measurement too, one with a word for a figure ("VARIES") shows
+  the word. Where the measurement would differ - markups copied onto a
+  sheet, or into a view at another scale - the dimension is given the
+  markup's figure, and if Revit will not take a number in place of its
+  measurement it is drawn as the markup draws it (lines, arrowheads,
+  text). The output says which.
+* Lines are detail lines in Thin, Medium or Wide Lines by their weight,
+  Hidden or Centre lines where they are dashed; curves stay smooth.
+* Hatched regions take the model's default filled region type and keep
+  their outline; small solid fills take a solid black type; the white
+  boxes that hide things on the PDF become masking regions ("PRoW Mask").
+* Left out: pictures pasted onto the PDF, view titles written on the
+  markups when *View titles* is unticked, sketches and snapshots unless
+  ticked.
+* Everything drawn carries the markup it came from (Extensible Storage,
+  schema `PRoWMarkup`); that is how drawing again replaces instead of
+  doubling.
+
+The output window lists what was made, what Revit refused and why, and
+the new types.
+
+Scales: the sketches on five drawings were measured in Bluebeam at 1:20
+while their titles say 1:10, 1:25 or 1:50 (S-0031, S-0032, S-0033's V1
+and V3, S-0040's V1; the dashboard's notes say so). Their views are made
+at 1:20, the scale they are drawn at on the sheet, so every dimension
+reads as written; the tree and the dashboard show the title's scale
+beside it ("1:20 (titled 1:25)").
+
+Revit 2022 cannot say exactly where a view lands on its sheet: there a
+viewport is placed, and markups are copied through it, by the middle of
+the view's crop region or of what it shows, and the output says to check
+them against the PDF.
+
 ## Settings keys
 
 Written by the Settings dialog to `%APPDATA%\pyRevit\pyMEP_settings.json`
@@ -1326,6 +1441,8 @@ Written by the Settings dialog to `%APPDATA%\pyRevit\pyMEP_settings.json`
 | `hidden_panels` | DCAutomate ribbon panels hidden from the tab (display-title prefixes; Settings > Ribbon Panels; applied live + on every start) |
 | `topfam_label` / `topfam_delete` | Family at Pipe Top: last family type used, and whether the original is deleted afterwards |
 | `lines_*` | Lines to Pipes dialog memory (style, workset, segment, dia, default gradient, invert, types) |
+| `prow_draft_views` / `prow_draft_markups` / `prow_draft_place` | DCAutomate's own: PRoW Bridge > Drafting Views - the views ticked, and whether to draw their markups and place them on their sheets |
+| `prow_titles` / `prow_sketch` / `prow_snapshots` / `prow_copy_replace` | DCAutomate's own: PRoW Bridge - the markup options both dialogs share, and Copy Markups' "replace what was copied before" |
 
 DCAutomate does not read pyMEP's `github_repo` key: the settings file is
 shared with a pyMEP install, and the two products update from different
@@ -1389,6 +1506,7 @@ in `src/DCAutomate/Lib/<Class>.Revit.cs`.
 | `pymep_dashboard_pipes.py` | `DashboardPipes` | read dashboard pipes exports for the LandXML pipe placer |
 | `pymep_ribbon.py` | `DCAutomate.Core.RibbonPanels` + `DCAutomate.Framework.RibbonBuilder` | hideable panels, panel visibility |
 | `pymep_update.py` | `Updater` | GitHub download + deploy for Install Update and Settings > Updates |
+| - | `Prow`, `ProwPlan`, `ProwRevit` | DCAutomate's own, for PRoW Bridge: the markup set, what each markup is drawn as, the drawing in Revit |
 
 [`docs/PORTING.md`](PORTING.md) has the full module -> class table.
 

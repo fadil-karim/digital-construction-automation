@@ -18,7 +18,7 @@ Revit yet.
 ## General pass
 
 - [ ] Run `DCAutomate-Setup.exe` on a machine with one Revit of 2022-2024 and one of 2025+; both start with no load warning beyond the first "load this add-in?" question.
-- [ ] The DCAutomate tab shows the 20 panels in pyMEP's order, the Setup panel titled "DCAutomate v<version>".
+- [ ] The DCAutomate tab shows the 20 panels in pyMEP's order and then PRoW Bridge, the Setup panel titled "DCAutomate v<version>".
 - [ ] The name is longer than pyMEP's and nothing was laid out again for it: the Setup panel's title is not cut off, and neither is any window title, group heading or button that carries the name (Settings is the densest: "DCAutomate Settings", "Panels shown on the DCAutomate tab").
 - [ ] Every button has its icon in the light theme and, on 2024+, after switching to the dark theme; Angled Kerb, Flat Kerb and Pipes to Conduits have none (as in pyMEP) - check they still look acceptable.
 - [ ] The stacked buttons named icon-only (Apply Edits, Network Settings, Create Pipe Sizes, Structure to Pipe, Family at Pipe Top) show as big icons without labels.
@@ -330,3 +330,34 @@ DCForge or DCAccelerate, whichever the machine has.
 
 ### Copy CAD Lines
 - [ ] The layer grid's tick boxes update the count; lines drawn at the detail plane; the probe line.
+
+## PRoW Bridge
+
+DCAutomate's own panel, so there is no pyMEP to compare with: compare with
+the PDFs and the dashboard, in a copy of the PRoW bridge model.
+
+### Dashboard
+- [ ] Opens in the browser from the installed copy with the network off: the sheets, their markups and the views' outlines and labels.
+
+### Create Sheets
+- [ ] The list holds only the drawings with no sheet; a sheet numbered with another prefix (`HTR-GHD-ZZ-...-S-0031`) counts as S-0031.
+- [ ] The new sheets take the register's number and title and the title block the PRoW sheets use; a second run says every drawing has a sheet.
+
+### Drafting Views
+- [ ] The tree: a sheet's box ticks its views, a second click unticks them, a partly ticked sheet shows the in-between box, the count follows; ticks and options are remembered.
+- [ ] Views are named `S-0031 - WEST ABUTMENT SECTION A-A`, at 1:20 where the tree says "1:20 (titled 1:25)". A second run uses them again, replaces their markups (nothing doubled) and keeps a scale changed by hand.
+- [ ] Text: Revit's Text Size is taken to be the capitals' height and the note is set 0.26 of it above them (`ProwRevit.TEXT_TOP_GAP`). Check that a note's capitals sit on the markup's, in a drafting view and copied onto a sheet. Multi-line notes keep Revit's own line spacing: say how far it is from the PDF's.
+- [ ] Framed notes: the border sits about where Bluebeam's box does (offset 1.5 mm, `BORDER_OFFSET_MM`); opaque notes hide what is behind them.
+- [ ] Leaders end where the markup's arrows point, bend where they bend, with a filled arrowhead; an arrow with no note near it is a line.
+- [ ] Dimensions: the two short reference lines do not show or print; the witness lines start at the measured points; every figure reads as on the PDF (S-0031's 1:20 sketches, S-0020's typed "500"); a markup with no figure shows Revit's measurement.
+- [ ] Lines: Thin, Medium, Wide, Hidden and Centre where expected; smooth curves are smooth (a spline through the points); circles and ellipses.
+- [ ] Regions: hatches take the default filled region type and keep their outline; "PRoW Mask" hides what is behind it on every year from 2022; solid dots are solid black.
+- [ ] Place on sheets: each view sits on its sheet where it is on the PDF (2023 and later exactly; on 2022 by the view's middle - say how far off); a view already placed stays; an empty view is reported, not placed.
+- [ ] One undo step takes all of it away.
+
+### Copy Markups
+- [ ] On a sheet: the markups land where they are on the PDF, measured from the title block (one of the PDF's size; another size is centred on it).
+- [ ] In a plan and in a section placed on a sheet: through the viewport, they land in the same place on the sheet; in the section they lie in its plane.
+- [ ] In a drafting view named after a PRoW view: as Drafting Views draws them; in another view on no sheet, at its origin.
+- [ ] *Replace*: copying twice leaves one set; unticked, two.
+- [ ] Onto a sheet, the dimensions carry the markup's figure, or are drawn as lines where Revit refuses a number (the output says which).

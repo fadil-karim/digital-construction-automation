@@ -31,6 +31,7 @@ content/                                 shipped next to the DLLs
   ribbon.json                            the whole ribbon: panels, buttons, tooltips, classes
   icons/<PanelKey>/<Name>.png            button icons (+ .dark.png)
   dashboard/  bridge/  ProjectSetup/     bundled HTML / JSON
+  prow/                                  PRoW Bridge: the markup set (revit/) and its dashboard (dashboard/)
 src/DCAutomate.Core/                     PURE logic - no Revit, no WPF (netstandard2.0)
   Py.cs  Json.cs  Config.cs ...          Python semantics, JSON, settings
   Lib/<Class>.cs                         pure halves of the lib modules
@@ -45,6 +46,7 @@ installer/                               the setup: DCAutomate.iss, build.ps1, t
 tests/DCAutomate.Tests/                  xUnit tests of the pure logic
 tools/check.sh                           build every Revit year + run the tests
 tools/dev-install.ps1                    point one Revit at a local build
+tools/prow/                              makes content/prow from the PRoW markups export (views.json + add_views.py)
 ```
 
 `src/DCAutomate` compiles every file under `src/DCAutomate.Core` straight into
@@ -616,6 +618,7 @@ keep both behaviours. Known breaks:
 | toposolids | - | `Toposolid` exists from 2024 only |
 | slab shape editing | `floor.SlabShapeEditor`, `DrawPoint` | `GetSlabShapeEditor()`, `AddPoint` (2024+) |
 | floors | `doc.Create.NewFloor` (gone in 2023) | `Floor.Create` (2022+) |
+| where a view lands on its sheet | nothing (2022): `ProwRevit.ProjectionOf` takes the viewport's box to be centred on the crop region or on what the view shows | `View.GetModelToProjectionTransforms`, `Viewport.GetProjectionToSheetTransform` (2023+) |
 
 Where a tool needs an API a Revit year does not have, that year's build
 shows the same "not available" message the Python showed there.
@@ -687,7 +690,8 @@ the 61 button titles and authors, the order of panels and buttons (the
 order pyMEP's startup hook sorted the tab into), all 37 dialog layouts
 apart from the root line carrying `x:Class`, and all 118 icons (byte for
 byte). The three bundled HTML pages differ only where visible text names
-the product.
+the product. The panel after them, PRoW Bridge, with its four buttons, its
+dialog, its eight icons and its bundled pages, is DCAutomate's own (13.2).
 
 ### 13.1 Left behind on purpose
 
@@ -927,6 +931,43 @@ are the only ones without a C# counterpart.
 
 * Code that called plain `json.dumps` on non-ASCII text crashed in pyMEP;
   DCAutomate escapes it (section 7.1).
+
+**PRoW Bridge**
+
+* The whole panel is DCAutomate's own: no pyMEP script stands behind it,
+  so its buttons have no `source` in `content/ribbon.json` and there is
+  nothing to port it back from. It is the last panel, hideable like the
+  others ("PRoW Bridge" in `RibbonPanels.HIDEABLE_PANELS`). `Prow` reads
+  the markup set, `ProwPlan` decides what each markup is drawn as (both
+  pure, tested in `ProwTests`), `ProwRevit` draws it.
+* `content/prow` is generated, not edited: `tools/prow/add_views.py` takes
+  the PRoW markups export (its `data/revit` and dashboard) and the views
+  defined in `tools/prow/views.json`, assigns every markup to the view it
+  lies in, and writes the set and the dashboard with the views outlined.
+  To take a new export, run it again
+  (`python3 -I tools/prow/add_views.py <export folder> content/prow`) and
+  check `ProwTests`.
+* Data names, kept from now on like pyMEP's: the Extensible Storage schema
+  `cd36836e-5d1b-4a6c-8d4c-52410dd50252` (`PRoWMarkup`, field `Markup`,
+  e.g. "S-0031/16") on everything the panel draws, which is how drawing
+  again replaces it; the types it makes ("PRoW Arial 2.5 mm" and the like,
+  "PRoW Mask", "PRoW Solid Black"), found again by name and then left as
+  the user styled them; drafting views named `S-0031 - <title>`; the
+  settings keys `prow_*` (GUIDE, Settings keys).
+* Scales: five drawings' sketches were measured in Bluebeam at 1:20 while
+  their titles say 1:10, 1:25 or 1:50 (S-0031 V1-V4, S-0032 V1-V4, S-0033
+  V1 and V3, S-0040 V1). Revit's Replace With Text takes no number in
+  place of a dimension's measurement, so those views are made at 1:20, the scale they
+  are drawn at on the sheet (`scale` 20, `title_scale` the title's), and
+  every dimension of the set reads as written with no override.
+  `ProwPlan.DimOverride` still gives the markup's figure where the
+  measurement would differ (copying onto a sheet); where Revit refuses it
+  the dimension is drawn as the markup draws it. S-0011's plan keeps 1:100
+  with `measure` 100: its Bluebeam calibration (1:10000) was wrong, so
+  there Revit's figures are the right ones.
+* Revit 2022 has no view-to-sheet transform (section 10): there a view is
+  placed, and markups copied through a viewport, by the middle of the
+  view's crop region or of what it shows, and the output says to check.
 
 ### 13.3 pyMEP bugs fixed here
 
