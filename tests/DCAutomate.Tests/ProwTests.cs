@@ -290,10 +290,17 @@ namespace DCAutomate.Tests
             Assert.Equal("ABC", Prow.SplitNumber("ABC-GHD-PR-BD-DR-S-0031", "HTR", 5).Project);
             // what comes after the parts stays in Sheet Number
             Assert.Equal("0031-A", Prow.SplitNumber("HTR-GHD-PR-BD-DR-S-0031-A", "HTR", 5).Sheet);
-            // too few pieces, or an empty one
-            Assert.Null(Prow.SplitNumber("HTR-GHD-0031", "HTR", 5));
+            // fewer pieces than parts: as many parts as the number has
+            p = Prow.SplitNumber("HTR-GHD-0031", "HTR", 5);
+            Assert.Equal(new[] { "GHD" }, p.Parts);
+            Assert.Equal("0031", p.Sheet);
+            Assert.Empty(Prow.SplitNumber("HTR-0031", "HTR", 5).Parts);
+            Assert.Equal(new[] { "GHD", "PR", "BD", "DR", "S" }, Prow.SplitNumber("HTR-GHD-PR-BD-DR-S-0031", "HTR", 12).Parts);
+            // an empty piece, or none
             Assert.Null(Prow.SplitNumber("HTR-GHD--BD-DR-S-0031", "HTR", 5));
+            Assert.Null(Prow.SplitNumber("HTR-GHD-PR-BD-DR-S-", "HTR", 5));
             Assert.Null(Prow.SplitNumber(" ", "HTR", 5));
+            Assert.Null(Prow.SplitNumber("0031", "HTR", 5));
             // every number of the register splits for this project
             Assert.All(Data.Value.Register, r => Assert.Equal("HTR", Prow.SplitNumber(r.Number, "HTR", 5).Project));
         }
@@ -322,6 +329,87 @@ namespace DCAutomate.Tests
             Assert.Equal(2, Prow.SheetsByDrawing(zzFirst, whole)["S-0020"].Id);
             Assert.Equal(1, Prow.SheetsByDrawing(zzFirst, whole,
                                                  new[] { new Prow.RegisterEntry { Id = "S-0020", Number = "htr-ghd-zz-bd-dr-s-0020" } })["S-0020"].Id);
+        }
+
+        /// <summary>
+        /// The owner's model, as v1.7 met it: SHEET_Number01 to SHEET_Number12,
+        /// of which the title block writes five, and sheets for S-0010, S-0020,
+        /// S-0021, S-0030 and S-0040. v1.7 wanted twelve parts in every
+        /// register number and so made no sheet for the other six drawings.
+        /// </summary>
+        [Fact]
+        public void A_model_with_more_number_parameters_than_its_title_block_writes_uses_as_many_as_its_sheets_fill_in()
+        {
+            List<string> names = Enumerable.Range(1, 12).Select(i => "SHEET_Number" + i.ToString("00")).Reverse().ToList();
+            var n = new Prow.Numbering { ProjectNumber = "HTR", Parts = Prow.PartParameters(names) };
+            Assert.Equal(12, n.Parts.Count);
+            Assert.Equal(12, n.InUse);
+            Assert.Equal("SHEET_Number01\u201312", n.PartsLabel);
+            Func<long, string, string, Prow.ModelSheet> sheet = (id, number, parts) => new Prow.ModelSheet
+            {
+                Id = id, Number = number, Name = "X",
+                Parts = (parts ?? "").Split('-').Concat(Enumerable.Repeat("", 12)).Take(12).ToList(),
+            };
+            var sheets = new List<Prow.ModelSheet>
+            {
+                sheet(1, "0010", "GHD-ZZ-BD-DR-S"), sheet(2, "0020", "GHD-ZZ-BD-DR-S"), sheet(3, "0021", "GHD-ZZ-BD-DR-S"),
+                sheet(4, "0030", "GHD-ZZ-BD-DR-S"), sheet(5, "0040", "GHD-ZZ-BD-DR-S"),
+                sheet(6, "A101", null),                                       // none filled in
+            };
+            Assert.Equal("GHD-ZZ-BD-DR-S", Prow.PartsText(sheets[3].Parts));   // not GHD-ZZ-BD-DR-S-?-?-?-?-?-?-?
+            Assert.Equal("HTR-GHD-ZZ-BD-DR-S-0030", Prow.DrawingNumber(sheets[3], n));
+
+            // the sheets fill in five
+            n.Used = Prow.PartsInUse(sheets);
+            Assert.Equal(5, n.Used);
+            Assert.Equal(5, n.InUse);
+            Assert.Equal("SHEET_Number01\u201305", n.PartsLabel);
+            Assert.Equal(new[] { "S-0010", "S-0020", "S-0021", "S-0030", "S-0040" },
+                         Prow.SheetsByDrawing(sheets, n, Data.Value.Register).Keys.OrderBy(k => k, StringComparer.Ordinal));
+            Prow.SheetPlan plan = Prow.PlanSheets(Data.Value.Register, sheets, n, new Prow.SheetOptions { Split = true, Caps = true });
+            Assert.Equal(new[] { "S-0011", "S-0015", "S-0031", "S-0032", "S-0033", "S-0050" }, plan.Makeable.Select(d => d.Entry.Id));
+            Assert.Equal(plan.Missing.Count(), plan.Makeable.Count());
+            Prow.DrawingPlan west = plan.Drawings.Single(d => d.Entry.Id == "S-0031");
+            Assert.Equal("0031", west.Number);
+            Assert.Equal(new[] { "GHD", "PR", "BD", "DR", "S" }, west.Parts);
+            Assert.Equal("HTR-GHD-PR-BD-DR-S-0031", west.DrawingNumber);
+            // the sheets in the model: their five parts against the register's, the other seven left alone
+            Prow.DrawingPlan abutment = plan.Drawings.Single(d => d.Entry.Id == "S-0030");
+            Assert.True(abutment.Reparts && !abutment.Renumber);
+            Assert.Equal(5, abutment.Parts.Count);
+
+            // a model whose sheets fill none in: the register's numbers give as many parts as they have
+            n.Used = Prow.PartsInUse(new List<Prow.ModelSheet>());
+            Assert.Equal(0, n.Used);
+            plan = Prow.PlanSheets(Data.Value.Register, new List<Prow.ModelSheet>(), n, new Prow.SheetOptions { Split = true });
+            Assert.Equal(Data.Value.Register.Count, plan.Makeable.Count());
+            Assert.All(plan.Makeable, d => Assert.Equal(12, d.Parts.Count));
+            Assert.All(plan.Makeable, d => Assert.Equal(5, d.Parts.Count(x => x.Length > 0)));
+            Assert.Equal("HTR-GHD-PR-BD-DR-S-0031", plan.Drawings.Single(d => d.Entry.Id == "S-0031").DrawingNumber);
+        }
+
+        [Fact]
+        public void The_parts_in_use_are_what_most_real_sheets_fill_in()
+        {
+            Func<string, bool, Prow.ModelSheet> sheet = (parts, placeholder) => new Prow.ModelSheet
+            {
+                Placeholder = placeholder, Parts = parts.Split('-').Concat(Enumerable.Repeat("", 12)).Take(12).ToList(),
+            };
+            Assert.Equal(0, Prow.PartsInUse(null));
+            Assert.Equal(0, Prow.PartsInUse(new[] { sheet("", false), sheet(" ", false) }));
+            // by the last part filled in, a gap before it counted
+            Assert.Equal(5, Prow.PartsInUse(new[] { sheet("GHD--BD-DR-S", false) }));
+            // most sheets win over an odd one, and placeholders do not count
+            Assert.Equal(5, Prow.PartsInUse(new[]
+            {
+                sheet("GHD-ZZ-BD-DR-S", false), sheet("GHD-ZZ-BD-DR-S", false), sheet("A-B-C-D-E-F", false),
+                sheet("A-B-C-D-E-F", true), sheet("A-B-C-D-E-F", true),
+            }));
+            // as many on two counts: the larger
+            Assert.Equal(6, Prow.PartsInUse(new[] { sheet("GHD-ZZ-BD-DR-S", false), sheet("A-B-C-D-E-F", false) }));
+            // no more than the parameters there are, used or not
+            var n = new Prow.Numbering { Parts = { "SHEET_Number01", "SHEET_Number02" }, Used = 5 };
+            Assert.Equal(2, n.InUse);
         }
 
         [Fact]
@@ -469,10 +557,24 @@ namespace DCAutomate.Tests
             Prow.SheetPlan both = Prow.PlanSheets(twins, new List<Prow.ModelSheet>(), HtrNumbering());
             Assert.Null(both.Drawings[0].Locked);
             Assert.Equal("Sheet Number 0031 goes to S-0031 already", both.Drawings[1].Locked);
-            // a number that does not split into the parts
+            // a number with fewer parts fills in as many, the title block leaving out the empty ones
             var short1 = new Prow.RegisterEntry { Id = "S-0099", Number = "HTR-S-0099", Title = "Short" };
-            Assert.Equal("HTR-S-0099 does not split into Project Number, SHEET_Number01\u201305 and Sheet Number",
-                         Prow.PlanSheets(new[] { short1 }, new List<Prow.ModelSheet>(), HtrNumbering()).Drawings.Single().Locked);
+            Prow.DrawingPlan shortPlan = Prow.PlanSheets(new[] { short1 }, new List<Prow.ModelSheet>(), HtrNumbering()).Drawings.Single();
+            Assert.Null(shortPlan.Locked);
+            Assert.Equal("0099", shortPlan.Number);
+            Assert.Equal(new[] { "S", "", "", "", "" }, shortPlan.Parts);
+            Assert.Equal("S", Prow.PartsText(shortPlan.Parts));
+            Assert.Equal("HTR-S-0099", shortPlan.DrawingNumber);
+            // and a sheet with more parts filled in than that has those left over emptied
+            Prow.DrawingPlan shorter = Prow.PlanSheets(new[] { short1 }, new List<Prow.ModelSheet> { Ms(1, "0099", "SHORT", "GHD-ZZ-BD-DR-S") },
+                                                       HtrNumbering(), new Prow.SheetOptions { Caps = true }).Drawings.Single();
+            Assert.Equal(1, shorter.Sheet.Id);
+            Assert.True(shorter.Reparts && !shorter.Renumber && !shorter.Rename);
+            Assert.Equal(new[] { "S", "", "", "", "" }, shorter.Parts);
+            // a number that does not split into the parts: one with an empty piece
+            var gap = new Prow.RegisterEntry { Id = "S-0099", Number = "HTR-GHD--BD-DR-S-0099", Title = "Gap" };
+            Assert.Equal("HTR-GHD--BD-DR-S-0099 does not split into Project Number, SHEET_Number01\u201305 and Sheet Number",
+                         Prow.PlanSheets(new[] { gap }, new List<Prow.ModelSheet>(), HtrNumbering()).Drawings.Single().Locked);
             // a register of another project
             var other = new Prow.RegisterEntry { Id = "S-0031", Number = "ABC-GHD-PR-BD-DR-S-0031", Title = "West" };
             Assert.Equal(new[] { "ABC" }, Prow.PlanSheets(new[] { other }, new List<Prow.ModelSheet>(), HtrNumbering()).OtherProjects);

@@ -1330,6 +1330,11 @@ as `HTR-GHD-ZZ-BD-DR-S-0030` - Create Sheets reads it the same way: the
 sheet parameters named `SHEET_Number` and a number are the parts, in
 their number's order, and the drawing number is Project Number, the parts
 and Sheet Number with dashes between them, the empty ones left out. A
+model may have more of these parameters than its title block writes -
+this one has `SHEET_Number01` to `SHEET_Number12` and writes five - so
+the parts in use are as many as most of the model's sheets fill in, and
+a register number fills in as many of them as it has pieces between
+Project Number and Sheet Number. A
 drawing's sheet is the one whose drawing number ends in its S-number
 (`S-0030`); a sheet with none of the parts filled in is also the drawing
 its Sheet Number is the last part of (`0030`). Where the model has no

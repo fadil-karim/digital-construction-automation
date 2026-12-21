@@ -340,7 +340,8 @@ the PDFs and the dashboard, in a copy of the PRoW bridge model.
 - [ ] Opens in the browser from the installed copy with the network off: the sheets, their markups and the views' outlines and labels.
 
 ### Create Sheets
-In the HTR model (title block writing Project Number, `SHEET_Number01`-`05` and Sheet Number):
+In the HTR model (title block writing Project Number, `SHEET_Number01`-`05` and Sheet Number; the model has `SHEET_Number01`-`12`):
+- [ ] The dialog says `SHEET_Number01–05`, not `01–12`, and offers S-0011, S-0015, S-0031, S-0032, S-0033 and S-0050 as new sheets (v1.7 locked them out: "does not split into Project Number, SHEET_Number01–12 and Sheet Number"); `SHEET_Number06`-`12` stay empty on the new sheets.
 - [ ] 0020 and 0030 (parts GHD ZZ BD DR S) and the sheet v1.5 made (`HTR-GHD-PR-BD-DR-S-0011`, no parts) are their drawings: S-0011, S-0020 and S-0030 are greyed out in *The register's drawings*, "already in the model" with their sheet.
 - [ ] The split example reads `HTR-GHD-PR-BD-DR-S-0031: Sheet Number 0031, SHEET_Number01–05 GHD, PR, BD, DR, S`; the new sheets' title blocks write `HTR-GHD-PR-BD-DR-S-0031` and the like, with Sheet Number `0031`.
 - [ ] *Sheets already in the model*: S-0011 `HTR-GHD-PR-BD-DR-S-0011` -> `0011`, its parts `(empty)` -> `GHD-PR-BD-DR-S`, its name in capitals, its Author/Checker/Designer values to fill in; S-0020 and S-0030 their parts `ZZ` -> `PR` and their names as the register has them.
@@ -348,7 +349,7 @@ In the HTR model (title block writing Project Number, `SHEET_Number01`-`05` and 
 - [ ] *Fill in*: the list offers 0030 first with its values (Drawn By MU, Checked By HA, Designed By AK, Status, Status Code ...), not its issue date or number; a new sheet gets all the ticked ones; a sheet in the model only those it has empty or as Revit's Author/Checker/Designer/Approver.
 - [ ] A drawing whose Sheet Number another sheet has (make a sheet `0031` of another discipline): locked out with the reason, and shown without a tick where a sheet in the model would be renumbered to it.
 - [ ] Untick some changes: only the ticked ones happen; the output lists the new sheets and the changed ones with their drawing numbers and what they were, the unticked and the locked-out ones; one undo takes it all back.
-- [ ] A second run with the same options says every drawing that can have a sheet has one, numbered and named as the register says.
+- [ ] A second run with the same options says every drawing in the register has a sheet, numbered and named as the register says (11 drawings); where some cannot have one, it says how many have one and lists the others with the reason.
 - [ ] In a model without `SHEET_Number` parameters the split option is not shown and Sheet Number takes the whole number, as in v1.6.
 
 ### Drafting Views

@@ -155,6 +155,8 @@ namespace DCAutomate.Lib
                 res.Sheets.Add(ms);
                 res.ById[ms.Id] = s;
             }
+            // as many parts as the sheets fill in: the model may have more of the parameters than its title block writes
+            res.Numbering.Used = Prow.PartsInUse(res.Sheets);
             return res;
         }
 

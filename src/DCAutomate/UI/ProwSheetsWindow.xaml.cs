@@ -150,7 +150,7 @@ namespace DCAutomate.UI
             Prow.DrawingPlan first = _plan.Drawings.FirstOrDefault(d => !string.IsNullOrWhiteSpace(d.Entry.Number));
             if (_numbering.HasParts && first != null)
             {
-                Prow.NumberParts sp = Prow.SplitNumber(first.Entry.Number, _numbering.ProjectNumber, _numbering.Parts.Count);
+                Prow.NumberParts sp = _numbering.Split(first.Entry.Number);
                 if (ChkSplit.IsChecked != true)
                     TxtSplit.Text = Py.Fmt("Off: Sheet Number takes all of {0} and {1} are left as they are.",
                                            first.Entry.Number.Trim(), _numbering.PartsLabel);

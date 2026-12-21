@@ -341,16 +341,33 @@ namespace DCAutomate.Lib
             /// <summary>The parameters holding the middle of the number, in order; none where Sheet Number holds all of it.</summary>
             public List<string> Parts = new List<string>();
 
+            /// <summary>
+            /// How many of them the title block writes, as the model's sheets
+            /// show it (PartsInUse): a model may have SHEET_Number01–12 and its
+            /// title block write five. 0 where no sheet has any filled in.
+            /// </summary>
+            public int Used;
+
             public bool HasParts { get { return Parts.Count > 0; } }
 
-            /// <summary>"SHEET_Number01–05", or the one parameter's name.</summary>
+            /// <summary>The most parts a drawing number fills in: Used where the sheets show it, else all the parameters.</summary>
+            public int InUse { get { return Used > 0 && Used < Parts.Count ? Used : Parts.Count; } }
+
+            /// <summary>A drawing number split the way the title block writes it, into InUse parts at most.</summary>
+            public NumberParts Split(string number)
+            {
+                return SplitNumber(number, ProjectNumber, InUse);
+            }
+
+            /// <summary>"SHEET_Number01–05" (the parts in use), or the one parameter's name.</summary>
             public string PartsLabel
             {
                 get
                 {
-                    if (Parts.Count == 0) return "";
-                    if (Parts.Count == 1) return Parts[0];
-                    string first = Parts[0], last = Parts[Parts.Count - 1];
+                    List<string> parts = Parts.Take(InUse).ToList();
+                    if (parts.Count == 0) return "";
+                    if (parts.Count == 1) return parts[0];
+                    string first = parts[0], last = parts[parts.Count - 1];
                     Match a = PartRx.Match(first), b = PartRx.Match(last);
                     if (a.Success && b.Success &&
                         string.Equals(first.Substring(0, a.Groups[1].Index), last.Substring(0, b.Groups[1].Index), StringComparison.Ordinal))
@@ -414,12 +431,39 @@ namespace DCAutomate.Lib
             return string.Join("-", bits.Where(b => b.Length > 0));
         }
 
-        /// <summary>The parts as the number has them: GHD-PR-BD-DR-S; "?" for one left empty; "(empty)" for none filled in.</summary>
+        /// <summary>
+        /// The parts as the number has them: GHD-PR-BD-DR-S; "?" for one left
+        /// empty before the last filled in, the empty ones after it left out;
+        /// "(empty)" for none filled in.
+        /// </summary>
         public static string PartsText(IEnumerable<string> parts)
         {
             List<string> p = (parts ?? Enumerable.Empty<string>()).Select(Trim).ToList();
-            if (p.All(x => x.Length == 0)) return "(empty)";
-            return string.Join("-", p.Select(x => x.Length > 0 ? x : "?"));
+            int last = p.FindLastIndex(x => x.Length > 0);
+            if (last < 0) return "(empty)";
+            return string.Join("-", p.Take(last + 1).Select(x => x.Length > 0 ? x : "?"));
+        }
+
+        /// <summary>
+        /// How many parts the model's drawing numbers have, by the last part
+        /// each real sheet has filled in: the count most sheets agree on, the
+        /// larger where as many agree on two; 0 where no sheet has any filled
+        /// in. The model may hold more SHEET_Number parameters than its title
+        /// block writes.
+        /// </summary>
+        public static int PartsInUse(IEnumerable<ModelSheet> sheets)
+        {
+            var counts = new Dictionary<int, int>();
+            foreach (ModelSheet s in sheets ?? Enumerable.Empty<ModelSheet>())
+            {
+                if (s == null || s.Placeholder) continue;
+                int last = s.Parts.FindLastIndex(x => Trim(x).Length > 0);
+                if (last < 0) continue;
+                int c;
+                counts.TryGetValue(last + 1, out c);
+                counts[last + 1] = c + 1;
+            }
+            return counts.Count == 0 ? 0 : counts.OrderByDescending(kv => kv.Value).ThenByDescending(kv => kv.Key).First().Key;
         }
 
         /// <summary>A drawing number split the way the title block writes it.</summary>
@@ -431,16 +475,17 @@ namespace DCAutomate.Lib
 
         /// <summary>
         /// A drawing number split into the project code, the parts and Sheet
-        /// Number: HTR-GHD-PR-BD-DR-S-0031 with five parts is HTR, GHD PR BD DR
-        /// S, and 0031. The project code is the model's Project Number where
-        /// the number starts with it (it may hold a dash). Whatever comes
-        /// after the parts stays in Sheet Number. Null where the number has
-        /// fewer pieces than that.
+        /// Number: HTR-GHD-PR-BD-DR-S-0031 is HTR, GHD PR BD DR S, and 0031. The
+        /// project code is the model's Project Number where the number starts
+        /// with it (it may hold a dash). The parts are the pieces between, as
+        /// many as there are up to <paramref name="most"/>; whatever comes
+        /// after them stays in Sheet Number. Null where the number is blank or
+        /// a piece of it empty.
         /// </summary>
-        public static NumberParts SplitNumber(string number, string projectNumber, int parts)
+        public static NumberParts SplitNumber(string number, string projectNumber, int most)
         {
             string n = Trim(number), pn = Trim(projectNumber);
-            if (n.Length == 0 || parts < 0) return null;
+            if (n.Length == 0 || most < 0) return null;
             string project, rest;
             if (pn.Length > 0 && n.Length > pn.Length + 1 && n.StartsWith(pn + "-", StringComparison.OrdinalIgnoreCase))
             {
@@ -455,11 +500,11 @@ namespace DCAutomate.Lib
                 rest = n.Substring(dash + 1);
             }
             string[] pieces = rest.Split('-');
-            if (pieces.Length < parts + 1) return null;
+            int take = Math.Min(most, pieces.Length - 1);
             var res = new NumberParts
             {
-                Project = project, Parts = pieces.Take(parts).Select(Trim).ToList(),
-                Sheet = Trim(string.Join("-", pieces.Skip(parts))),
+                Project = project, Parts = pieces.Take(take).Select(Trim).ToList(),
+                Sheet = Trim(string.Join("-", pieces.Skip(take))),
             };
             if (res.Sheet.Length == 0 || res.Parts.Any(p => p.Length == 0)) return null;
             return res;
@@ -496,7 +541,7 @@ namespace DCAutomate.Lib
             foreach (RegisterEntry r in register ?? Enumerable.Empty<RegisterEntry>())
             {
                 if (r == null || string.IsNullOrEmpty(r.Id)) continue;
-                NumberParts sp = SplitNumber(r.Number, n.ProjectNumber, n.Parts.Count);
+                NumberParts sp = n.Split(r.Number);
                 if (sp != null && !res.ContainsKey(sp.Sheet)) res[sp.Sheet] = r.Id;
             }
             return res;
@@ -598,7 +643,8 @@ namespace DCAutomate.Lib
             /// <summary>
             /// The Sheet Number, parts and name the register gives it. Number
             /// is null where the register's number does not split into the
-            /// model's parts; Parts is null where Sheet Number takes all of it.
+            /// model's parts; Parts is null where Sheet Number takes all of it,
+            /// else the parts in use, "" for those the number has no piece for.
             /// </summary>
             public string Number, Name;
             public List<string> Parts;
@@ -676,11 +722,12 @@ namespace DCAutomate.Lib
                 d.Name = o.Caps ? Trim(r.Title).ToUpperInvariant() : Trim(r.Title);
                 if (plan.Split)
                 {
-                    NumberParts sp = SplitNumber(r.Number, n.ProjectNumber, n.Parts.Count);
+                    NumberParts sp = n.Split(r.Number);
                     if (sp != null)
                     {
                         d.Number = sp.Sheet;
-                        d.Parts = sp.Parts;
+                        // the parts in use, those the number has none for left empty: the title block leaves them out
+                        d.Parts = sp.Parts.Concat(Enumerable.Repeat("", Math.Max(0, n.InUse - sp.Parts.Count))).ToList();
                         d.DrawingNumber = JoinNumber(n.ProjectNumber, sp.Parts, sp.Sheet);
                         if (!string.Equals(sp.Project, Trim(n.ProjectNumber), StringComparison.OrdinalIgnoreCase) &&
                             !plan.OtherProjects.Contains(sp.Project, StringComparer.OrdinalIgnoreCase))

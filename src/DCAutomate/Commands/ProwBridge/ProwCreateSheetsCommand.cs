@@ -70,11 +70,18 @@ namespace DCAutomate.Commands
             });
             if (!first.Makeable.Any() && !first.Updates.Any())
             {
-                string msg = Py.Fmt("Every drawing in the PRoW register that can have a sheet has one in this model, numbered and " +
-                                    "named as the register says ({0} drawings).", data.Register.Count);
                 List<Prow.DrawingPlan> locked = first.Missing.Where(d => d.Locked != null).ToList();
-                if (locked.Count > 0)
-                    msg += "\n\nNo sheet can be made for:\n" + string.Join("\n", locked.Select(d => Py.Fmt("- {0}: {1}", d.Entry.Id, d.Locked)));
+                int have = first.Drawings.Count(d => d.Sheet != null);
+                string why = string.Join("\n", locked.Select(d => Py.Fmt("- {0}: {1}", d.Entry.Id, d.Locked)));
+                string msg = locked.Count == 0
+                    ? Py.Fmt("Every drawing in the PRoW register has a sheet in this model, numbered and named as the register " +
+                             "says ({0} drawings).", have)
+                    : have == 0
+                        ? Py.Fmt("None of the PRoW register's {0} drawings has a sheet in this model, and none can be made:\n\n{1}",
+                                 locked.Count, why)
+                        : Py.Fmt("{0} of the PRoW register's {1} drawings {2} a sheet in this model, numbered and named as the " +
+                                 "register says. No sheet can be made for the other {3}:\n\n{4}",
+                                 have, have + locked.Count, have == 1 ? "has" : "have", locked.Count, why);
                 Forms.Alert(msg, exitscript: true);
                 throw Script.Exit();
             }
