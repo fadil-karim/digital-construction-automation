@@ -46,7 +46,7 @@ installer/                               the setup: DCAutomate.iss, build.ps1, t
 tests/DCAutomate.Tests/                  xUnit tests of the pure logic
 tools/check.sh                           build every Revit year + run the tests
 tools/dev-install.ps1                    point one Revit at a local build
-tools/prow/                              makes content/prow from the PRoW markups export (views.json + add_views.py)
+tools/prow/                              makes content/prow from the PRoW markups export, which is not in the repository (section 13.2)
 ```
 
 `src/DCAutomate` compiles every file under `src/DCAutomate.Core` straight into
