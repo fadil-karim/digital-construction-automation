@@ -136,7 +136,7 @@ namespace DCAutomate.Commands
                             }
                             var drawer = new ProwRevit.Drawer(Doc, view, map, kit, data.Styles, tally);
                             drawer.DrawSheet(s, e => e.ViewId == def.Id, opts);
-                            drawer.FinishLeaders();
+                            drawer.Finish();
                         }
                         string placed = choice.Place ? Place(s, vd, view, map, modelSheets) : "";
                         results.Add((vd, view, made, tally, placed));

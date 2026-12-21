@@ -414,9 +414,33 @@ namespace DCAutomate.Lib
             if (number == null) return text.Length > 0 ? text : null;
             double tol = Math.Max(1.5, 0.006 * Math.Abs(number.Value));
             if (Math.Abs(number.Value - dim.PaperLength * viewScale) <= tol) return null;
-            if (dim.Calibration != null && measureScale != null && Math.Abs(measureScale.Value - viewScale) < 1e-9)
-                return null;
+            if (MeasuredRight(dim, viewScale, measureScale)) return null;
             return text;
+        }
+
+        /// <summary>
+        /// The same, once Revit has made the dimension and says what it shows
+        /// (<paramref name="shown"/>: its measurement as the project's units
+        /// write it, "502" or "502 mm"). A markup's number is kept wherever
+        /// the two read differently, however close the measurement is - a
+        /// sketch's "500" that measures 501.8 still reads 500 - except where
+        /// the view's figures are Revit's to give (S-0011's plan). Without
+        /// what Revit shows, as the overload above.
+        /// </summary>
+        public static string DimOverride(DimOp dim, double viewScale, double? measureScale, string shown)
+        {
+            double? number = DimNumber(dim.Text);
+            if (number == null || string.IsNullOrWhiteSpace(shown)) return DimOverride(dim, viewScale, measureScale);
+            if (MeasuredRight(dim, viewScale, measureScale)) return null;
+            double? revit = DimNumber(shown);
+            if (revit != null && Math.Abs(revit.Value - number.Value) < 1e-6) return null;
+            return DimText(dim.Text);
+        }
+
+        /// <summary>Whether the view says its figures are measured at its own scale, Bluebeam's calibration being wrong.</summary>
+        private static bool MeasuredRight(DimOp dim, double viewScale, double? measureScale)
+        {
+            return dim.Calibration != null && measureScale != null && Math.Abs(measureScale.Value - viewScale) < 1e-9;
         }
 
         // ---------------------------------------------------------------- an element

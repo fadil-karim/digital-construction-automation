@@ -1379,14 +1379,16 @@ How the markups are drawn, by both buttons:
   arrow with no note near its tail stays a line.
 * Dimensions are Revit dimensions between two short invisible lines at
   the points the markup measures - never on the model - and nothing is
-  tagged. At a view's own scale Revit's measurement is the markup's
-  figure, for every dimension of the set; a markup with no figure shows
+  tagged. Where Revit writes the same number as the markup, the
+  dimension shows Revit's measurement: at a view's own scale that is
+  every dimension of the set but one. A markup with no figure shows
   Revit's measurement too, one with a word for a figure ("VARIES") shows
-  the word. Where the measurement would differ - markups copied onto a
-  sheet, or into a view at another scale - the dimension is given the
-  markup's figure, and if Revit will not take a number in place of its
-  measurement it is drawn as the markup draws it (lines, arrowheads,
-  text). The output says which.
+  the word. Where Revit would write another number - S-0020's "500",
+  which measures 501.8; markups copied onto a sheet, or into a view at
+  another scale - the dimension is given the markup's figure, and if
+  Revit will not take a number in place of its measurement it is drawn
+  as the markup draws it (lines, arrowheads, text). The output says
+  which.
 * Lines are detail lines in Thin, Medium or Wide Lines by their weight,
   Hidden or Centre lines where they are dashed; curves stay smooth.
 * Hatched regions take the model's default filled region type and keep

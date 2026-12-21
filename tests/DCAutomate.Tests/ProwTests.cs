@@ -267,6 +267,49 @@ namespace DCAutomate.Tests
         }
 
         [Fact]
+        public void A_dimension_reads_the_markups_figure_where_revit_would_show_another()
+        {
+            // what Revit shows decides: S-0020's typed 500 measures 501.8 at 1:50
+            ProwPlan.DimOp typed = ProwPlan.DimensionOf(El("S-0020/93"));
+            Assert.Equal(501.8, typed.PaperLength * 50, 1);
+            Assert.Null(ProwPlan.DimOverride(typed, 50, null));              // close enough, untold
+            Assert.Equal("500", ProwPlan.DimOverride(typed, 50, null, "502"));
+            Assert.Null(ProwPlan.DimOverride(typed, 50, null, "500"));
+            Assert.Null(ProwPlan.DimOverride(typed, 50, null, "500 mm"));
+            // a figure Revit shows the same, with or without its unit
+            ProwPlan.DimOp d = ProwPlan.DimensionOf(El("S-0031/16"));        // 950 mm
+            Assert.Null(ProwPlan.DimOverride(d, 20, null, "950"));
+            Assert.Equal("950", ProwPlan.DimOverride(d, 1, null, "48"));    // copied onto a sheet, 1:1
+            // S-0011's plan: Revit's 27500 is right, Bluebeam's 2,750,000 was not
+            Prow.ViewDef plan = Sheet("S-0011").View("S-0011-V1");
+            Assert.Null(ProwPlan.DimOverride(ProwPlan.DimensionOf(El("S-0011/24")), plan.RevitScale, plan.Measure, "27500"));
+            // no figure, or nothing known of what Revit shows: as before
+            var blank = new ProwPlan.DimOp { Text = "", P1 = new Prow.P(0, 0), P2 = new Prow.P(10, 0), Witness = new Prow.P(0, 1) };
+            Assert.Null(ProwPlan.DimOverride(blank, 20, null, "200"));
+            var words = new ProwPlan.DimOp { Text = "VARIES", P1 = new Prow.P(0, 0), P2 = new Prow.P(10, 0), Witness = new Prow.P(0, 1) };
+            Assert.Equal("VARIES", ProwPlan.DimOverride(words, 20, null, "200"));
+            Assert.Equal("950", ProwPlan.DimOverride(d, 25, null, null));
+        }
+
+        [Fact]
+        public void Only_one_figure_of_the_set_would_read_otherwise_in_revit()
+        {
+            // rounded to the millimetre as Revit shows lengths: S-0020's 500 alone
+            var differ = new List<string>();
+            foreach (Prow.SheetDef s in Data.Value.Sheets)
+                foreach (Prow.Element e in s.Elements.Where(x => x.Category == "dim" && x.ViewId != null))
+                {
+                    ProwPlan.DimOp d = ProwPlan.DimensionOf(e);
+                    if (d == null || ProwPlan.DimNumber(d.Text) == null) continue;
+                    Prow.ViewDef v = s.View(e.ViewId);
+                    string shown = Math.Round(d.PaperLength * v.DrawScale, MidpointRounding.AwayFromZero)
+                        .ToString(System.Globalization.CultureInfo.InvariantCulture);
+                    if (ProwPlan.DimOverride(d, v.DrawScale, v.Measure, shown) != null) differ.Add(e.Id);
+                }
+            Assert.Equal(new[] { "S-0020/93" }, differ);
+        }
+
+        [Fact]
         public void Dimension_figures_are_read_like_the_markups_write_them()
         {
             Assert.Equal(1250, ProwPlan.DimNumber("1,250 mm"));

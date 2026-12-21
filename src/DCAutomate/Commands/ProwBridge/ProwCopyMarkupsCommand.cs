@@ -172,7 +172,7 @@ namespace DCAutomate.Commands
                     if (!s.Elements.Any(e => chosen(def, e))) continue;
                     drawer.DrawSheet(s, e => chosen(def, e), opts);
                 }
-                drawer.FinishLeaders();
+                drawer.Finish();
                 t.Commit();
             }
             catch (Exception ex)

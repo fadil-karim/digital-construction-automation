@@ -959,10 +959,14 @@ are the only ones without a C# counterpart.
   V1 and V3, S-0040 V1). Revit's Replace With Text takes no number in
   place of a dimension's measurement, so those views are made at 1:20, the scale they
   are drawn at on the sheet (`scale` 20, `title_scale` the title's), and
-  every dimension of the set reads as written with no override.
-  `ProwPlan.DimOverride` still gives the markup's figure where the
-  measurement would differ (copying onto a sheet); where Revit refuses it
-  the dimension is drawn as the markup draws it. S-0011's plan keeps 1:100
+  every dimension of the set but one reads as written with no override.
+  The one is S-0020's "500", which measures 501.8 at 1:50, so Revit
+  writes 502. Once a dimension is made, `ProwPlan.DimOverride` compares
+  the markup's number with what Revit writes (`Dimension.ValueString`)
+  and gives the markup's figure wherever they differ (that one, and
+  markups copied onto a sheet or into a view at another scale); where
+  Revit refuses it the dimension is drawn as the markup draws it. A word
+  for a figure ("VARIES") is given at once. S-0011's plan keeps 1:100
   with `measure` 100: its Bluebeam calibration (1:10000) was wrong, so
   there Revit's figures are the right ones.
 * Revit 2022 has no view-to-sheet transform (section 10): there a view is

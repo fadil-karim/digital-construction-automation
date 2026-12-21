@@ -681,6 +681,18 @@ namespace DCAutomate.Lib
             private readonly Prow.Styles _styles;
             public readonly Tally Tally;
             private readonly List<(TextNote Note, ProwPlan.TextOp Op, string Key)> _leaders = new List<(TextNote, ProwPlan.TextOp, string)>();
+            private readonly List<PendingDim> _dims = new List<PendingDim>();
+
+            /// <summary>A dimension with a number on the markup, settled once Revit has measured it.</summary>
+            private sealed class PendingDim
+            {
+                public Dimension Dim;
+                public ProwPlan.DimOp Op;
+                public Prow.Element Element;
+                public Prow.ViewDef View;
+                public string Key;
+                public List<ElementId> Made;
+            }
 
             public Drawer(Document doc, View view, Mapper map, Kit kit, Prow.Styles styles, Tally tally)
             {
@@ -742,8 +754,49 @@ namespace DCAutomate.Lib
                 foreach (ProwPlan.DimOp d in plan.Dims) Dim(d, plan.Element, pview, key);
             }
 
+            /// <summary>
+            /// What needs Revit to have placed and measured what was drawn:
+            /// the figures of the dimensions, then the leaders of the notes.
+            /// </summary>
+            public void Finish()
+            {
+                FinishDimensions();
+                FinishLeaders();
+            }
+
+            /// <summary>
+            /// A dimension with a number on the markup shows Revit's measurement
+            /// where Revit writes the same number, else the markup's figure;
+            /// where Revit takes no number in its place, the dimension is drawn
+            /// as the markup draws it.
+            /// </summary>
+            private void FinishDimensions()
+            {
+                if (_dims.Count == 0) return;
+                try { _doc.Regenerate(); } catch (Exception) { }
+                List<PendingDim> dims = _dims.ToList();
+                _dims.Clear();
+                foreach (PendingDim p in dims)
+                {
+                    string shown = null;
+                    try { shown = p.Dim.ValueString; } catch (Exception) { }
+                    string figure = ProwPlan.DimOverride(p.Op, _map.Scale, p.View != null ? p.View.Measure : null, shown);
+                    if (figure == null) continue;
+                    try
+                    {
+                        p.Dim.ValueOverride = figure;
+                    }
+                    catch (Exception ex)
+                    {
+                        try { _doc.Delete(p.Made); } catch (Exception) { }
+                        Tally.Add(Tally.Made, "Dimensions", -1);
+                        DrawnInstead(p.Element, p.View, p.Key, ex);
+                    }
+                }
+            }
+
             /// <summary>The leaders, once the notes they hang from are in place.</summary>
-            public void FinishLeaders()
+            private void FinishLeaders()
             {
                 if (_leaders.Count == 0) return;
                 try { _doc.Regenerate(); } catch (Exception) { }
@@ -986,25 +1039,38 @@ namespace DCAutomate.Lib
                     if (dim == null) throw new InvalidOperationException("Revit made no dimension");
                     made.Add(dim.Id);
                     Tag(dim, key);
-                    string figure = ProwPlan.DimOverride(d, _map.Scale, pview != null ? pview.Measure : null);
-                    if (figure != null) dim.ValueOverride = figure;
+                    if (ProwPlan.DimNumber(d.Text) == null)
+                    {
+                        // a word for a figure ("VARIES"), or none: Revit takes words
+                        string words = ProwPlan.DimOverride(d, _map.Scale, pview != null ? pview.Measure : null);
+                        if (words != null) dim.ValueOverride = words;
+                    }
+                    else
+                    {
+                        _dims.Add(new PendingDim { Dim = dim, Op = d, Element = e, View = pview, Key = key, Made = made });
+                    }
                     Tally.Add(Tally.Made, "Dimensions");
                 }
                 catch (Exception ex)
                 {
-                    // as the markup draws it: its lines, arrowheads and figure
                     try { if (made.Count > 0) _doc.Delete(made); } catch (Exception) { }
-                    ProwPlan.ElementPlan drawn = ProwPlan.Build(e, _styles, null, dimAsDrawn: true);
-                    if (drawn.Count == 0)
-                    {
-                        Tally.Fail("Dimensions", key, ex);
-                        return;
-                    }
-                    Draw(drawn, pview);
-                    Tally.Add(Tally.Made, "Dimensions drawn as lines");
-                    if (Tally.Problems.Count < 40)
-                        Tally.Problems.Add(Py.Fmt("{0} dimension drawn as lines: {1}", key, ex.Message.Trim()));
+                    DrawnInstead(e, pview, key, ex);
                 }
+            }
+
+            /// <summary>A dimension as the markup draws it: its lines, arrowheads and figure.</summary>
+            private void DrawnInstead(Prow.Element e, Prow.ViewDef pview, string key, Exception why)
+            {
+                ProwPlan.ElementPlan drawn = ProwPlan.Build(e, _styles, null, dimAsDrawn: true);
+                if (drawn.Count == 0)
+                {
+                    Tally.Fail("Dimensions", key, why);
+                    return;
+                }
+                Draw(drawn, pview);
+                Tally.Add(Tally.Made, "Dimensions drawn as lines");
+                if (Tally.Problems.Count < 40)
+                    Tally.Problems.Add(Py.Fmt("{0} dimension drawn as lines: {1}", key, why != null ? why.Message.Trim() : "not made"));
             }
         }
 
