@@ -211,3 +211,4 @@ One line per push to `main`, newest last: tag, prompt number, title.
 - v1.6 - prompt 7 - Create Sheets brings existing sheets into line
 - v1.7 - prompt 8 - PRoW Bridge places your drafting views on their sheets
 - v1.8 - prompt 9 - Create Sheets no longer locks out new drawings
+- v1.9 - prompt 10 - Pasted details become real drawings, hatches become Revit patterns

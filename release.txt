@@ -1,6 +1,8 @@
-Tag: v1.8  —  Title: Create Sheets no longer locks out new drawings
-Description: Create Sheets now works out from your own sheets how many parts of
-the drawing number the title block writes, so a model with more number fields
-than its title block uses no longer has every new drawing locked out. When there
-is nothing left to make, it now says how many drawings already have a sheet and
-why the rest cannot, instead of saying they all have one.
+Tag: v1.9  —  Title: Pasted details become real drawings, hatches become Revit patterns
+Description: The details that were only pictures on the PDFs - the expansion
+joint, the pile head, the bearing plinth and the pile tables - are now drawn as
+lines, hatches, notes and dimensions, so PRoW Bridge builds them with everything
+else. The safety box and the piling and bearing notes come through as
+proper notes and lists, and a safety box your sheet already has is left alone.
+Every hatch on the PDFs can now be saved from the dashboard as a fill pattern to
+load into Revit.
