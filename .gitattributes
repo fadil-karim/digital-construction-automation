@@ -1,5 +1,6 @@
 * text=auto eol=lf
 *.png binary
+*.webp binary
 *.ico binary
 *.addin text eol=crlf
 # the owner's records: stored exactly as supplied, never line-ending converted

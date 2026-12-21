@@ -1,0 +1,79 @@
+[
+ {
+  "no": 1,
+  "id": "S-0010",
+  "number": "HTR-GHD-PR-BD-DR-S-0010",
+  "title": "General arrangement",
+  "data": true
+ },
+ {
+  "no": 2,
+  "id": "S-0011",
+  "number": "HTR-GHD-PR-BD-DR-S-0011",
+  "title": "Bearing general arrangement and bearing schedule",
+  "data": true
+ },
+ {
+  "no": 3,
+  "id": "S-0015",
+  "number": "HTR-GHD-PR-BD-DR-S-0015",
+  "title": "Indicative construction sequence",
+  "data": true
+ },
+ {
+  "no": 4,
+  "id": "S-0020",
+  "number": "HTR-GHD-PR-BD-DR-S-0020",
+  "title": "Steelwork GA (sheet 1)",
+  "data": true
+ },
+ {
+  "no": 5,
+  "id": "S-0021",
+  "number": "HTR-GHD-PR-BD-DR-S-0021",
+  "title": "Bridge deck general arrangement",
+  "data": true
+ },
+ {
+  "no": 7,
+  "id": "S-0030",
+  "number": "HTR-GHD-PR-BD-DR-S-0030",
+  "title": "Abutment general arrangement",
+  "data": true
+ },
+ {
+  "no": 8,
+  "id": "S-0031",
+  "number": "HTR-GHD-PR-BD-DR-S-0031",
+  "title": "West abutment layout",
+  "data": true
+ },
+ {
+  "no": 9,
+  "id": "S-0032",
+  "number": "HTR-GHD-PR-BD-DR-S-0032",
+  "title": "North abutment layout",
+  "data": true
+ },
+ {
+  "no": 10,
+  "id": "S-0033",
+  "number": "HTR-GHD-PR-BD-DR-S-0033",
+  "title": "Expansion joint details",
+  "data": true
+ },
+ {
+  "no": 11,
+  "id": "S-0040",
+  "number": "HTR-GHD-PR-BD-DR-S-0040",
+  "title": "General abutment pile layout",
+  "data": true
+ },
+ {
+  "no": 12,
+  "id": "S-0050",
+  "number": "HTR-GHD-PR-BD-DR-S-0050",
+  "title": "Gabion basket detail",
+  "data": false
+ }
+]

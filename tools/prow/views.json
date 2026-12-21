@@ -1,0 +1,58 @@
+{
+ "S-0011": [
+  {"key": "V1", "title": "BEARING LOCATION PLAN", "scale": 100, "rect": [328, 474, 668, 566], "title_els": [25], "measure": 100, "note": "Titled 1:100. Its three dimensions were calibrated 1:10000 in Bluebeam; at 1:100 they read 3,500 and 27,500."},
+  {"key": "V2", "title": "KEY", "scale": 20, "rect": [298, 398, 470, 468]},
+  {"key": "V3", "title": "EXAMPLE OF DETAIL", "scale": 10, "rect": [546, 356, 694, 484], "note": "A copied example (snapshot), titled 1:10."},
+  {"key": "V4", "title": "TYPICAL BEARING PLINTH DETAIL", "scale": 20, "rect": [430, 232, 628, 382], "title_els": [77], "note": "Sketch calibrated 1:20 in Bluebeam; the title gives no scale."},
+  {"key": "V5", "title": "SECTION A-A BEARING PLINTH", "scale": 10, "rect": [412, 18, 640, 196], "note": "A copied section (snapshot), titled 1:10."},
+  {"key": "V6", "title": "BEARING SCHEDULE", "scale": 20, "rect": [40, 104, 348, 532]},
+  {"key": "V7", "title": "BEARING REPLACEMENT NOTES", "scale": 20, "rect": [230, 54, 338, 100]}
+ ],
+ "S-0020": [
+  {"key": "V1", "title": "PLAN ON BOTTOM BOOM", "scale": 50, "rect": [20, 392, 696, 568]},
+  {"key": "V2", "title": "ELEVATION ON GL B2", "scale": 50, "rect": [18, 195, 696, 388]},
+  {"key": "V3", "title": "SECTION A-A TYPICAL ABUTMENT END SECTION", "scale": 50, "rect": [18, 50, 156, 190]},
+  {"key": "V4", "title": "SECTION B-B TYPICAL SECTION", "scale": 50, "rect": [160, 50, 312, 190]}
+ ],
+ "S-0021": [
+  {"key": "V1", "title": "DECK PLAN", "scale": 50, "rect": [60, 395, 662, 528], "note": "No title on the markups; the dimensions are calibrated 1:50."},
+  {"key": "V2", "title": "TYPICAL STEEL DECK PLATE", "scale": 50, "rect": [122, 178, 202, 292], "title_els": [76]},
+  {"key": "V3", "title": "WEST END STEEL DECK PLATE", "scale": 50, "rect": [222, 164, 302, 306], "title_els": [294]},
+  {"key": "V4", "title": "NORTH END STEEL DECK PLATE", "scale": 50, "rect": [332, 162, 418, 304], "title_els": [344]},
+  {"key": "V5", "title": "SECTION THRO' ALL PLATES", "scale": 50, "rect": [535, 306, 642, 332], "title_els": [401]},
+  {"key": "V6", "title": "TYPICAL DECK SUPPORT STEEL SECTION", "scale": 50, "rect": [535, 250, 642, 272], "title_els": [436]},
+  {"key": "V7", "title": "STIFFNER DETAIL 01 THRO' ALL PLATES", "scale": 50, "rect": [548, 206, 622, 238], "title_els": [375]},
+  {"key": "V8", "title": "STIFFENER CHAMFER DETAIL 01 THRO' ALL PLATES", "scale": 50, "rect": [540, 146, 628, 204], "title_els": [467]},
+  {"key": "V9", "title": "TYPICAL STIFFENER DETAIL", "scale": 50, "rect": [540, 88, 632, 136], "title_els": [376]}
+ ],
+ "S-0030": [
+  {"key": "V1", "title": "PLAN OF ABUTMENT LAYOUT", "scale": 100, "rect": [38, 288, 672, 572], "title_els": [22], "note": "No scale on the title; drawn at the same scale as section A."},
+  {"key": "V2", "title": "SECTION A", "scale": 100, "rect": [18, 72, 698, 268], "title_els": [21]}
+ ],
+ "S-0031": [
+  {"key": "V1", "title": "PLAN ON WEST ABUTMENT", "scale": 20, "title_scale": 10, "rect": [18, 188, 176, 570], "title_els": [10], "note": "Titled 1:10. Its dimensions were measured 1:20 in Bluebeam, the scale it is drawn at on this sheet, so its drafting view is 1:20 and they read as written."},
+  {"key": "V2", "title": "WEST ABUTMENT SECTION A-A", "scale": 20, "title_scale": 25, "rect": [200, 300, 660, 560], "title_els": [42], "note": "Titled 1:25. Its dimensions were measured 1:20 in Bluebeam, the scale it is drawn at on this sheet, so its drafting view is 1:20 and they read as written."},
+  {"key": "V3", "title": "WEST ABUTMENT SECTION C-C", "scale": 20, "title_scale": 25, "rect": [30, 14, 250, 200], "title_els": [117], "note": "Titled 1:25. Its dimensions were measured 1:20 in Bluebeam, the scale it is drawn at on this sheet, so its drafting view is 1:20 and they read as written."},
+  {"key": "V4", "title": "WEST ABUTMENT SECTION B-B", "scale": 20, "title_scale": 25, "rect": [330, 14, 640, 226], "title_els": [43], "note": "Titled 1:25. Its dimensions were measured 1:20 in Bluebeam, the scale it is drawn at on this sheet, so its drafting view is 1:20 and they read as written."}
+ ],
+ "S-0032": [
+  {"key": "V1", "title": "PLAN ON NORTH ABUTMENT", "scale": 20, "title_scale": 10, "rect": [520, 188, 696, 570], "title_els": [10], "note": "Titled 1:10. Its dimensions were measured 1:20 in Bluebeam, the scale it is drawn at on this sheet, so its drafting view is 1:20 and they read as written."},
+  {"key": "V2", "title": "WEST ABUTMENT SECTION A-A", "scale": 20, "title_scale": 25, "rect": [18, 330, 520, 560], "title_els": [42], "note": "Titled 1:25. Its dimensions were measured 1:20 in Bluebeam, the scale it is drawn at on this sheet, so its drafting view is 1:20 and they read as written."},
+  {"key": "V3", "title": "WEST ABUTMENT SECTION B-B", "scale": 20, "title_scale": 25, "rect": [40, 14, 300, 226], "title_els": [43], "note": "Titled 1:25. Its dimensions were measured 1:20 in Bluebeam, the scale it is drawn at on this sheet, so its drafting view is 1:20 and they read as written."},
+  {"key": "V4", "title": "WEST ABUTMENT SECTION C-C", "scale": 20, "title_scale": 25, "rect": [440, 14, 700, 212], "title_els": [102], "note": "Titled 1:25. Its dimensions were measured 1:20 in Bluebeam, the scale it is drawn at on this sheet, so its drafting view is 1:20 and they read as written."}
+ ],
+ "S-0033": [
+  {"key": "V1", "title": "PLAN - EXPANSION JOINT AT WEST ABUTMENT", "scale": 20, "title_scale": 50, "rect": [18, 232, 240, 566], "title_els": [20], "note": "Titled 1:50. Its dimensions were measured 1:20 in Bluebeam, the scale it is drawn at on this sheet, so its drafting view is 1:20 and they read as written."},
+  {"key": "V2", "title": "MARKUP FOR EXPANSION JOINT", "scale": 20, "rect": [244, 262, 472, 540], "title_els": [155], "note": "A pasted photo of the joint (left out) with notes on it."},
+  {"key": "V3", "title": "PLAN - EXPANSION JOINT AT EAST ABUTMENT", "scale": 20, "title_scale": 50, "rect": [476, 232, 696, 566], "title_els": [79], "note": "Titled 1:50. Its dimensions were measured 1:20 in Bluebeam, the scale it is drawn at on this sheet, so its drafting view is 1:20 and they read as written."},
+  {"key": "V4", "title": "SECTION A-A", "scale": 5, "rect": [40, 60, 360, 226]},
+  {"key": "V5", "title": "DURBAR FIXING DETAIL - PLAN", "scale": 5, "rect": [366, 130, 660, 240]},
+  {"key": "V6", "title": "DETAIL 2 - ANGLE", "scale": 20, "rect": [400, 50, 640, 126]}
+ ],
+ "S-0040": [
+  {"key": "V1", "title": "ABUTMENT PILE LAYOUT", "scale": 20, "title_scale": 25, "rect": [60, 182, 690, 575], "title_els": [10], "note": "Titled 1:25. Its dimensions were measured 1:20 in Bluebeam, the scale it is drawn at on this sheet, so its drafting view is 1:20 and they read as written."},
+  {"key": "V2", "title": "PILE SCHEDULE", "scale": 20, "rect": [505, 145, 685, 202]},
+  {"key": "V3", "title": "PILE HEAD DETAIL", "scale": 10, "rect": [255, 22, 420, 170]},
+  {"key": "V4", "title": "PILE LOADS", "scale": 20, "rect": [30, 90, 250, 128]}
+ ]
+}

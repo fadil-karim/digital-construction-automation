@@ -1,0 +1,4399 @@
+{
+ "lines": [
+  {
+   "id": "L1",
+   "name": "MK black 0.47",
+   "colour": "#000000",
+   "weight_mm": 0.47,
+   "dash_mm": null,
+   "layers": [
+    "MK-SNAPSHOT"
+   ],
+   "uses": 37
+  },
+  {
+   "id": "L2",
+   "name": "MK black 0.17",
+   "colour": "#000000",
+   "weight_mm": 0.17,
+   "dash_mm": null,
+   "layers": [
+    "MK-SNAPSHOT"
+   ],
+   "uses": 28
+  },
+  {
+   "id": "L3",
+   "name": "MK red 0.35",
+   "colour": "#ff0000",
+   "weight_mm": 0.35,
+   "dash_mm": null,
+   "layers": [
+    "MK-DIM",
+    "MK-INK",
+    "MK-LINES",
+    "MK-REGION-DIAGONAL",
+    "MK-REGION-GREY",
+    "MK-REGION-WATER",
+    "MK-SHAPES",
+    "MK-SKETCH",
+    "MK-TEXTBOX"
+   ],
+   "uses": 1301
+  },
+  {
+   "id": "L4",
+   "name": "MK red 0.53 dash 0.71-0.71",
+   "colour": "#ff0000",
+   "weight_mm": 0.53,
+   "dash_mm": [
+    0.71,
+    0.71
+   ],
+   "layers": [
+    "MK-LINES",
+    "MK-SKETCH"
+   ],
+   "uses": 73
+  },
+  {
+   "id": "L5",
+   "name": "MK red 0.53 dash 2.82-1.41-1.41-1.41",
+   "colour": "#ff0000",
+   "weight_mm": 0.53,
+   "dash_mm": [
+    2.82,
+    1.41,
+    1.41,
+    1.41
+   ],
+   "layers": [
+    "MK-SKETCH"
+   ],
+   "uses": 1
+  },
+  {
+   "id": "L6",
+   "name": "MK red 0.53",
+   "colour": "#ff0000",
+   "weight_mm": 0.53,
+   "dash_mm": null,
+   "layers": [
+    "MK-DIM",
+    "MK-LINES",
+    "MK-REGION-CONCRETE",
+    "MK-SKETCH",
+    "MK-TEXTBOX"
+   ],
+   "uses": 393
+  },
+  {
+   "id": "L7",
+   "name": "MK #8f8f8f 0.08",
+   "colour": "#8f8f8f",
+   "weight_mm": 0.08,
+   "dash_mm": null,
+   "layers": [
+    "MK-SNAPSHOT"
+   ],
+   "uses": 60
+  },
+  {
+   "id": "L8",
+   "name": "MK #e6e6e6 0.08",
+   "colour": "#e6e6e6",
+   "weight_mm": 0.08,
+   "dash_mm": null,
+   "layers": [
+    "MK-SNAPSHOT"
+   ],
+   "uses": 83
+  },
+  {
+   "id": "L9",
+   "name": "MK #777777 0.08",
+   "colour": "#777777",
+   "weight_mm": 0.08,
+   "dash_mm": null,
+   "layers": [
+    "MK-SNAPSHOT"
+   ],
+   "uses": 58
+  },
+  {
+   "id": "L10",
+   "name": "MK #8f8f8f 0.21",
+   "colour": "#8f8f8f",
+   "weight_mm": 0.21,
+   "dash_mm": null,
+   "layers": [
+    "MK-SNAPSHOT"
+   ],
+   "uses": 2
+  },
+  {
+   "id": "L11",
+   "name": "MK #8f8f8f 0.13",
+   "colour": "#8f8f8f",
+   "weight_mm": 0.13,
+   "dash_mm": null,
+   "layers": [
+    "MK-SNAPSHOT"
+   ],
+   "uses": 5
+  },
+  {
+   "id": "L12",
+   "name": "MK black 0.34",
+   "colour": "#000000",
+   "weight_mm": 0.34,
+   "dash_mm": null,
+   "layers": [
+    "MK-SNAPSHOT"
+   ],
+   "uses": 4
+  },
+  {
+   "id": "L13",
+   "name": "MK #777777 0.13",
+   "colour": "#777777",
+   "weight_mm": 0.13,
+   "dash_mm": null,
+   "layers": [
+    "MK-SNAPSHOT"
+   ],
+   "uses": 15
+  },
+  {
+   "id": "L14",
+   "name": "MK #777777 0.21",
+   "colour": "#777777",
+   "weight_mm": 0.21,
+   "dash_mm": null,
+   "layers": [
+    "MK-SNAPSHOT"
+   ],
+   "uses": 3
+  },
+  {
+   "id": "L15",
+   "name": "MK black 0.21",
+   "colour": "#000000",
+   "weight_mm": 0.21,
+   "dash_mm": null,
+   "layers": [
+    "MK-SNAPSHOT"
+   ],
+   "uses": 38
+  },
+  {
+   "id": "L16",
+   "name": "MK black 0.13",
+   "colour": "#000000",
+   "weight_mm": 0.13,
+   "dash_mm": null,
+   "layers": [
+    "MK-SNAPSHOT"
+   ],
+   "uses": 11
+  },
+  {
+   "id": "L17",
+   "name": "MK black 0.08",
+   "colour": "#000000",
+   "weight_mm": 0.08,
+   "dash_mm": null,
+   "layers": [
+    "MK-SNAPSHOT"
+   ],
+   "uses": 12
+  },
+  {
+   "id": "L18",
+   "name": "MK blue 0.35",
+   "colour": "#0000ff",
+   "weight_mm": 0.35,
+   "dash_mm": null,
+   "layers": [
+    "MK-DIM",
+    "MK-TEXTBOX"
+   ],
+   "uses": 121
+  },
+  {
+   "id": "L19",
+   "name": "MK black 0.12",
+   "colour": "#000000",
+   "weight_mm": 0.12,
+   "dash_mm": null,
+   "layers": [
+    "MK-SNAPSHOT"
+   ],
+   "uses": 73
+  },
+  {
+   "id": "L20",
+   "name": "MK black 0.07",
+   "colour": "#000000",
+   "weight_mm": 0.07,
+   "dash_mm": null,
+   "layers": [
+    "MK-SNAPSHOT"
+   ],
+   "uses": 78
+  },
+  {
+   "id": "L21",
+   "name": "MK #808080 0.12",
+   "colour": "#808080",
+   "weight_mm": 0.12,
+   "dash_mm": null,
+   "layers": [
+    "MK-SNAPSHOT"
+   ],
+   "uses": 234
+  },
+  {
+   "id": "L22",
+   "name": "MK black 0.20",
+   "colour": "#000000",
+   "weight_mm": 0.2,
+   "dash_mm": null,
+   "layers": [
+    "MK-SNAPSHOT"
+   ],
+   "uses": 8
+  },
+  {
+   "id": "L23",
+   "name": "MK black 0.27",
+   "colour": "#000000",
+   "weight_mm": 0.27,
+   "dash_mm": null,
+   "layers": [
+    "MK-SNAPSHOT"
+   ],
+   "uses": 1
+  },
+  {
+   "id": "L24",
+   "name": "MK black 0.05",
+   "colour": "#000000",
+   "weight_mm": 0.05,
+   "dash_mm": null,
+   "layers": [
+    "MK-SNAPSHOT"
+   ],
+   "uses": 55
+  },
+  {
+   "id": "L25",
+   "name": "MK blue 0.41",
+   "colour": "#0000ff",
+   "weight_mm": 0.41,
+   "dash_mm": null,
+   "layers": [
+    "MK-SNAPSHOT"
+   ],
+   "uses": 1
+  },
+  {
+   "id": "L26",
+   "name": "MK red 0.21",
+   "colour": "#ff0000",
+   "weight_mm": 0.21,
+   "dash_mm": null,
+   "layers": [
+    "MK-TEXT"
+   ],
+   "uses": 4
+  },
+  {
+   "id": "L27",
+   "name": "MK red 0.18",
+   "colour": "#ff0000",
+   "weight_mm": 0.18,
+   "dash_mm": null,
+   "layers": [
+    "MK-BRIDGE",
+    "MK-LINES",
+    "MK-REGION-BASKETWEAVE",
+    "MK-REGION-CONCRETE",
+    "MK-REGION-CROSS",
+    "MK-REGION-GREY",
+    "MK-REGION-HERRINGBONE",
+    "MK-REGION-STIPPLE",
+    "MK-REGION-VERTICAL",
+    "MK-REGION-WATER",
+    "MK-SHAPES",
+    "MK-TEXTBOX"
+   ],
+   "uses": 370
+  },
+  {
+   "id": "L28",
+   "name": "MK red 0.26 dash 1.41-1.41",
+   "colour": "#ff0000",
+   "weight_mm": 0.26,
+   "dash_mm": [
+    1.41,
+    1.41
+   ],
+   "layers": [
+    "MK-LINES"
+   ],
+   "uses": 2
+  },
+  {
+   "id": "L29",
+   "name": "MK red 0.10",
+   "colour": "#ff0000",
+   "weight_mm": 0.1,
+   "dash_mm": null,
+   "layers": [
+    "MK-LINES",
+    "MK-SHAPES"
+   ],
+   "uses": 52
+  },
+  {
+   "id": "L30",
+   "name": "MK dark grey 0.10 dash 1.41-1.06-5.64-1.06",
+   "colour": "#646464",
+   "weight_mm": 0.1,
+   "dash_mm": [
+    1.41,
+    1.06,
+    5.64,
+    1.06
+   ],
+   "layers": [
+    "MK-LINES"
+   ],
+   "uses": 3
+  },
+  {
+   "id": "L31",
+   "name": "MK red 0.05",
+   "colour": "#ff0000",
+   "weight_mm": 0.05,
+   "dash_mm": null,
+   "layers": [
+    "MK-LINES",
+    "MK-SHAPES"
+   ],
+   "uses": 13
+  },
+  {
+   "id": "L32",
+   "name": "MK red 0.14",
+   "colour": "#ff0000",
+   "weight_mm": 0.14,
+   "dash_mm": null,
+   "layers": [
+    "MK-REGION-BLOCKS",
+    "MK-TEXT"
+   ],
+   "uses": 7
+  },
+  {
+   "id": "L33",
+   "name": "MK red 0.18 dash 1.41-1.41",
+   "colour": "#ff0000",
+   "weight_mm": 0.18,
+   "dash_mm": [
+    1.41,
+    1.41
+   ],
+   "layers": [
+    "MK-BRIDGE",
+    "MK-SHAPES"
+   ],
+   "uses": 2
+  },
+  {
+   "id": "L34",
+   "name": "MK red 0.18 dash 0.71-0.71",
+   "colour": "#ff0000",
+   "weight_mm": 0.18,
+   "dash_mm": [
+    0.71,
+    0.71
+   ],
+   "layers": [
+    "MK-LINES"
+   ],
+   "uses": 32
+  },
+  {
+   "id": "L35",
+   "name": "MK red 0.35 dash 1.41-1.41",
+   "colour": "#ff0000",
+   "weight_mm": 0.35,
+   "dash_mm": [
+    1.41,
+    1.41
+   ],
+   "layers": [
+    "MK-LINES"
+   ],
+   "uses": 12
+  },
+  {
+   "id": "L36",
+   "name": "MK red 0.09",
+   "colour": "#ff0000",
+   "weight_mm": 0.09,
+   "dash_mm": null,
+   "layers": [
+    "MK-BRIDGE",
+    "MK-LINES",
+    "MK-REGION-BASKETWEAVE",
+    "MK-REGION-CROSS",
+    "MK-REGION-GREY",
+    "MK-REGION-HERRINGBONE",
+    "MK-REGION-STIPPLE",
+    "MK-SHAPES"
+   ],
+   "uses": 233
+  },
+  {
+   "id": "L37",
+   "name": "MK dark grey 0.09 dash 1.41-1.06-5.64-1.06",
+   "colour": "#646464",
+   "weight_mm": 0.09,
+   "dash_mm": [
+    1.41,
+    1.06,
+    5.64,
+    1.06
+   ],
+   "layers": [
+    "MK-LINES"
+   ],
+   "uses": 9
+  },
+  {
+   "id": "L38",
+   "name": "MK red 0.09 dash 0.71-0.71",
+   "colour": "#ff0000",
+   "weight_mm": 0.09,
+   "dash_mm": [
+    0.71,
+    0.71
+   ],
+   "layers": [
+    "MK-SHAPES"
+   ],
+   "uses": 70
+  },
+  {
+   "id": "L39",
+   "name": "MK red 0.26",
+   "colour": "#ff0000",
+   "weight_mm": 0.26,
+   "dash_mm": null,
+   "layers": [
+    "MK-LINES",
+    "MK-REGION-CONCRETE"
+   ],
+   "uses": 14
+  },
+  {
+   "id": "L40",
+   "name": "MK red 0.26 dash 0.71-0.71",
+   "colour": "#ff0000",
+   "weight_mm": 0.26,
+   "dash_mm": [
+    0.71,
+    0.71
+   ],
+   "layers": [
+    "MK-LINES"
+   ],
+   "uses": 4
+  },
+  {
+   "id": "L41",
+   "name": "MK grey 0.35",
+   "colour": "#969696",
+   "weight_mm": 0.35,
+   "dash_mm": null,
+   "layers": [
+    "MK-LINES"
+   ],
+   "uses": 12
+  },
+  {
+   "id": "L42",
+   "name": "MK grey 0.09",
+   "colour": "#969696",
+   "weight_mm": 0.09,
+   "dash_mm": null,
+   "layers": [
+    "MK-SHAPES"
+   ],
+   "uses": 11
+  },
+  {
+   "id": "L43",
+   "name": "MK #ff00ff 0.14",
+   "colour": "#ff00ff",
+   "weight_mm": 0.14,
+   "dash_mm": null,
+   "layers": [
+    "MK-TEXT"
+   ],
+   "uses": 1
+  },
+  {
+   "id": "L44",
+   "name": "MK red 0.13 dash 0.71-0.71",
+   "colour": "#ff0000",
+   "weight_mm": 0.13,
+   "dash_mm": [
+    0.71,
+    0.71
+   ],
+   "layers": [
+    "MK-LINES"
+   ],
+   "uses": 2
+  },
+  {
+   "id": "L45",
+   "name": "MK grey 0.09 dash 1.41-1.06-5.64-1.06",
+   "colour": "#969696",
+   "weight_mm": 0.09,
+   "dash_mm": [
+    1.41,
+    1.06,
+    5.64,
+    1.06
+   ],
+   "layers": [
+    "MK-LINES"
+   ],
+   "uses": 2
+  },
+  {
+   "id": "L46",
+   "name": "MK red 0.12",
+   "colour": "#ff0000",
+   "weight_mm": 0.12,
+   "dash_mm": null,
+   "layers": [
+    "MK-BRIDGE",
+    "MK-LINES",
+    "MK-SHAPES"
+   ],
+   "uses": 15
+  },
+  {
+   "id": "L47",
+   "name": "MK red 0.12 dash 1.41-1.41",
+   "colour": "#ff0000",
+   "weight_mm": 0.12,
+   "dash_mm": [
+    1.41,
+    1.41
+   ],
+   "layers": [
+    "MK-BRIDGE"
+   ],
+   "uses": 1
+  },
+  {
+   "id": "L48",
+   "name": "MK blue 1.06",
+   "colour": "#0000ff",
+   "weight_mm": 1.06,
+   "dash_mm": null,
+   "layers": [
+    "MK-DIM"
+   ],
+   "uses": 6
+  },
+  {
+   "id": "L49",
+   "name": "MK black 0.19",
+   "colour": "#000000",
+   "weight_mm": 0.19,
+   "dash_mm": null,
+   "layers": [
+    "MK-SNAPSHOT"
+   ],
+   "uses": 1919
+  },
+  {
+   "id": "L50",
+   "name": "MK black 0.10",
+   "colour": "#000000",
+   "weight_mm": 0.1,
+   "dash_mm": null,
+   "layers": [
+    "MK-SNAPSHOT"
+   ],
+   "uses": 1097
+  },
+  {
+   "id": "L51",
+   "name": "MK black 0.52",
+   "colour": "#000000",
+   "weight_mm": 0.52,
+   "dash_mm": null,
+   "layers": [
+    "MK-SNAPSHOT"
+   ],
+   "uses": 4
+  },
+  {
+   "id": "L52",
+   "name": "MK black 0.42",
+   "colour": "#000000",
+   "weight_mm": 0.42,
+   "dash_mm": null,
+   "layers": [
+    "MK-SNAPSHOT"
+   ],
+   "uses": 38
+  },
+  {
+   "id": "L53",
+   "name": "MK blue 0.53",
+   "colour": "#0000ff",
+   "weight_mm": 0.53,
+   "dash_mm": null,
+   "layers": [
+    "MK-LINES",
+    "MK-SKETCH"
+   ],
+   "uses": 177
+  },
+  {
+   "id": "L54",
+   "name": "MK red 0.53 dash 1.06-1.06",
+   "colour": "#ff0000",
+   "weight_mm": 0.53,
+   "dash_mm": [
+    1.06,
+    1.06
+   ],
+   "layers": [
+    "MK-SKETCH"
+   ],
+   "uses": 2
+  },
+  {
+   "id": "L55",
+   "name": "MK red 0.04",
+   "colour": "#ff0000",
+   "weight_mm": 0.04,
+   "dash_mm": null,
+   "layers": [
+    "MK-DIM",
+    "MK-LINES",
+    "MK-SKETCH",
+    "MK-TEXTBOX"
+   ],
+   "uses": 176
+  },
+  {
+   "id": "L56",
+   "name": "MK red 0.25",
+   "colour": "#ff0000",
+   "weight_mm": 0.25,
+   "dash_mm": null,
+   "layers": [
+    "MK-INK",
+    "MK-SKETCH",
+    "MK-TEXTBOX"
+   ],
+   "uses": 4
+  },
+  {
+   "id": "L57",
+   "name": "MK red 0.16",
+   "colour": "#ff0000",
+   "weight_mm": 0.16,
+   "dash_mm": null,
+   "layers": [
+    "MK-LINES",
+    "MK-SHAPES"
+   ],
+   "uses": 2
+  },
+  {
+   "id": "L58",
+   "name": "MK red 0.23",
+   "colour": "#ff0000",
+   "weight_mm": 0.23,
+   "dash_mm": null,
+   "layers": [
+    "MK-LINES",
+    "MK-REGION-CONCRETE"
+   ],
+   "uses": 4
+  },
+  {
+   "id": "L59",
+   "name": "MK red 0.15",
+   "colour": "#ff0000",
+   "weight_mm": 0.15,
+   "dash_mm": null,
+   "layers": [
+    "MK-SKETCH"
+   ],
+   "uses": 2
+  },
+  {
+   "id": "L60",
+   "name": "MK red 0.30",
+   "colour": "#ff0000",
+   "weight_mm": 0.3,
+   "dash_mm": null,
+   "layers": [
+    "MK-REGION-DIAGONAL",
+    "MK-SKETCH"
+   ],
+   "uses": 4
+  },
+  {
+   "id": "L61",
+   "name": "MK red 0.65",
+   "colour": "#ff0000",
+   "weight_mm": 0.65,
+   "dash_mm": null,
+   "layers": [
+    "MK-SHAPES",
+    "MK-TEXTBOX"
+   ],
+   "uses": 10
+  },
+  {
+   "id": "L62",
+   "name": "MK red 0.62",
+   "colour": "#ff0000",
+   "weight_mm": 0.62,
+   "dash_mm": null,
+   "layers": [
+    "MK-LINES"
+   ],
+   "uses": 3
+  },
+  {
+   "id": "L63",
+   "name": "MK red 0.56",
+   "colour": "#ff0000",
+   "weight_mm": 0.56,
+   "dash_mm": null,
+   "layers": [
+    "MK-REGION-GREY"
+   ],
+   "uses": 4
+  },
+  {
+   "id": "L64",
+   "name": "MK black 0.53",
+   "colour": "#000000",
+   "weight_mm": 0.53,
+   "dash_mm": null,
+   "layers": [
+    "MK-SKETCH"
+   ],
+   "uses": 2
+  },
+  {
+   "id": "L65",
+   "name": "MK red 0.34",
+   "colour": "#ff0000",
+   "weight_mm": 0.34,
+   "dash_mm": null,
+   "layers": [
+    "MK-LINES"
+   ],
+   "uses": 4
+  },
+  {
+   "id": "L66",
+   "name": "MK red 0.35 dash 0.71-0.71",
+   "colour": "#ff0000",
+   "weight_mm": 0.35,
+   "dash_mm": [
+    0.71,
+    0.71
+   ],
+   "layers": [
+    "MK-LINES"
+   ],
+   "uses": 4
+  },
+  {
+   "id": "L67",
+   "name": "MK black 0.35",
+   "colour": "#000000",
+   "weight_mm": 0.35,
+   "dash_mm": null,
+   "layers": [
+    "MK-SHAPES"
+   ],
+   "uses": 24
+  },
+  {
+   "id": "L68",
+   "name": "MK black 0.04",
+   "colour": "#000000",
+   "weight_mm": 0.04,
+   "dash_mm": null,
+   "layers": [
+    "MK-SHAPES"
+   ],
+   "uses": 24
+  },
+  {
+   "id": "L69",
+   "name": "MK black 0.11",
+   "colour": "#000000",
+   "weight_mm": 0.11,
+   "dash_mm": null,
+   "layers": [
+    "MK-LINES",
+    "MK-SNAPSHOT"
+   ],
+   "uses": 544
+  },
+  {
+   "id": "L70",
+   "name": "MK blue 0.18",
+   "colour": "#0000ff",
+   "weight_mm": 0.18,
+   "dash_mm": null,
+   "layers": [
+    "MK-LINES"
+   ],
+   "uses": 6
+  },
+  {
+   "id": "L71",
+   "name": "MK black 0.46",
+   "colour": "#000000",
+   "weight_mm": 0.46,
+   "dash_mm": null,
+   "layers": [
+    "MK-REGION-INSUL",
+    "MK-SKETCH"
+   ],
+   "uses": 6
+  },
+  {
+   "id": "L72",
+   "name": "MK red 0.46",
+   "colour": "#ff0000",
+   "weight_mm": 0.46,
+   "dash_mm": null,
+   "layers": [
+    "MK-DIM",
+    "MK-SKETCH"
+   ],
+   "uses": 56
+  },
+  {
+   "id": "L73",
+   "name": "MK red 0.31",
+   "colour": "#ff0000",
+   "weight_mm": 0.31,
+   "dash_mm": null,
+   "layers": [
+    "MK-DIM",
+    "MK-LINES",
+    "MK-SHAPES",
+    "MK-TEXTBOX"
+   ],
+   "uses": 108
+  },
+  {
+   "id": "L74",
+   "name": "MK red 0.46 dash 0.71-0.71",
+   "colour": "#ff0000",
+   "weight_mm": 0.46,
+   "dash_mm": [
+    0.71,
+    0.71
+   ],
+   "layers": [
+    "MK-LINES"
+   ],
+   "uses": 6
+  },
+  {
+   "id": "L75",
+   "name": "MK black 0.53 dash 0.71-0.71",
+   "colour": "#000000",
+   "weight_mm": 0.53,
+   "dash_mm": [
+    0.71,
+    0.71
+   ],
+   "layers": [
+    "MK-SKETCH"
+   ],
+   "uses": 2
+  },
+  {
+   "id": "L76",
+   "name": "MK #808080 0.23",
+   "colour": "#808080",
+   "weight_mm": 0.23,
+   "dash_mm": null,
+   "layers": [
+    "MK-SNAPSHOT"
+   ],
+   "uses": 3538
+  },
+  {
+   "id": "L77",
+   "name": "MK black 0.23",
+   "colour": "#000000",
+   "weight_mm": 0.23,
+   "dash_mm": null,
+   "layers": [
+    "MK-SNAPSHOT"
+   ],
+   "uses": 2
+  },
+  {
+   "id": "L78",
+   "name": "MK black 0.22",
+   "colour": "#000000",
+   "weight_mm": 0.22,
+   "dash_mm": null,
+   "layers": [
+    "MK-SNAPSHOT"
+   ],
+   "uses": 55
+  },
+  {
+   "id": "L79",
+   "name": "MK black 0.54",
+   "colour": "#000000",
+   "weight_mm": 0.54,
+   "dash_mm": null,
+   "layers": [
+    "MK-SNAPSHOT"
+   ],
+   "uses": 5
+  }
+ ],
+ "texts": [
+  {
+   "id": "T1",
+   "name": "MK Arial 6.35 #ff0000",
+   "font": "Arial",
+   "bold": false,
+   "size_pt": 18.0,
+   "font_size_mm": 6.35,
+   "cap_height_mm": 4.547,
+   "width_factor": 1.0,
+   "colour": "#ff0000",
+   "uses": 5
+  },
+  {
+   "id": "T2",
+   "name": "MK Arial 3.53 #ff0000",
+   "font": "Arial",
+   "bold": false,
+   "size_pt": 10.0,
+   "font_size_mm": 3.528,
+   "cap_height_mm": 2.526,
+   "width_factor": 1.0,
+   "colour": "#ff0000",
+   "uses": 310
+  },
+  {
+   "id": "T3",
+   "name": "MK Arial Bold 3.33 x0.94 #000000",
+   "font": "Arial",
+   "bold": true,
+   "size_pt": 9.44,
+   "font_size_mm": 3.33,
+   "cap_height_mm": 2.384,
+   "width_factor": 0.94,
+   "colour": "#000000",
+   "uses": 28
+  },
+  {
+   "id": "T4",
+   "name": "MK Arial 3.33 x0.96 #000000",
+   "font": "Arial",
+   "bold": false,
+   "size_pt": 9.43,
+   "font_size_mm": 3.327,
+   "cap_height_mm": 2.382,
+   "width_factor": 0.96,
+   "colour": "#000000",
+   "uses": 14
+  },
+  {
+   "id": "T5",
+   "name": "MK Arial 3.33 x0.95 #000000",
+   "font": "Arial",
+   "bold": false,
+   "size_pt": 9.43,
+   "font_size_mm": 3.327,
+   "cap_height_mm": 2.382,
+   "width_factor": 0.95,
+   "colour": "#000000",
+   "uses": 7
+  },
+  {
+   "id": "T6",
+   "name": "MK Arial Bold 3.33 x0.95 #000000",
+   "font": "Arial",
+   "bold": true,
+   "size_pt": 9.44,
+   "font_size_mm": 3.33,
+   "cap_height_mm": 2.384,
+   "width_factor": 0.95,
+   "colour": "#000000",
+   "uses": 7
+  },
+  {
+   "id": "T7",
+   "name": "MK Arial 3.51 x0.85 #000000",
+   "font": "Arial",
+   "bold": false,
+   "size_pt": 9.94,
+   "font_size_mm": 3.507,
+   "cap_height_mm": 2.511,
+   "width_factor": 0.85,
+   "colour": "#000000",
+   "uses": 7
+  },
+  {
+   "id": "T8",
+   "name": "MK Arial 3.51 x0.83 #000000",
+   "font": "Arial",
+   "bold": false,
+   "size_pt": 9.94,
+   "font_size_mm": 3.507,
+   "cap_height_mm": 2.511,
+   "width_factor": 0.83,
+   "colour": "#000000",
+   "uses": 32
+  },
+  {
+   "id": "T9",
+   "name": "MK Arial 3.51 x0.82 #000000",
+   "font": "Arial",
+   "bold": false,
+   "size_pt": 9.94,
+   "font_size_mm": 3.507,
+   "cap_height_mm": 2.511,
+   "width_factor": 0.82,
+   "colour": "#000000",
+   "uses": 27
+  },
+  {
+   "id": "T10",
+   "name": "MK Arial 3.51 x0.84 #000000",
+   "font": "Arial",
+   "bold": false,
+   "size_pt": 9.94,
+   "font_size_mm": 3.507,
+   "cap_height_mm": 2.511,
+   "width_factor": 0.84,
+   "colour": "#000000",
+   "uses": 14
+  },
+  {
+   "id": "T11",
+   "name": "MK Arial 3.50 x0.82 #000000",
+   "font": "Arial",
+   "bold": false,
+   "size_pt": 9.92,
+   "font_size_mm": 3.5,
+   "cap_height_mm": 2.506,
+   "width_factor": 0.82,
+   "colour": "#000000",
+   "uses": 15
+  },
+  {
+   "id": "T12",
+   "name": "MK Arial 4.23 #ff0000",
+   "font": "Arial",
+   "bold": false,
+   "size_pt": 12.0,
+   "font_size_mm": 4.233,
+   "cap_height_mm": 3.031,
+   "width_factor": 1.0,
+   "colour": "#ff0000",
+   "uses": 142
+  },
+  {
+   "id": "T13",
+   "name": "MK Arial 3.59 x0.8 #000000",
+   "font": "Arial",
+   "bold": false,
+   "size_pt": 10.17,
+   "font_size_mm": 3.588,
+   "cap_height_mm": 2.569,
+   "width_factor": 0.8,
+   "colour": "#000000",
+   "uses": 5
+  },
+  {
+   "id": "T14",
+   "name": "MK Arial 7.18 x0.8 #000000",
+   "font": "Arial",
+   "bold": false,
+   "size_pt": 20.35,
+   "font_size_mm": 7.179,
+   "cap_height_mm": 5.14,
+   "width_factor": 0.8,
+   "colour": "#000000",
+   "uses": 1
+  },
+  {
+   "id": "T15",
+   "name": "MK Arial 2.82 #ff0000",
+   "font": "Arial",
+   "bold": false,
+   "size_pt": 8.0,
+   "font_size_mm": 2.822,
+   "cap_height_mm": 2.021,
+   "width_factor": 1.01,
+   "colour": "#ff0000",
+   "uses": 11
+  },
+  {
+   "id": "T16",
+   "name": "MK Arial 2.82 x1.03 #ff0000",
+   "font": "Arial",
+   "bold": false,
+   "size_pt": 8.0,
+   "font_size_mm": 2.822,
+   "cap_height_mm": 2.021,
+   "width_factor": 1.03,
+   "colour": "#ff0000",
+   "uses": 3
+  },
+  {
+   "id": "T17",
+   "name": "MK Arial 2.82 #ff0000",
+   "font": "Arial",
+   "bold": false,
+   "size_pt": 8.0,
+   "font_size_mm": 2.822,
+   "cap_height_mm": 2.021,
+   "width_factor": 1.0,
+   "colour": "#ff0000",
+   "uses": 223
+  },
+  {
+   "id": "T18",
+   "name": "MK Arial 3.17 #ff0000",
+   "font": "Arial",
+   "bold": false,
+   "size_pt": 9.0,
+   "font_size_mm": 3.175,
+   "cap_height_mm": 2.273,
+   "width_factor": 1.0,
+   "colour": "#ff0000",
+   "uses": 1
+  },
+  {
+   "id": "T19",
+   "name": "MK Arial 3.53 #0000ff",
+   "font": "Arial",
+   "bold": false,
+   "size_pt": 10.0,
+   "font_size_mm": 3.528,
+   "cap_height_mm": 2.526,
+   "width_factor": 1.0,
+   "colour": "#0000ff",
+   "uses": 34
+  },
+  {
+   "id": "T20",
+   "name": "MK Arial 4.21 x0.82 #000000",
+   "font": "Arial",
+   "bold": false,
+   "size_pt": 11.92,
+   "font_size_mm": 4.205,
+   "cap_height_mm": 3.011,
+   "width_factor": 0.82,
+   "colour": "#000000",
+   "uses": 2
+  },
+  {
+   "id": "T21",
+   "name": "MK Arial 2.94 x0.81 #000000",
+   "font": "Arial",
+   "bold": false,
+   "size_pt": 8.32,
+   "font_size_mm": 2.935,
+   "cap_height_mm": 2.102,
+   "width_factor": 0.81,
+   "colour": "#000000",
+   "uses": 1
+  },
+  {
+   "id": "T22",
+   "name": "MK Arial 2.10 x0.79 #000000",
+   "font": "Arial",
+   "bold": false,
+   "size_pt": 5.96,
+   "font_size_mm": 2.103,
+   "cap_height_mm": 1.505,
+   "width_factor": 0.79,
+   "colour": "#000000",
+   "uses": 2
+  },
+  {
+   "id": "T23",
+   "name": "MK Arial 2.10 x0.8 #000000",
+   "font": "Arial",
+   "bold": false,
+   "size_pt": 5.96,
+   "font_size_mm": 2.103,
+   "cap_height_mm": 1.505,
+   "width_factor": 0.8,
+   "colour": "#000000",
+   "uses": 13
+  },
+  {
+   "id": "T24",
+   "name": "MK Arial 4.21 x0.8 #000000",
+   "font": "Arial",
+   "bold": false,
+   "size_pt": 11.92,
+   "font_size_mm": 4.205,
+   "cap_height_mm": 3.011,
+   "width_factor": 0.8,
+   "colour": "#000000",
+   "uses": 1
+  },
+  {
+   "id": "T25",
+   "name": "MK Arial 4.23 #0000ff",
+   "font": "Arial",
+   "bold": false,
+   "size_pt": 12.0,
+   "font_size_mm": 4.233,
+   "cap_height_mm": 3.031,
+   "width_factor": 1.0,
+   "colour": "#0000ff",
+   "uses": 2
+  },
+  {
+   "id": "T26",
+   "name": "MK Arial Bold 4.23 #ff0000",
+   "font": "Arial",
+   "bold": true,
+   "size_pt": 12.0,
+   "font_size_mm": 4.233,
+   "cap_height_mm": 3.031,
+   "width_factor": 1.0,
+   "colour": "#ff0000",
+   "uses": 4
+  },
+  {
+   "id": "T27",
+   "name": "MK Arial 7.76 #ff0000",
+   "font": "Arial",
+   "bold": false,
+   "size_pt": 22.0,
+   "font_size_mm": 7.761,
+   "cap_height_mm": 5.557,
+   "width_factor": 1.0,
+   "colour": "#ff0000",
+   "uses": 11
+  },
+  {
+   "id": "T28",
+   "name": "MK Arial 5.64 #ff0000",
+   "font": "Arial",
+   "bold": false,
+   "size_pt": 16.0,
+   "font_size_mm": 5.644,
+   "cap_height_mm": 4.041,
+   "width_factor": 1.0,
+   "colour": "#ff0000",
+   "uses": 11
+  },
+  {
+   "id": "T29",
+   "name": "MK Arial 2.82 x1.1 #ff0000",
+   "font": "Arial",
+   "bold": false,
+   "size_pt": 8.0,
+   "font_size_mm": 2.822,
+   "cap_height_mm": 2.021,
+   "width_factor": 1.1,
+   "colour": "#ff0000",
+   "uses": 2
+  },
+  {
+   "id": "T30",
+   "name": "MK Arial 2.12 #ff0000",
+   "font": "Arial",
+   "bold": false,
+   "size_pt": 6.0,
+   "font_size_mm": 2.117,
+   "cap_height_mm": 1.516,
+   "width_factor": 1.0,
+   "colour": "#ff0000",
+   "uses": 34
+  },
+  {
+   "id": "T31",
+   "name": "MK Arial 2.82 x1.02 #ff0000",
+   "font": "Arial",
+   "bold": false,
+   "size_pt": 8.0,
+   "font_size_mm": 2.822,
+   "cap_height_mm": 2.021,
+   "width_factor": 1.02,
+   "colour": "#ff0000",
+   "uses": 4
+  },
+  {
+   "id": "T32",
+   "name": "MK Arial 2.82 x1.12 #ff0000",
+   "font": "Arial",
+   "bold": false,
+   "size_pt": 8.0,
+   "font_size_mm": 2.822,
+   "cap_height_mm": 2.021,
+   "width_factor": 1.12,
+   "colour": "#ff0000",
+   "uses": 1
+  },
+  {
+   "id": "T33",
+   "name": "MK Arial 1.41 #ff0000",
+   "font": "Arial",
+   "bold": false,
+   "size_pt": 4.0,
+   "font_size_mm": 1.411,
+   "cap_height_mm": 1.01,
+   "width_factor": 1.0,
+   "colour": "#ff0000",
+   "uses": 23
+  },
+  {
+   "id": "T34",
+   "name": "MK Arial Bold 7.06 x0.82 #ff0000",
+   "font": "Arial",
+   "bold": true,
+   "size_pt": 20.0,
+   "font_size_mm": 7.056,
+   "cap_height_mm": 5.052,
+   "width_factor": 0.82,
+   "colour": "#ff0000",
+   "uses": 6
+  },
+  {
+   "id": "T35",
+   "name": "MK Arial 2.82 x1.04 #ff0000",
+   "font": "Arial",
+   "bold": false,
+   "size_pt": 8.0,
+   "font_size_mm": 2.822,
+   "cap_height_mm": 2.021,
+   "width_factor": 1.04,
+   "colour": "#ff0000",
+   "uses": 2
+  },
+  {
+   "id": "T36",
+   "name": "MK Arial 2.82 x1.07 #ff0000",
+   "font": "Arial",
+   "bold": false,
+   "size_pt": 8.0,
+   "font_size_mm": 2.822,
+   "cap_height_mm": 2.021,
+   "width_factor": 1.07,
+   "colour": "#ff0000",
+   "uses": 1
+  },
+  {
+   "id": "T37",
+   "name": "MK Arial Bold 3.53 x0.82 #ff0000",
+   "font": "Arial",
+   "bold": true,
+   "size_pt": 10.0,
+   "font_size_mm": 3.528,
+   "cap_height_mm": 2.526,
+   "width_factor": 0.82,
+   "colour": "#ff0000",
+   "uses": 9
+  },
+  {
+   "id": "T38",
+   "name": "MK Arial 2.82 #ff00ff",
+   "font": "Arial",
+   "bold": false,
+   "size_pt": 8.0,
+   "font_size_mm": 2.822,
+   "cap_height_mm": 2.021,
+   "width_factor": 1.0,
+   "colour": "#ff00ff",
+   "uses": 9
+  },
+  {
+   "id": "T39",
+   "name": "MK Arial 2.82 x1.05 #ff00ff",
+   "font": "Arial",
+   "bold": false,
+   "size_pt": 8.0,
+   "font_size_mm": 2.822,
+   "cap_height_mm": 2.021,
+   "width_factor": 1.05,
+   "colour": "#ff00ff",
+   "uses": 5
+  },
+  {
+   "id": "T40",
+   "name": "MK Arial 2.82 x1.07 #ff00ff",
+   "font": "Arial",
+   "bold": false,
+   "size_pt": 8.0,
+   "font_size_mm": 2.822,
+   "cap_height_mm": 2.021,
+   "width_factor": 1.07,
+   "colour": "#ff00ff",
+   "uses": 2
+  },
+  {
+   "id": "T41",
+   "name": "MK Arial 2.82 x1.04 #ff00ff",
+   "font": "Arial",
+   "bold": false,
+   "size_pt": 8.0,
+   "font_size_mm": 2.822,
+   "cap_height_mm": 2.021,
+   "width_factor": 1.04,
+   "colour": "#ff00ff",
+   "uses": 1
+  },
+  {
+   "id": "T42",
+   "name": "MK Arial 3.88 x0.74 #000000",
+   "font": "Arial",
+   "bold": false,
+   "size_pt": 11.01,
+   "font_size_mm": 3.884,
+   "cap_height_mm": 2.781,
+   "width_factor": 0.74,
+   "colour": "#000000",
+   "uses": 19
+  },
+  {
+   "id": "T43",
+   "name": "MK Arial 7.06 #ff0000",
+   "font": "Arial",
+   "bold": false,
+   "size_pt": 20.0,
+   "font_size_mm": 7.056,
+   "cap_height_mm": 5.052,
+   "width_factor": 1.0,
+   "colour": "#ff0000",
+   "uses": 28
+  },
+  {
+   "id": "T44",
+   "name": "MK Arial 1.76 #ff0000",
+   "font": "Arial",
+   "bold": false,
+   "size_pt": 5.0,
+   "font_size_mm": 1.764,
+   "cap_height_mm": 1.263,
+   "width_factor": 1.0,
+   "colour": "#ff0000",
+   "uses": 57
+  },
+  {
+   "id": "T45",
+   "name": "MK Arial 3.53 x1.02 #ff0000",
+   "font": "Arial",
+   "bold": false,
+   "size_pt": 10.0,
+   "font_size_mm": 3.528,
+   "cap_height_mm": 2.526,
+   "width_factor": 1.02,
+   "colour": "#ff0000",
+   "uses": 2
+  },
+  {
+   "id": "T46",
+   "name": "MK Arial 1.41 x1.02 #ff0000",
+   "font": "Arial",
+   "bold": false,
+   "size_pt": 4.0,
+   "font_size_mm": 1.411,
+   "cap_height_mm": 1.01,
+   "width_factor": 1.02,
+   "colour": "#ff0000",
+   "uses": 12
+  },
+  {
+   "id": "T47",
+   "name": "MK Arial 1.41 #ff0000",
+   "font": "Arial",
+   "bold": false,
+   "size_pt": 4.0,
+   "font_size_mm": 1.411,
+   "cap_height_mm": 1.01,
+   "width_factor": 1.01,
+   "colour": "#ff0000",
+   "uses": 6
+  },
+  {
+   "id": "T48",
+   "name": "MK Arial 3.17 x1.02 #ff0000",
+   "font": "Arial",
+   "bold": false,
+   "size_pt": 9.0,
+   "font_size_mm": 3.175,
+   "cap_height_mm": 2.273,
+   "width_factor": 1.02,
+   "colour": "#ff0000",
+   "uses": 1
+  },
+  {
+   "id": "T49",
+   "name": "MK Arial 1.06 #ff0000",
+   "font": "Arial",
+   "bold": false,
+   "size_pt": 3.0,
+   "font_size_mm": 1.058,
+   "cap_height_mm": 0.758,
+   "width_factor": 1.0,
+   "colour": "#ff0000",
+   "uses": 12
+  },
+  {
+   "id": "T50",
+   "name": "MK Arial 5.02 #ff0000",
+   "font": "Arial",
+   "bold": false,
+   "size_pt": 14.22,
+   "font_size_mm": 5.016,
+   "cap_height_mm": 3.592,
+   "width_factor": 1.0,
+   "colour": "#ff0000",
+   "uses": 2
+  },
+  {
+   "id": "T51",
+   "name": "MK Arial 2.51 #ff0000",
+   "font": "Arial",
+   "bold": false,
+   "size_pt": 7.11,
+   "font_size_mm": 2.508,
+   "cap_height_mm": 1.796,
+   "width_factor": 1.0,
+   "colour": "#ff0000",
+   "uses": 3
+  },
+  {
+   "id": "T52",
+   "name": "MK Arial Black 0.35 #ff0000",
+   "font": "Arial Black",
+   "bold": false,
+   "size_pt": 1.0,
+   "font_size_mm": 0.353,
+   "cap_height_mm": 0.253,
+   "width_factor": 1.0,
+   "colour": "#ff0000",
+   "uses": 2
+  },
+  {
+   "id": "T53",
+   "name": "MK Arial 0.35 #ff0000",
+   "font": "Arial",
+   "bold": false,
+   "size_pt": 1.0,
+   "font_size_mm": 0.353,
+   "cap_height_mm": 0.253,
+   "width_factor": 1.0,
+   "colour": "#ff0000",
+   "uses": 7
+  },
+  {
+   "id": "T54",
+   "name": "MK Arial 1.06 #ff0000",
+   "font": "Arial",
+   "bold": false,
+   "size_pt": 3.0,
+   "font_size_mm": 1.058,
+   "cap_height_mm": 0.758,
+   "width_factor": 1.01,
+   "colour": "#ff0000",
+   "uses": 1
+  },
+  {
+   "id": "T55",
+   "name": "MK Arial 1.53 #ff0000",
+   "font": "Arial",
+   "bold": false,
+   "size_pt": 4.34,
+   "font_size_mm": 1.531,
+   "cap_height_mm": 1.096,
+   "width_factor": 1.0,
+   "colour": "#ff0000",
+   "uses": 2
+  },
+  {
+   "id": "T56",
+   "name": "MK Arial 8.82 #ff0000",
+   "font": "Arial",
+   "bold": false,
+   "size_pt": 25.0,
+   "font_size_mm": 8.819,
+   "cap_height_mm": 6.315,
+   "width_factor": 1.0,
+   "colour": "#ff0000",
+   "uses": 19
+  },
+  {
+   "id": "T57",
+   "name": "MK Arial Black 2.82 #ff0000",
+   "font": "Arial Black",
+   "bold": false,
+   "size_pt": 8.0,
+   "font_size_mm": 2.822,
+   "cap_height_mm": 2.021,
+   "width_factor": 1.0,
+   "colour": "#ff0000",
+   "uses": 8
+  },
+  {
+   "id": "T58",
+   "name": "MK Arial 3.53 x1.15 #ff0000",
+   "font": "Arial",
+   "bold": false,
+   "size_pt": 10.0,
+   "font_size_mm": 3.528,
+   "cap_height_mm": 2.526,
+   "width_factor": 1.15,
+   "colour": "#ff0000",
+   "uses": 2
+  },
+  {
+   "id": "T59",
+   "name": "MK Arial 4.23 #ff0000",
+   "font": "Arial",
+   "bold": false,
+   "size_pt": 12.0,
+   "font_size_mm": 4.233,
+   "cap_height_mm": 3.031,
+   "width_factor": 1.01,
+   "colour": "#ff0000",
+   "uses": 4
+  },
+  {
+   "id": "T60",
+   "name": "MK Arial 1.76 #0000ff",
+   "font": "Arial",
+   "bold": false,
+   "size_pt": 5.0,
+   "font_size_mm": 1.764,
+   "cap_height_mm": 1.263,
+   "width_factor": 1.01,
+   "colour": "#0000ff",
+   "uses": 2
+  },
+  {
+   "id": "T61",
+   "name": "MK Arial 1.76 x1.04 #0000ff",
+   "font": "Arial",
+   "bold": false,
+   "size_pt": 5.0,
+   "font_size_mm": 1.764,
+   "cap_height_mm": 1.263,
+   "width_factor": 1.04,
+   "colour": "#0000ff",
+   "uses": 1
+  },
+  {
+   "id": "T62",
+   "name": "MK Arial 2.45 #ff0000",
+   "font": "Arial",
+   "bold": false,
+   "size_pt": 6.95,
+   "font_size_mm": 2.452,
+   "cap_height_mm": 1.755,
+   "width_factor": 1.0,
+   "colour": "#ff0000",
+   "uses": 1
+  },
+  {
+   "id": "T63",
+   "name": "MK Arial 2.94 #ff0000",
+   "font": "Arial",
+   "bold": false,
+   "size_pt": 8.34,
+   "font_size_mm": 2.942,
+   "cap_height_mm": 2.107,
+   "width_factor": 1.0,
+   "colour": "#ff0000",
+   "uses": 3
+  },
+  {
+   "id": "T64",
+   "name": "MK Arial 3.09 #ff0000",
+   "font": "Arial",
+   "bold": false,
+   "size_pt": 8.76,
+   "font_size_mm": 3.09,
+   "cap_height_mm": 2.213,
+   "width_factor": 1.0,
+   "colour": "#ff0000",
+   "uses": 3
+  },
+  {
+   "id": "T65",
+   "name": "MK Arial 7.64 #ff0000",
+   "font": "Arial",
+   "bold": false,
+   "size_pt": 21.65,
+   "font_size_mm": 7.638,
+   "cap_height_mm": 5.469,
+   "width_factor": 1.0,
+   "colour": "#ff0000",
+   "uses": 6
+  },
+  {
+   "id": "T66",
+   "name": "MK Arial 3.06 #ff0000",
+   "font": "Arial",
+   "bold": false,
+   "size_pt": 8.66,
+   "font_size_mm": 3.055,
+   "cap_height_mm": 2.187,
+   "width_factor": 1.0,
+   "colour": "#ff0000",
+   "uses": 22
+  },
+  {
+   "id": "T67",
+   "name": "MK Arial 2.44 #ff0000",
+   "font": "Arial",
+   "bold": false,
+   "size_pt": 6.93,
+   "font_size_mm": 2.445,
+   "cap_height_mm": 1.75,
+   "width_factor": 1.0,
+   "colour": "#ff0000",
+   "uses": 8
+  },
+  {
+   "id": "T68",
+   "name": "MK Arial Black 2.44 #ff0000",
+   "font": "Arial Black",
+   "bold": false,
+   "size_pt": 6.93,
+   "font_size_mm": 2.445,
+   "cap_height_mm": 1.75,
+   "width_factor": 1.0,
+   "colour": "#ff0000",
+   "uses": 8
+  },
+  {
+   "id": "T69",
+   "name": "MK Arial 3.67 #ff0000",
+   "font": "Arial",
+   "bold": false,
+   "size_pt": 10.39,
+   "font_size_mm": 3.665,
+   "cap_height_mm": 2.624,
+   "width_factor": 1.0,
+   "colour": "#ff0000",
+   "uses": 12
+  },
+  {
+   "id": "T70",
+   "name": "MK Arial 5.29 #ff0000",
+   "font": "Arial",
+   "bold": false,
+   "size_pt": 15.0,
+   "font_size_mm": 5.292,
+   "cap_height_mm": 3.789,
+   "width_factor": 1.0,
+   "colour": "#ff0000",
+   "uses": 2
+  },
+  {
+   "id": "T71",
+   "name": "MK Arial 2.40 x0.81 #000000",
+   "font": "Arial",
+   "bold": false,
+   "size_pt": 6.81,
+   "font_size_mm": 2.402,
+   "cap_height_mm": 1.72,
+   "width_factor": 0.81,
+   "colour": "#000000",
+   "uses": 1
+  },
+  {
+   "id": "T72",
+   "name": "MK Arial 2.34 x0.82 #000000",
+   "font": "Arial",
+   "bold": false,
+   "size_pt": 6.64,
+   "font_size_mm": 2.342,
+   "cap_height_mm": 1.677,
+   "width_factor": 0.82,
+   "colour": "#000000",
+   "uses": 8
+  },
+  {
+   "id": "T73",
+   "name": "MK Arial 2.34 x0.53 #000000",
+   "font": "Arial",
+   "bold": false,
+   "size_pt": 6.64,
+   "font_size_mm": 2.342,
+   "cap_height_mm": 1.677,
+   "width_factor": 0.53,
+   "colour": "#000000",
+   "uses": 1
+  },
+  {
+   "id": "T74",
+   "name": "MK Arial 2.34 x0.82 #000000",
+   "font": "Arial",
+   "bold": false,
+   "size_pt": 6.63,
+   "font_size_mm": 2.339,
+   "cap_height_mm": 1.675,
+   "width_factor": 0.82,
+   "colour": "#000000",
+   "uses": 2
+  },
+  {
+   "id": "T75",
+   "name": "MK Arial 2.34 x0.85 #000000",
+   "font": "Arial",
+   "bold": false,
+   "size_pt": 6.64,
+   "font_size_mm": 2.342,
+   "cap_height_mm": 1.677,
+   "width_factor": 0.85,
+   "colour": "#000000",
+   "uses": 1
+  },
+  {
+   "id": "T76",
+   "name": "MK Arial 2.35 x0.82 #000000",
+   "font": "Arial",
+   "bold": false,
+   "size_pt": 6.66,
+   "font_size_mm": 2.349,
+   "cap_height_mm": 1.682,
+   "width_factor": 0.82,
+   "colour": "#000000",
+   "uses": 2
+  },
+  {
+   "id": "T77",
+   "name": "MK Arial 2.35 x0.83 #000000",
+   "font": "Arial",
+   "bold": false,
+   "size_pt": 6.66,
+   "font_size_mm": 2.349,
+   "cap_height_mm": 1.682,
+   "width_factor": 0.83,
+   "colour": "#000000",
+   "uses": 1
+  },
+  {
+   "id": "T78",
+   "name": "MK Arial 2.34 x0.83 #000000",
+   "font": "Arial",
+   "bold": false,
+   "size_pt": 6.64,
+   "font_size_mm": 2.342,
+   "cap_height_mm": 1.677,
+   "width_factor": 0.83,
+   "colour": "#000000",
+   "uses": 1
+  },
+  {
+   "id": "T79",
+   "name": "MK Arial 2.34 x0.83 #000000",
+   "font": "Arial",
+   "bold": false,
+   "size_pt": 6.63,
+   "font_size_mm": 2.339,
+   "cap_height_mm": 1.675,
+   "width_factor": 0.83,
+   "colour": "#000000",
+   "uses": 1
+  },
+  {
+   "id": "T80",
+   "name": "MK Arial 4.75 x0.82 #000000",
+   "font": "Arial",
+   "bold": false,
+   "size_pt": 13.46,
+   "font_size_mm": 4.748,
+   "cap_height_mm": 3.4,
+   "width_factor": 0.82,
+   "colour": "#000000",
+   "uses": 1
+  },
+  {
+   "id": "T81",
+   "name": "MK Arial 4.72 #ff0000",
+   "font": "Arial",
+   "bold": false,
+   "size_pt": 13.39,
+   "font_size_mm": 4.724,
+   "cap_height_mm": 3.382,
+   "width_factor": 1.0,
+   "colour": "#ff0000",
+   "uses": 2
+  },
+  {
+   "id": "T82",
+   "name": "MK Arial 2.36 #ff0000",
+   "font": "Arial",
+   "bold": false,
+   "size_pt": 6.69,
+   "font_size_mm": 2.36,
+   "cap_height_mm": 1.69,
+   "width_factor": 1.0,
+   "colour": "#ff0000",
+   "uses": 1
+  },
+  {
+   "id": "T83",
+   "name": "MK Arial 9.12 x0.8 #000000",
+   "font": "Arial",
+   "bold": false,
+   "size_pt": 25.86,
+   "font_size_mm": 9.123,
+   "cap_height_mm": 6.532,
+   "width_factor": 0.8,
+   "colour": "#000000",
+   "uses": 1
+  },
+  {
+   "id": "T84",
+   "name": "MK Arial 6.37 x0.8 #000000",
+   "font": "Arial",
+   "bold": false,
+   "size_pt": 18.05,
+   "font_size_mm": 6.368,
+   "cap_height_mm": 4.559,
+   "width_factor": 0.8,
+   "colour": "#000000",
+   "uses": 7
+  },
+  {
+   "id": "T85",
+   "name": "MK Arial 4.56 x0.8 #000000",
+   "font": "Arial",
+   "bold": false,
+   "size_pt": 12.93,
+   "font_size_mm": 4.561,
+   "cap_height_mm": 3.266,
+   "width_factor": 0.8,
+   "colour": "#000000",
+   "uses": 8
+  },
+  {
+   "id": "T86",
+   "name": "MK Arial 4.56 x0.79 #000000",
+   "font": "Arial",
+   "bold": false,
+   "size_pt": 12.93,
+   "font_size_mm": 4.561,
+   "cap_height_mm": 3.266,
+   "width_factor": 0.79,
+   "colour": "#000000",
+   "uses": 12
+  },
+  {
+   "id": "T87",
+   "name": "MK Arial 2.54 x0.82 #000000",
+   "font": "Arial",
+   "bold": false,
+   "size_pt": 7.21,
+   "font_size_mm": 2.544,
+   "cap_height_mm": 1.821,
+   "width_factor": 0.82,
+   "colour": "#000000",
+   "uses": 15
+  },
+  {
+   "id": "T88",
+   "name": "MK Arial 2.54 x0.81 #000000",
+   "font": "Arial",
+   "bold": false,
+   "size_pt": 7.21,
+   "font_size_mm": 2.544,
+   "cap_height_mm": 1.821,
+   "width_factor": 0.81,
+   "colour": "#000000",
+   "uses": 20
+  },
+  {
+   "id": "T89",
+   "name": "MK Arial 2.54 x0.83 #000000",
+   "font": "Arial",
+   "bold": false,
+   "size_pt": 7.21,
+   "font_size_mm": 2.544,
+   "cap_height_mm": 1.821,
+   "width_factor": 0.83,
+   "colour": "#000000",
+   "uses": 3
+  },
+  {
+   "id": "T90",
+   "name": "MK Arial 2.54 x0.85 #000000",
+   "font": "Arial",
+   "bold": false,
+   "size_pt": 7.21,
+   "font_size_mm": 2.544,
+   "cap_height_mm": 1.821,
+   "width_factor": 0.85,
+   "colour": "#000000",
+   "uses": 2
+  }
+ ],
+ "region_types": [
+  {
+   "id": "MK-REGION-SOLID",
+   "layer": "MK-REGION-SOLID",
+   "name": "SOLID",
+   "fill_pattern": null,
+   "pattern_colour": null,
+   "background": null,
+   "solid_colour": "#000000",
+   "uses": 2
+  },
+  {
+   "id": "MK-REGION-WATER",
+   "layer": "MK-REGION-WATER",
+   "name": "WATER",
+   "fill_pattern": "MK-WATER",
+   "pattern_colour": "#0080c0",
+   "background": null,
+   "solid_colour": null,
+   "uses": 1
+  },
+  {
+   "id": "MK-REGION-BASKETWEAVE",
+   "layer": "MK-REGION-BASKETWEAVE",
+   "name": "BASKETWEAVE",
+   "fill_pattern": "MK-BASKETWEAVE",
+   "pattern_colour": "#ff0000",
+   "background": "#ffffff",
+   "solid_colour": null,
+   "uses": 6
+  },
+  {
+   "id": "MK-REGION-CROSS",
+   "layer": "MK-REGION-CROSS",
+   "name": "CROSS",
+   "fill_pattern": "MK-CROSS",
+   "pattern_colour": "#ff0000",
+   "background": null,
+   "solid_colour": null,
+   "uses": 26
+  },
+  {
+   "id": "MK-REGION-CONCRETE",
+   "layer": "MK-REGION-CONCRETE",
+   "name": "CONCRETE",
+   "fill_pattern": "MK-CONCRETE",
+   "pattern_colour": "#ff0000",
+   "background": null,
+   "solid_colour": null,
+   "uses": 2
+  },
+  {
+   "id": "MK-REGION-HERRINGBONE",
+   "layer": "MK-REGION-HERRINGBONE",
+   "name": "HERRINGBONE",
+   "fill_pattern": "MK-HERRINGBONE",
+   "pattern_colour": "#ff0000",
+   "background": null,
+   "solid_colour": null,
+   "uses": 13
+  },
+  {
+   "id": "MK-REGION-BLOCKS",
+   "layer": "MK-REGION-BLOCKS",
+   "name": "BLOCKS",
+   "fill_pattern": "MK-BLOCKS",
+   "pattern_colour": "#ff0000",
+   "background": "#ffffff",
+   "solid_colour": null,
+   "uses": 2
+  },
+  {
+   "id": "MK-REGION-WATER-2",
+   "layer": "MK-REGION-WATER",
+   "name": "WATER",
+   "fill_pattern": "MK-WATER",
+   "pattern_colour": "#0080c0",
+   "background": "#ffffff",
+   "solid_colour": null,
+   "uses": 2
+  },
+  {
+   "id": "MK-REGION-BLOCKS-2",
+   "layer": "MK-REGION-BLOCKS",
+   "name": "BLOCKS",
+   "fill_pattern": "MK-BLOCKS-2",
+   "pattern_colour": "#ff0000",
+   "background": null,
+   "solid_colour": null,
+   "uses": 1
+  },
+  {
+   "id": "MK-REGION-GREY",
+   "layer": "MK-REGION-GREY",
+   "name": "GREY",
+   "fill_pattern": null,
+   "pattern_colour": null,
+   "background": null,
+   "solid_colour": "#969696",
+   "uses": 12
+  },
+  {
+   "id": "MK-REGION-STIPPLE",
+   "layer": "MK-REGION-STIPPLE",
+   "name": "STIPPLE",
+   "fill_pattern": "MK-STIPPLE",
+   "pattern_colour": "#ff0000",
+   "background": "#ffffff",
+   "solid_colour": null,
+   "uses": 4
+  },
+  {
+   "id": "MK-REGION-CROSS-2",
+   "layer": "MK-REGION-CROSS",
+   "name": "CROSS",
+   "fill_pattern": "MK-CROSS",
+   "pattern_colour": "#ff0000",
+   "background": "#ffffff",
+   "solid_colour": null,
+   "uses": 6
+  },
+  {
+   "id": "MK-REGION-HERRINGBONE-2",
+   "layer": "MK-REGION-HERRINGBONE",
+   "name": "HERRINGBONE",
+   "fill_pattern": "MK-HERRINGBONE",
+   "pattern_colour": "#ff0000",
+   "background": "#ffffff",
+   "solid_colour": null,
+   "uses": 3
+  },
+  {
+   "id": "MK-REGION-BASKETWEAVE-2",
+   "layer": "MK-REGION-BASKETWEAVE",
+   "name": "BASKETWEAVE",
+   "fill_pattern": "MK-BASKETWEAVE-2",
+   "pattern_colour": "#ff0000",
+   "background": "#ffffff",
+   "solid_colour": null,
+   "uses": 1
+  },
+  {
+   "id": "MK-REGION-HERRINGBONE-3",
+   "layer": "MK-REGION-HERRINGBONE",
+   "name": "HERRINGBONE",
+   "fill_pattern": "MK-HERRINGBONE-2",
+   "pattern_colour": "#ff0000",
+   "background": "#ffffff",
+   "solid_colour": null,
+   "uses": 1
+  },
+  {
+   "id": "MK-REGION-CROSS-3",
+   "layer": "MK-REGION-CROSS",
+   "name": "CROSS",
+   "fill_pattern": "MK-CROSS-2",
+   "pattern_colour": "#ff0000",
+   "background": "#ffffff",
+   "solid_colour": null,
+   "uses": 4
+  },
+  {
+   "id": "MK-REGION-STIPPLE-2",
+   "layer": "MK-REGION-STIPPLE",
+   "name": "STIPPLE",
+   "fill_pattern": "MK-STIPPLE-2",
+   "pattern_colour": "#ff0000",
+   "background": "#ffffff",
+   "solid_colour": null,
+   "uses": 1
+  },
+  {
+   "id": "MK-REGION-VERTICAL",
+   "layer": "MK-REGION-VERTICAL",
+   "name": "VERTICAL",
+   "fill_pattern": "MK-VERTICAL",
+   "pattern_colour": "#ff0000",
+   "background": null,
+   "solid_colour": null,
+   "uses": 2
+  },
+  {
+   "id": "MK-REGION-DIAGONAL",
+   "layer": "MK-REGION-DIAGONAL",
+   "name": "DIAGONAL",
+   "fill_pattern": "MK-DIAGONAL",
+   "pattern_colour": "#ff0000",
+   "background": null,
+   "solid_colour": null,
+   "uses": 1
+  },
+  {
+   "id": "MK-REGION-GREY-2",
+   "layer": "MK-REGION-GREY",
+   "name": "GREY",
+   "fill_pattern": null,
+   "pattern_colour": null,
+   "background": null,
+   "solid_colour": "#c8c8c8",
+   "uses": 2
+  },
+  {
+   "id": "MK-REGION-WATER-3",
+   "layer": "MK-REGION-WATER",
+   "name": "WATER",
+   "fill_pattern": null,
+   "pattern_colour": null,
+   "background": null,
+   "solid_colour": "#80ffff",
+   "uses": 1
+  },
+  {
+   "id": "MK-REGION-CONCRETE-2",
+   "layer": "MK-REGION-CONCRETE",
+   "name": "CONCRETE",
+   "fill_pattern": "MK-CONCRETE-2",
+   "pattern_colour": "#000000",
+   "background": "#ffffff",
+   "solid_colour": null,
+   "uses": 8
+  },
+  {
+   "id": "MK-REGION-DIAGONAL-2",
+   "layer": "MK-REGION-DIAGONAL",
+   "name": "DIAGONAL",
+   "fill_pattern": "MK-DIAGONAL",
+   "pattern_colour": "#ff0000",
+   "background": "#c8c8c8",
+   "solid_colour": null,
+   "uses": 8
+  },
+  {
+   "id": "MK-REGION-CONCRETE-3",
+   "layer": "MK-REGION-CONCRETE",
+   "name": "CONCRETE",
+   "fill_pattern": "MK-CONCRETE-3",
+   "pattern_colour": "#c8c8c8",
+   "background": "#ffffff",
+   "solid_colour": null,
+   "uses": 2
+  },
+  {
+   "id": "MK-REGION-CONCRETE-4",
+   "layer": "MK-REGION-CONCRETE",
+   "name": "CONCRETE",
+   "fill_pattern": "MK-CONCRETE-4",
+   "pattern_colour": "#000000",
+   "background": "#ffffff",
+   "solid_colour": null,
+   "uses": 2
+  },
+  {
+   "id": "MK-REGION-INSUL",
+   "layer": "MK-REGION-INSUL",
+   "name": "INSUL",
+   "fill_pattern": "MK-INSUL",
+   "pattern_colour": "#ff0000",
+   "background": null,
+   "solid_colour": null,
+   "uses": 2
+  },
+  {
+   "id": "MK-REGION-INSUL-2",
+   "layer": "MK-REGION-INSUL",
+   "name": "INSUL",
+   "fill_pattern": "MK-INSUL",
+   "pattern_colour": "#0000ff",
+   "background": null,
+   "solid_colour": null,
+   "uses": 2
+  },
+  {
+   "id": "MK-REGION-SOLID-2",
+   "layer": "MK-REGION-SOLID",
+   "name": "SOLID",
+   "fill_pattern": null,
+   "pattern_colour": null,
+   "background": null,
+   "solid_colour": "#e6e6e6",
+   "uses": 1
+  }
+ ],
+ "fill_patterns": [
+  {
+   "id": "MK-WATER",
+   "region": "WATER",
+   "dxf_name": "ANSI31",
+   "dxf_scale": 1.131371,
+   "grids": [
+    {
+     "angle_deg": 45.0,
+     "origin_mm": [
+      0.0,
+      0.0
+     ],
+     "offset_mm": 3.5921,
+     "shift_mm": -0.0,
+     "segments_mm": []
+    }
+   ],
+   "pat": "*MK-WATER, markup water hatch\n;%TYPE=DRAFTING\n;%UNITS=MM\n45, 0.0000, 0.0000, -0.0000, 3.5921\n"
+  },
+  {
+   "id": "MK-BASKETWEAVE",
+   "region": "BASKETWEAVE",
+   "dxf_name": "AR-PARQ1",
+   "dxf_scale": 0.033333,
+   "grids": [
+    {
+     "angle_deg": 90.0,
+     "origin_mm": [
+      0.0,
+      0.0
+     ],
+     "offset_mm": 10.16,
+     "shift_mm": 10.16,
+     "segments_mm": [
+      10.16,
+      10.16
+     ]
+    },
+    {
+     "angle_deg": 90.0,
+     "origin_mm": [
+      1.693,
+      0.0
+     ],
+     "offset_mm": 10.16,
+     "shift_mm": 10.16,
+     "segments_mm": [
+      10.16,
+      10.16
+     ]
+    },
+    {
+     "angle_deg": 90.0,
+     "origin_mm": [
+      3.387,
+      0.0
+     ],
+     "offset_mm": 10.16,
+     "shift_mm": 10.16,
+     "segments_mm": [
+      10.16,
+      10.16
+     ]
+    },
+    {
+     "angle_deg": 90.0,
+     "origin_mm": [
+      5.08,
+      0.0
+     ],
+     "offset_mm": 10.16,
+     "shift_mm": 10.16,
+     "segments_mm": [
+      10.16,
+      10.16
+     ]
+    },
+    {
+     "angle_deg": 90.0,
+     "origin_mm": [
+      6.773,
+      0.0
+     ],
+     "offset_mm": 10.16,
+     "shift_mm": 10.16,
+     "segments_mm": [
+      10.16,
+      10.16
+     ]
+    },
+    {
+     "angle_deg": 90.0,
+     "origin_mm": [
+      8.467,
+      0.0
+     ],
+     "offset_mm": 10.16,
+     "shift_mm": 10.16,
+     "segments_mm": [
+      10.16,
+      10.16
+     ]
+    },
+    {
+     "angle_deg": 90.0,
+     "origin_mm": [
+      10.16,
+      0.0
+     ],
+     "offset_mm": 10.16,
+     "shift_mm": 10.16,
+     "segments_mm": [
+      10.16,
+      10.16
+     ]
+    },
+    {
+     "angle_deg": 0.0,
+     "origin_mm": [
+      0.0,
+      10.16
+     ],
+     "offset_mm": 10.16,
+     "shift_mm": -10.16,
+     "segments_mm": [
+      10.16,
+      10.16
+     ]
+    },
+    {
+     "angle_deg": 0.0,
+     "origin_mm": [
+      0.0,
+      11.853
+     ],
+     "offset_mm": 10.16,
+     "shift_mm": -10.16,
+     "segments_mm": [
+      10.16,
+      10.16
+     ]
+    },
+    {
+     "angle_deg": 0.0,
+     "origin_mm": [
+      0.0,
+      13.547
+     ],
+     "offset_mm": 10.16,
+     "shift_mm": -10.16,
+     "segments_mm": [
+      10.16,
+      10.16
+     ]
+    },
+    {
+     "angle_deg": 0.0,
+     "origin_mm": [
+      0.0,
+      15.24
+     ],
+     "offset_mm": 10.16,
+     "shift_mm": -10.16,
+     "segments_mm": [
+      10.16,
+      10.16
+     ]
+    },
+    {
+     "angle_deg": 0.0,
+     "origin_mm": [
+      0.0,
+      16.933
+     ],
+     "offset_mm": 10.16,
+     "shift_mm": -10.16,
+     "segments_mm": [
+      10.16,
+      10.16
+     ]
+    },
+    {
+     "angle_deg": 0.0,
+     "origin_mm": [
+      0.0,
+      18.627
+     ],
+     "offset_mm": 10.16,
+     "shift_mm": -10.16,
+     "segments_mm": [
+      10.16,
+      10.16
+     ]
+    },
+    {
+     "angle_deg": 0.0,
+     "origin_mm": [
+      0.0,
+      20.32
+     ],
+     "offset_mm": 10.16,
+     "shift_mm": -10.16,
+     "segments_mm": [
+      10.16,
+      10.16
+     ]
+    }
+   ],
+   "pat": "*MK-BASKETWEAVE, markup basketweave hatch\n;%TYPE=DRAFTING\n;%UNITS=MM\n90, 0.0000, 0.0000, 10.1600, 10.1600, 10.1600, -10.1600\n90, 1.6933, 0.0000, 10.1600, 10.1600, 10.1600, -10.1600\n90, 3.3867, 0.0000, 10.1600, 10.1600, 10.1600, -10.1600\n90, 5.0800, 0.0000, 10.1600, 10.1600, 10.1600, -10.1600\n90, 6.7733, 0.0000, 10.1600, 10.1600, 10.1600, -10.1600\n90, 8.4667, 0.0000, 10.1600, 10.1600, 10.1600, -10.1600\n90, 10.1600, 0.0000, 10.1600, 10.1600, 10.1600, -10.1600\n0, 0.0000, 10.1600, -10.1600, 10.1600, 10.1600, -10.1600\n0, 0.0000, 11.8533, -10.1600, 10.1600, 10.1600, -10.1600\n0, 0.0000, 13.5467, -10.1600, 10.1600, 10.1600, -10.1600\n0, 0.0000, 15.2400, -10.1600, 10.1600, 10.1600, -10.1600\n0, 0.0000, 16.9333, -10.1600, 10.1600, 10.1600, -10.1600\n0, 0.0000, 18.6267, -10.1600, 10.1600, 10.1600, -10.1600\n0, 0.0000, 20.3200, -10.1600, 10.1600, 10.1600, -10.1600\n"
+  },
+  {
+   "id": "MK-CROSS",
+   "region": "CROSS",
+   "dxf_name": "ANSI37",
+   "dxf_scale": 0.707107,
+   "grids": [
+    {
+     "angle_deg": 45.0,
+     "origin_mm": [
+      0.0,
+      0.0
+     ],
+     "offset_mm": 2.2451,
+     "shift_mm": -0.0,
+     "segments_mm": []
+    },
+    {
+     "angle_deg": 135.0,
+     "origin_mm": [
+      0.0,
+      0.0
+     ],
+     "offset_mm": 2.2451,
+     "shift_mm": -0.0,
+     "segments_mm": []
+    }
+   ],
+   "pat": "*MK-CROSS, markup cross hatch\n;%TYPE=DRAFTING\n;%UNITS=MM\n45, 0.0000, 0.0000, -0.0000, 2.2451\n135, 0.0000, 0.0000, -0.0000, 2.2451\n"
+  },
+  {
+   "id": "MK-CONCRETE",
+   "region": "CONCRETE",
+   "dxf_name": "AR-CONC",
+   "dxf_scale": 0.014907,
+   "grids": [
+    {
+     "angle_deg": 50.0,
+     "origin_mm": [
+      0.0,
+      0.0
+     ],
+     "offset_mm": 2.2331,
+     "shift_mm": -1.5636,
+     "segments_mm": [
+      0.284,
+      3.1237
+     ]
+    },
+    {
+     "angle_deg": 355.0,
+     "origin_mm": [
+      0.0,
+      0.0
+     ],
+     "offset_mm": 2.7914,
+     "shift_mm": -0.7716,
+     "segments_mm": [
+      0.2272,
+      2.4989
+     ]
+    },
+    {
+     "angle_deg": 100.4514,
+     "origin_mm": [
+      0.226,
+      -0.02
+     ],
+     "offset_mm": 2.6276,
+     "shift_mm": -2.1698,
+     "segments_mm": [
+      0.2413,
+      2.6547
+     ]
+    },
+    {
+     "angle_deg": 46.1842,
+     "origin_mm": [
+      0.0,
+      0.757
+     ],
+     "offset_mm": 3.3497,
+     "shift_mm": -2.3454,
+     "segments_mm": [
+      0.4259,
+      4.6855
+     ]
+    },
+    {
+     "angle_deg": 96.6356,
+     "origin_mm": [
+      0.337,
+      0.705
+     ],
+     "offset_mm": 3.9414,
+     "shift_mm": -3.2546,
+     "segments_mm": [
+      0.362,
+      3.9821
+     ]
+    },
+    {
+     "angle_deg": 351.1842,
+     "origin_mm": [
+      0.0,
+      0.757
+     ],
+     "offset_mm": 4.1871,
+     "shift_mm": 2.9318,
+     "segments_mm": [
+      0.3408,
+      3.7484
+     ]
+    },
+    {
+     "angle_deg": 21.0,
+     "origin_mm": [
+      0.379,
+      0.568
+     ],
+     "offset_mm": 2.2331,
+     "shift_mm": -1.5636,
+     "segments_mm": [
+      0.284,
+      3.1237
+     ]
+    },
+    {
+     "angle_deg": 326.0,
+     "origin_mm": [
+      0.379,
+      0.568
+     ],
+     "offset_mm": 2.7914,
+     "shift_mm": -0.7716,
+     "segments_mm": [
+      0.2272,
+      2.4989
+     ]
+    },
+    {
+     "angle_deg": 71.4514,
+     "origin_mm": [
+      0.567,
+      0.441
+     ],
+     "offset_mm": 2.6276,
+     "shift_mm": -2.1698,
+     "segments_mm": [
+      0.2413,
+      2.6547
+     ]
+    },
+    {
+     "angle_deg": 37.5,
+     "origin_mm": [
+      0.0,
+      0.0
+     ],
+     "offset_mm": 0.9719,
+     "shift_mm": 0.8038,
+     "segments_mm": [
+      0.05,
+      2.4686,
+      0.05,
+      2.5368,
+      0.05,
+      2.5084
+     ]
+    },
+    {
+     "angle_deg": 7.5,
+     "origin_mm": [
+      0.0,
+      0.0
+     ],
+     "offset_mm": 1.3506,
+     "shift_mm": 1.1824,
+     "segments_mm": [
+      0.05,
+      1.4464,
+      0.05,
+      2.4118,
+      0.05,
+      0.956
+     ]
+    },
+    {
+     "angle_deg": 327.5,
+     "origin_mm": [
+      -0.844,
+      0.0
+     ],
+     "offset_mm": 1.014,
+     "shift_mm": 1.7505,
+     "segments_mm": [
+      0.05,
+      0.9466,
+      0.05,
+      2.9533,
+      0.05,
+      3.9188
+     ]
+    },
+    {
+     "angle_deg": 317.5,
+     "origin_mm": [
+      -1.223,
+      0.0
+     ],
+     "offset_mm": 1.7712,
+     "shift_mm": 1.3719,
+     "segments_mm": [
+      0.05,
+      1.2305,
+      0.05,
+      1.9613,
+      0.05,
+      2.7829
+     ]
+    }
+   ],
+   "pat": "*MK-CONCRETE, markup concrete hatch\n;%TYPE=DRAFTING\n;%UNITS=MM\n50, 0.0000, 0.0000, -1.5636, 2.2331, 0.2840, -3.1237\n355, 0.0000, 0.0000, -0.7716, 2.7914, 0.2272, -2.4989\n100.451, 0.2263, -0.0198, -2.1698, 2.6276, 0.2413, -2.6547\n46.1842, 0.0000, 0.7572, -2.3454, 3.3497, 0.4259, -4.6855\n96.6356, 0.3367, 0.7050, -3.2546, 3.9414, 0.3620, -3.9821\n351.184, 0.0000, 0.7572, 2.9318, 4.1871, 0.3408, -3.7484\n21, 0.3786, 0.5679, -1.5636, 2.2331, 0.2840, -3.1237\n326, 0.3786, 0.5679, -0.7716, 2.7914, 0.2272, -2.4989\n71.4514, 0.5670, 0.4409, -2.1698, 2.6276, 0.2413, -2.6547\n37.5, 0.0000, 0.0000, 0.8038, 0.9719, 0.0000, -2.4686, 0.0000, -2.5368, 0.0000, -2.5084\n7.5, 0.0000, 0.0000, 1.1824, 1.3506, 0.0000, -1.4464, 0.0000, -2.4118, 0.0000, -0.9560\n327.5, -0.8443, 0.0000, 1.7505, 1.0140, 0.0000, -0.9466, 0.0000, -2.9533, 0.0000, -3.9188\n317.5, -1.2230, 0.0000, 1.3719, 1.7712, 0.0000, -1.2305, 0.0000, -1.9613, 0.0000, -2.7829\n"
+  },
+  {
+   "id": "MK-HERRINGBONE",
+   "region": "HERRINGBONE",
+   "dxf_name": "AR-HBONE",
+   "dxf_scale": 0.036286,
+   "grids": [
+    {
+     "angle_deg": 45.0,
+     "origin_mm": [
+      0.0,
+      0.0
+     ],
+     "offset_mm": 3.6866,
+     "shift_mm": 3.6866,
+     "segments_mm": [
+      11.0599,
+      3.6866
+     ]
+    },
+    {
+     "angle_deg": 135.0,
+     "origin_mm": [
+      2.607,
+      2.607
+     ],
+     "offset_mm": 3.6866,
+     "shift_mm": -3.6866,
+     "segments_mm": [
+      11.0599,
+      3.6866
+     ]
+    }
+   ],
+   "pat": "*MK-HERRINGBONE, markup herringbone hatch\n;%TYPE=DRAFTING\n;%UNITS=MM\n45, 0.0000, 0.0000, 3.6866, 3.6866, 11.0599, -3.6866\n135, 2.6068, 2.6068, -3.6866, 3.6866, 11.0599, -3.6866\n"
+  },
+  {
+   "id": "MK-BLOCKS",
+   "region": "BLOCKS",
+   "dxf_name": "AR-PARQ1",
+   "dxf_scale": 0.010417,
+   "grids": [
+    {
+     "angle_deg": 90.0,
+     "origin_mm": [
+      0.0,
+      0.0
+     ],
+     "offset_mm": 3.175,
+     "shift_mm": 3.175,
+     "segments_mm": [
+      3.175,
+      3.175
+     ]
+    },
+    {
+     "angle_deg": 90.0,
+     "origin_mm": [
+      0.529,
+      0.0
+     ],
+     "offset_mm": 3.175,
+     "shift_mm": 3.175,
+     "segments_mm": [
+      3.175,
+      3.175
+     ]
+    },
+    {
+     "angle_deg": 90.0,
+     "origin_mm": [
+      1.058,
+      0.0
+     ],
+     "offset_mm": 3.175,
+     "shift_mm": 3.175,
+     "segments_mm": [
+      3.175,
+      3.175
+     ]
+    },
+    {
+     "angle_deg": 90.0,
+     "origin_mm": [
+      1.587,
+      0.0
+     ],
+     "offset_mm": 3.175,
+     "shift_mm": 3.175,
+     "segments_mm": [
+      3.175,
+      3.175
+     ]
+    },
+    {
+     "angle_deg": 90.0,
+     "origin_mm": [
+      2.117,
+      0.0
+     ],
+     "offset_mm": 3.175,
+     "shift_mm": 3.175,
+     "segments_mm": [
+      3.175,
+      3.175
+     ]
+    },
+    {
+     "angle_deg": 90.0,
+     "origin_mm": [
+      2.646,
+      0.0
+     ],
+     "offset_mm": 3.175,
+     "shift_mm": 3.175,
+     "segments_mm": [
+      3.175,
+      3.175
+     ]
+    },
+    {
+     "angle_deg": 90.0,
+     "origin_mm": [
+      3.175,
+      0.0
+     ],
+     "offset_mm": 3.175,
+     "shift_mm": 3.175,
+     "segments_mm": [
+      3.175,
+      3.175
+     ]
+    },
+    {
+     "angle_deg": 0.0,
+     "origin_mm": [
+      0.0,
+      3.175
+     ],
+     "offset_mm": 3.175,
+     "shift_mm": -3.175,
+     "segments_mm": [
+      3.175,
+      3.175
+     ]
+    },
+    {
+     "angle_deg": 0.0,
+     "origin_mm": [
+      0.0,
+      3.704
+     ],
+     "offset_mm": 3.175,
+     "shift_mm": -3.175,
+     "segments_mm": [
+      3.175,
+      3.175
+     ]
+    },
+    {
+     "angle_deg": 0.0,
+     "origin_mm": [
+      0.0,
+      4.233
+     ],
+     "offset_mm": 3.175,
+     "shift_mm": -3.175,
+     "segments_mm": [
+      3.175,
+      3.175
+     ]
+    },
+    {
+     "angle_deg": 0.0,
+     "origin_mm": [
+      0.0,
+      4.763
+     ],
+     "offset_mm": 3.175,
+     "shift_mm": -3.175,
+     "segments_mm": [
+      3.175,
+      3.175
+     ]
+    },
+    {
+     "angle_deg": 0.0,
+     "origin_mm": [
+      0.0,
+      5.292
+     ],
+     "offset_mm": 3.175,
+     "shift_mm": -3.175,
+     "segments_mm": [
+      3.175,
+      3.175
+     ]
+    },
+    {
+     "angle_deg": 0.0,
+     "origin_mm": [
+      0.0,
+      5.821
+     ],
+     "offset_mm": 3.175,
+     "shift_mm": -3.175,
+     "segments_mm": [
+      3.175,
+      3.175
+     ]
+    },
+    {
+     "angle_deg": 0.0,
+     "origin_mm": [
+      0.0,
+      6.35
+     ],
+     "offset_mm": 3.175,
+     "shift_mm": -3.175,
+     "segments_mm": [
+      3.175,
+      3.175
+     ]
+    }
+   ],
+   "pat": "*MK-BLOCKS, markup blocks hatch\n;%TYPE=DRAFTING\n;%UNITS=MM\n90, 0.0000, 0.0000, 3.1750, 3.1750, 3.1750, -3.1750\n90, 0.5292, 0.0000, 3.1750, 3.1750, 3.1750, -3.1750\n90, 1.0583, 0.0000, 3.1750, 3.1750, 3.1750, -3.1750\n90, 1.5875, 0.0000, 3.1750, 3.1750, 3.1750, -3.1750\n90, 2.1167, 0.0000, 3.1750, 3.1750, 3.1750, -3.1750\n90, 2.6458, 0.0000, 3.1750, 3.1750, 3.1750, -3.1750\n90, 3.1750, 0.0000, 3.1750, 3.1750, 3.1750, -3.1750\n0, 0.0000, 3.1750, -3.1750, 3.1750, 3.1750, -3.1750\n0, 0.0000, 3.7042, -3.1750, 3.1750, 3.1750, -3.1750\n0, 0.0000, 4.2333, -3.1750, 3.1750, 3.1750, -3.1750\n0, 0.0000, 4.7625, -3.1750, 3.1750, 3.1750, -3.1750\n0, 0.0000, 5.2917, -3.1750, 3.1750, 3.1750, -3.1750\n0, 0.0000, 5.8208, -3.1750, 3.1750, 3.1750, -3.1750\n0, 0.0000, 6.3500, -3.1750, 3.1750, 3.1750, -3.1750\n"
+  },
+  {
+   "id": "MK-BLOCKS-2",
+   "region": "BLOCKS",
+   "dxf_name": "AR-PARQ1",
+   "dxf_scale": 0.016667,
+   "grids": [
+    {
+     "angle_deg": 90.0,
+     "origin_mm": [
+      0.0,
+      0.0
+     ],
+     "offset_mm": 5.08,
+     "shift_mm": 5.08,
+     "segments_mm": [
+      5.08,
+      5.08
+     ]
+    },
+    {
+     "angle_deg": 90.0,
+     "origin_mm": [
+      0.847,
+      0.0
+     ],
+     "offset_mm": 5.08,
+     "shift_mm": 5.08,
+     "segments_mm": [
+      5.08,
+      5.08
+     ]
+    },
+    {
+     "angle_deg": 90.0,
+     "origin_mm": [
+      1.693,
+      0.0
+     ],
+     "offset_mm": 5.08,
+     "shift_mm": 5.08,
+     "segments_mm": [
+      5.08,
+      5.08
+     ]
+    },
+    {
+     "angle_deg": 90.0,
+     "origin_mm": [
+      2.54,
+      0.0
+     ],
+     "offset_mm": 5.08,
+     "shift_mm": 5.08,
+     "segments_mm": [
+      5.08,
+      5.08
+     ]
+    },
+    {
+     "angle_deg": 90.0,
+     "origin_mm": [
+      3.387,
+      0.0
+     ],
+     "offset_mm": 5.08,
+     "shift_mm": 5.08,
+     "segments_mm": [
+      5.08,
+      5.08
+     ]
+    },
+    {
+     "angle_deg": 90.0,
+     "origin_mm": [
+      4.233,
+      0.0
+     ],
+     "offset_mm": 5.08,
+     "shift_mm": 5.08,
+     "segments_mm": [
+      5.08,
+      5.08
+     ]
+    },
+    {
+     "angle_deg": 90.0,
+     "origin_mm": [
+      5.08,
+      0.0
+     ],
+     "offset_mm": 5.08,
+     "shift_mm": 5.08,
+     "segments_mm": [
+      5.08,
+      5.08
+     ]
+    },
+    {
+     "angle_deg": 0.0,
+     "origin_mm": [
+      0.0,
+      5.08
+     ],
+     "offset_mm": 5.08,
+     "shift_mm": -5.08,
+     "segments_mm": [
+      5.08,
+      5.08
+     ]
+    },
+    {
+     "angle_deg": 0.0,
+     "origin_mm": [
+      0.0,
+      5.927
+     ],
+     "offset_mm": 5.08,
+     "shift_mm": -5.08,
+     "segments_mm": [
+      5.08,
+      5.08
+     ]
+    },
+    {
+     "angle_deg": 0.0,
+     "origin_mm": [
+      0.0,
+      6.773
+     ],
+     "offset_mm": 5.08,
+     "shift_mm": -5.08,
+     "segments_mm": [
+      5.08,
+      5.08
+     ]
+    },
+    {
+     "angle_deg": 0.0,
+     "origin_mm": [
+      0.0,
+      7.62
+     ],
+     "offset_mm": 5.08,
+     "shift_mm": -5.08,
+     "segments_mm": [
+      5.08,
+      5.08
+     ]
+    },
+    {
+     "angle_deg": 0.0,
+     "origin_mm": [
+      0.0,
+      8.467
+     ],
+     "offset_mm": 5.08,
+     "shift_mm": -5.08,
+     "segments_mm": [
+      5.08,
+      5.08
+     ]
+    },
+    {
+     "angle_deg": 0.0,
+     "origin_mm": [
+      0.0,
+      9.313
+     ],
+     "offset_mm": 5.08,
+     "shift_mm": -5.08,
+     "segments_mm": [
+      5.08,
+      5.08
+     ]
+    },
+    {
+     "angle_deg": 0.0,
+     "origin_mm": [
+      0.0,
+      10.16
+     ],
+     "offset_mm": 5.08,
+     "shift_mm": -5.08,
+     "segments_mm": [
+      5.08,
+      5.08
+     ]
+    }
+   ],
+   "pat": "*MK-BLOCKS-2, markup blocks hatch\n;%TYPE=DRAFTING\n;%UNITS=MM\n90, 0.0000, 0.0000, 5.0800, 5.0800, 5.0800, -5.0800\n90, 0.8467, 0.0000, 5.0800, 5.0800, 5.0800, -5.0800\n90, 1.6933, 0.0000, 5.0800, 5.0800, 5.0800, -5.0800\n90, 2.5400, 0.0000, 5.0800, 5.0800, 5.0800, -5.0800\n90, 3.3867, 0.0000, 5.0800, 5.0800, 5.0800, -5.0800\n90, 4.2333, 0.0000, 5.0800, 5.0800, 5.0800, -5.0800\n90, 5.0800, 0.0000, 5.0800, 5.0800, 5.0800, -5.0800\n0, 0.0000, 5.0800, -5.0800, 5.0800, 5.0800, -5.0800\n0, 0.0000, 5.9267, -5.0800, 5.0800, 5.0800, -5.0800\n0, 0.0000, 6.7733, -5.0800, 5.0800, 5.0800, -5.0800\n0, 0.0000, 7.6200, -5.0800, 5.0800, 5.0800, -5.0800\n0, 0.0000, 8.4667, -5.0800, 5.0800, 5.0800, -5.0800\n0, 0.0000, 9.3133, -5.0800, 5.0800, 5.0800, -5.0800\n0, 0.0000, 10.1600, -5.0800, 5.0800, 5.0800, -5.0800\n"
+  },
+  {
+   "id": "MK-STIPPLE",
+   "region": "STIPPLE",
+   "dxf_name": "AR-SAND",
+   "dxf_scale": 0.111125,
+   "grids": [
+    {
+     "angle_deg": 37.5,
+     "origin_mm": [
+      0.0,
+      0.0
+     ],
+     "offset_mm": 4.423,
+     "shift_mm": 3.1698,
+     "segments_mm": [
+      0.05,
+      4.2903,
+      0.05,
+      4.7984,
+      0.05,
+      4.5867
+     ]
+    },
+    {
+     "angle_deg": 7.5,
+     "origin_mm": [
+      0.0,
+      0.0
+     ],
+     "offset_mm": 7.2455,
+     "shift_mm": 5.9923,
+     "segments_mm": [
+      0.05,
+      2.3145,
+      0.05,
+      3.8669,
+      0.05,
+      1.4818
+     ]
+    },
+    {
+     "angle_deg": 327.5,
+     "origin_mm": [
+      -3.472,
+      0.0
+     ],
+     "offset_mm": 4.7363,
+     "shift_mm": 7.4047,
+     "segments_mm": [
+      0.05,
+      1.4113,
+      0.05,
+      5.0806,
+      0.05,
+      6.633
+     ]
+    },
+    {
+     "angle_deg": 317.5,
+     "origin_mm": [
+      -3.472,
+      0.0
+     ],
+     "offset_mm": 7.5589,
+     "shift_mm": 4.5822,
+     "segments_mm": [
+      0.05,
+      0.7056,
+      0.05,
+      3.3306,
+      0.05,
+      3.8105
+     ]
+    }
+   ],
+   "pat": "*MK-STIPPLE, markup stipple hatch\n;%TYPE=DRAFTING\n;%UNITS=MM\n37.5, 0.0000, 0.0000, 3.1698, 4.4230, 0.0000, -4.2903, 0.0000, -4.7984, 0.0000, -4.5867\n7.5, 0.0000, 0.0000, 5.9923, 7.2455, 0.0000, -2.3145, 0.0000, -3.8669, 0.0000, -1.4818\n327.5, -3.4718, 0.0000, 7.4047, 4.7363, 0.0000, -1.4113, 0.0000, -5.0806, 0.0000, -6.6330\n317.5, -3.4718, 0.0000, 4.5822, 7.5589, 0.0000, -0.7056, 0.0000, -3.3306, 0.0000, -3.8105\n"
+  },
+  {
+   "id": "MK-BASKETWEAVE-2",
+   "region": "BASKETWEAVE",
+   "dxf_name": "AR-PARQ1",
+   "dxf_scale": 0.016899,
+   "grids": [
+    {
+     "angle_deg": 90.0,
+     "origin_mm": [
+      0.0,
+      0.0
+     ],
+     "offset_mm": 5.1507,
+     "shift_mm": 5.1507,
+     "segments_mm": [
+      5.1507,
+      5.1507
+     ]
+    },
+    {
+     "angle_deg": 90.0,
+     "origin_mm": [
+      0.858,
+      0.0
+     ],
+     "offset_mm": 5.1507,
+     "shift_mm": 5.1507,
+     "segments_mm": [
+      5.1507,
+      5.1507
+     ]
+    },
+    {
+     "angle_deg": 90.0,
+     "origin_mm": [
+      1.717,
+      0.0
+     ],
+     "offset_mm": 5.1507,
+     "shift_mm": 5.1507,
+     "segments_mm": [
+      5.1507,
+      5.1507
+     ]
+    },
+    {
+     "angle_deg": 90.0,
+     "origin_mm": [
+      2.575,
+      0.0
+     ],
+     "offset_mm": 5.1507,
+     "shift_mm": 5.1507,
+     "segments_mm": [
+      5.1507,
+      5.1507
+     ]
+    },
+    {
+     "angle_deg": 90.0,
+     "origin_mm": [
+      3.434,
+      0.0
+     ],
+     "offset_mm": 5.1507,
+     "shift_mm": 5.1507,
+     "segments_mm": [
+      5.1507,
+      5.1507
+     ]
+    },
+    {
+     "angle_deg": 90.0,
+     "origin_mm": [
+      4.292,
+      0.0
+     ],
+     "offset_mm": 5.1507,
+     "shift_mm": 5.1507,
+     "segments_mm": [
+      5.1507,
+      5.1507
+     ]
+    },
+    {
+     "angle_deg": 90.0,
+     "origin_mm": [
+      5.151,
+      0.0
+     ],
+     "offset_mm": 5.1507,
+     "shift_mm": 5.1507,
+     "segments_mm": [
+      5.1507,
+      5.1507
+     ]
+    },
+    {
+     "angle_deg": 0.0,
+     "origin_mm": [
+      0.0,
+      5.151
+     ],
+     "offset_mm": 5.1507,
+     "shift_mm": -5.1507,
+     "segments_mm": [
+      5.1507,
+      5.1507
+     ]
+    },
+    {
+     "angle_deg": 0.0,
+     "origin_mm": [
+      0.0,
+      6.009
+     ],
+     "offset_mm": 5.1507,
+     "shift_mm": -5.1507,
+     "segments_mm": [
+      5.1507,
+      5.1507
+     ]
+    },
+    {
+     "angle_deg": 0.0,
+     "origin_mm": [
+      0.0,
+      6.868
+     ],
+     "offset_mm": 5.1507,
+     "shift_mm": -5.1507,
+     "segments_mm": [
+      5.1507,
+      5.1507
+     ]
+    },
+    {
+     "angle_deg": 0.0,
+     "origin_mm": [
+      0.0,
+      7.726
+     ],
+     "offset_mm": 5.1507,
+     "shift_mm": -5.1507,
+     "segments_mm": [
+      5.1507,
+      5.1507
+     ]
+    },
+    {
+     "angle_deg": 0.0,
+     "origin_mm": [
+      0.0,
+      8.584
+     ],
+     "offset_mm": 5.1507,
+     "shift_mm": -5.1507,
+     "segments_mm": [
+      5.1507,
+      5.1507
+     ]
+    },
+    {
+     "angle_deg": 0.0,
+     "origin_mm": [
+      0.0,
+      9.443
+     ],
+     "offset_mm": 5.1507,
+     "shift_mm": -5.1507,
+     "segments_mm": [
+      5.1507,
+      5.1507
+     ]
+    },
+    {
+     "angle_deg": 0.0,
+     "origin_mm": [
+      0.0,
+      10.301
+     ],
+     "offset_mm": 5.1507,
+     "shift_mm": -5.1507,
+     "segments_mm": [
+      5.1507,
+      5.1507
+     ]
+    }
+   ],
+   "pat": "*MK-BASKETWEAVE-2, markup basketweave hatch\n;%TYPE=DRAFTING\n;%UNITS=MM\n90, 0.0000, 0.0000, 5.1507, 5.1507, 5.1507, -5.1507\n90, 0.8585, 0.0000, 5.1507, 5.1507, 5.1507, -5.1507\n90, 1.7169, 0.0000, 5.1507, 5.1507, 5.1507, -5.1507\n90, 2.5753, 0.0000, 5.1507, 5.1507, 5.1507, -5.1507\n90, 3.4338, 0.0000, 5.1507, 5.1507, 5.1507, -5.1507\n90, 4.2922, 0.0000, 5.1507, 5.1507, 5.1507, -5.1507\n90, 5.1507, 0.0000, 5.1507, 5.1507, 5.1507, -5.1507\n0, 0.0000, 5.1507, -5.1507, 5.1507, 5.1507, -5.1507\n0, 0.0000, 6.0091, -5.1507, 5.1507, 5.1507, -5.1507\n0, 0.0000, 6.8676, -5.1507, 5.1507, 5.1507, -5.1507\n0, 0.0000, 7.7260, -5.1507, 5.1507, 5.1507, -5.1507\n0, 0.0000, 8.5845, -5.1507, 5.1507, 5.1507, -5.1507\n0, 0.0000, 9.4429, -5.1507, 5.1507, 5.1507, -5.1507\n0, 0.0000, 10.3014, -5.1507, 5.1507, 5.1507, -5.1507\n"
+  },
+  {
+   "id": "MK-HERRINGBONE-2",
+   "region": "HERRINGBONE",
+   "dxf_name": "AR-HBONE",
+   "dxf_scale": 0.023033,
+   "grids": [
+    {
+     "angle_deg": 45.0,
+     "origin_mm": [
+      0.0,
+      0.0
+     ],
+     "offset_mm": 2.3402,
+     "shift_mm": 2.3402,
+     "segments_mm": [
+      7.0205,
+      2.3402
+     ]
+    },
+    {
+     "angle_deg": 135.0,
+     "origin_mm": [
+      1.655,
+      1.655
+     ],
+     "offset_mm": 2.3402,
+     "shift_mm": -2.3402,
+     "segments_mm": [
+      7.0205,
+      2.3402
+     ]
+    }
+   ],
+   "pat": "*MK-HERRINGBONE-2, markup herringbone hatch\n;%TYPE=DRAFTING\n;%UNITS=MM\n45, 0.0000, 0.0000, 2.3402, 2.3402, 7.0205, -2.3402\n135, 1.6547, 1.6547, -2.3402, 2.3402, 7.0205, -2.3402\n"
+  },
+  {
+   "id": "MK-CROSS-2",
+   "region": "CROSS",
+   "dxf_name": "ANSI37",
+   "dxf_scale": 0.718162,
+   "grids": [
+    {
+     "angle_deg": 45.0,
+     "origin_mm": [
+      0.0,
+      0.0
+     ],
+     "offset_mm": 2.2802,
+     "shift_mm": -0.0,
+     "segments_mm": []
+    },
+    {
+     "angle_deg": 135.0,
+     "origin_mm": [
+      0.0,
+      0.0
+     ],
+     "offset_mm": 2.2802,
+     "shift_mm": -0.0,
+     "segments_mm": []
+    }
+   ],
+   "pat": "*MK-CROSS-2, markup cross hatch\n;%TYPE=DRAFTING\n;%UNITS=MM\n45, 0.0000, 0.0000, -0.0000, 2.2802\n135, 0.0000, 0.0000, -0.0000, 2.2802\n"
+  },
+  {
+   "id": "MK-STIPPLE-2",
+   "region": "STIPPLE",
+   "dxf_name": "AR-SAND",
+   "dxf_scale": 0.080616,
+   "grids": [
+    {
+     "angle_deg": 37.5,
+     "origin_mm": [
+      0.0,
+      0.0
+     ],
+     "offset_mm": 3.2087,
+     "shift_mm": 2.2995,
+     "segments_mm": [
+      0.05,
+      3.1124,
+      0.05,
+      3.481,
+      0.05,
+      3.3274
+     ]
+    },
+    {
+     "angle_deg": 7.5,
+     "origin_mm": [
+      0.0,
+      0.0
+     ],
+     "offset_mm": 5.2563,
+     "shift_mm": 4.3471,
+     "segments_mm": [
+      0.05,
+      1.6791,
+      0.05,
+      2.8053,
+      0.05,
+      1.075
+     ]
+    },
+    {
+     "angle_deg": 327.5,
+     "origin_mm": [
+      -2.519,
+      0.0
+     ],
+     "offset_mm": 3.436,
+     "shift_mm": 5.3718,
+     "segments_mm": [
+      0.05,
+      1.0238,
+      0.05,
+      3.6858,
+      0.05,
+      4.812
+     ]
+    },
+    {
+     "angle_deg": 317.5,
+     "origin_mm": [
+      -2.519,
+      0.0
+     ],
+     "offset_mm": 5.4836,
+     "shift_mm": 3.3241,
+     "segments_mm": [
+      0.05,
+      0.5119,
+      0.05,
+      2.4162,
+      0.05,
+      2.7643
+     ]
+    }
+   ],
+   "pat": "*MK-STIPPLE-2, markup stipple hatch\n;%TYPE=DRAFTING\n;%UNITS=MM\n37.5, 0.0000, 0.0000, 2.2995, 3.2087, 0.0000, -3.1124, 0.0000, -3.4810, 0.0000, -3.3274\n7.5, 0.0000, 0.0000, 4.3471, 5.2563, 0.0000, -1.6791, 0.0000, -2.8053, 0.0000, -1.0750\n327.5, -2.5186, 0.0000, 5.3718, 3.4360, 0.0000, -1.0238, 0.0000, -3.6858, 0.0000, -4.8120\n317.5, -2.5186, 0.0000, 3.3241, 5.4836, 0.0000, -0.5119, 0.0000, -2.4162, 0.0000, -2.7643\n"
+  },
+  {
+   "id": "MK-VERTICAL",
+   "region": "VERTICAL",
+   "dxf_name": "LINE",
+   "dxf_scale": 1.2,
+   "grids": [
+    {
+     "angle_deg": 90.0,
+     "origin_mm": [
+      0.0,
+      0.0
+     ],
+     "offset_mm": 3.81,
+     "shift_mm": -0.0,
+     "segments_mm": []
+    }
+   ],
+   "pat": "*MK-VERTICAL, markup vertical hatch\n;%TYPE=DRAFTING\n;%UNITS=MM\n90, 0.0000, 0.0000, -0.0000, 3.8100\n"
+  },
+  {
+   "id": "MK-DIAGONAL",
+   "region": "DIAGONAL",
+   "dxf_name": "ANSI31",
+   "dxf_scale": 0.707107,
+   "grids": [
+    {
+     "angle_deg": 45.0,
+     "origin_mm": [
+      0.0,
+      0.0
+     ],
+     "offset_mm": 2.2451,
+     "shift_mm": -0.0,
+     "segments_mm": []
+    }
+   ],
+   "pat": "*MK-DIAGONAL, markup diagonal hatch\n;%TYPE=DRAFTING\n;%UNITS=MM\n45, 0.0000, 0.0000, -0.0000, 2.2451\n"
+  },
+  {
+   "id": "MK-CONCRETE-2",
+   "region": "CONCRETE",
+   "dxf_name": "AR-CONC",
+   "dxf_scale": 0.011737,
+   "grids": [
+    {
+     "angle_deg": 50.0,
+     "origin_mm": [
+      0.0,
+      0.0
+     ],
+     "offset_mm": 1.7583,
+     "shift_mm": -1.2312,
+     "segments_mm": [
+      0.2236,
+      2.4596
+     ]
+    },
+    {
+     "angle_deg": 355.0,
+     "origin_mm": [
+      0.0,
+      0.0
+     ],
+     "offset_mm": 2.1979,
+     "shift_mm": -0.6075,
+     "segments_mm": [
+      0.1789,
+      1.9677
+     ]
+    },
+    {
+     "angle_deg": 100.4514,
+     "origin_mm": [
+      0.178,
+      -0.016
+     ],
+     "offset_mm": 2.069,
+     "shift_mm": -1.7085,
+     "segments_mm": [
+      0.19,
+      2.0903
+     ]
+    },
+    {
+     "angle_deg": 46.1842,
+     "origin_mm": [
+      0.0,
+      0.596
+     ],
+     "offset_mm": 2.6375,
+     "shift_mm": -1.8468,
+     "segments_mm": [
+      0.3354,
+      3.6894
+     ]
+    },
+    {
+     "angle_deg": 96.6356,
+     "origin_mm": [
+      0.265,
+      0.555
+     ],
+     "offset_mm": 3.1034,
+     "shift_mm": -2.5627,
+     "segments_mm": [
+      0.285,
+      3.1355
+     ]
+    },
+    {
+     "angle_deg": 351.1842,
+     "origin_mm": [
+      0.0,
+      0.596
+     ],
+     "offset_mm": 3.2969,
+     "shift_mm": 2.3085,
+     "segments_mm": [
+      0.2683,
+      2.9515
+     ]
+    },
+    {
+     "angle_deg": 21.0,
+     "origin_mm": [
+      0.298,
+      0.447
+     ],
+     "offset_mm": 1.7583,
+     "shift_mm": -1.2312,
+     "segments_mm": [
+      0.2236,
+      2.4596
+     ]
+    },
+    {
+     "angle_deg": 326.0,
+     "origin_mm": [
+      0.298,
+      0.447
+     ],
+     "offset_mm": 2.1979,
+     "shift_mm": -0.6075,
+     "segments_mm": [
+      0.1789,
+      1.9677
+     ]
+    },
+    {
+     "angle_deg": 71.4514,
+     "origin_mm": [
+      0.446,
+      0.347
+     ],
+     "offset_mm": 2.069,
+     "shift_mm": -1.7085,
+     "segments_mm": [
+      0.19,
+      2.0903
+     ]
+    },
+    {
+     "angle_deg": 37.5,
+     "origin_mm": [
+      0.0,
+      0.0
+     ],
+     "offset_mm": 0.7653,
+     "shift_mm": 0.6329,
+     "segments_mm": [
+      0.05,
+      1.9438,
+      0.05,
+      1.9975,
+      0.05,
+      1.9751
+     ]
+    },
+    {
+     "angle_deg": 7.5,
+     "origin_mm": [
+      0.0,
+      0.0
+     ],
+     "offset_mm": 1.0634,
+     "shift_mm": 0.9311,
+     "segments_mm": [
+      0.05,
+      1.1389,
+      0.05,
+      1.8991,
+      0.05,
+      0.7528
+     ]
+    },
+    {
+     "angle_deg": 327.5,
+     "origin_mm": [
+      -0.665,
+      0.0
+     ],
+     "offset_mm": 0.7984,
+     "shift_mm": 1.3784,
+     "segments_mm": [
+      0.05,
+      0.7453,
+      0.05,
+      2.3254,
+      0.05,
+      3.0857
+     ]
+    },
+    {
+     "angle_deg": 317.5,
+     "origin_mm": [
+      -0.963,
+      0.0
+     ],
+     "offset_mm": 1.3947,
+     "shift_mm": 1.0803,
+     "segments_mm": [
+      0.05,
+      0.9689,
+      0.05,
+      1.5443,
+      0.05,
+      2.1913
+     ]
+    }
+   ],
+   "pat": "*MK-CONCRETE-2, markup concrete hatch\n;%TYPE=DRAFTING\n;%UNITS=MM\n50, 0.0000, 0.0000, -1.2312, 1.7583, 0.2236, -2.4596\n355, 0.0000, 0.0000, -0.6075, 2.1979, 0.1789, -1.9677\n100.451, 0.1782, -0.0156, -1.7085, 2.0690, 0.1900, -2.0903\n46.1842, 0.0000, 0.5963, -1.8468, 2.6375, 0.3354, -3.6894\n96.6356, 0.2651, 0.5551, -2.5627, 3.1034, 0.2850, -3.1355\n351.184, 0.0000, 0.5963, 2.3085, 3.2969, 0.2683, -2.9515\n21, 0.2981, 0.4472, -1.2312, 1.7583, 0.2236, -2.4596\n326, 0.2981, 0.4472, -0.6075, 2.1979, 0.1789, -1.9677\n71.4514, 0.4464, 0.3472, -1.7085, 2.0690, 0.1900, -2.0903\n37.5, 0.0000, 0.0000, 0.6329, 0.7653, 0.0000, -1.9438, 0.0000, -1.9975, 0.0000, -1.9751\n7.5, 0.0000, 0.0000, 0.9311, 1.0634, 0.0000, -1.1389, 0.0000, -1.8991, 0.0000, -0.7528\n327.5, -0.6648, 0.0000, 1.3784, 0.7984, 0.0000, -0.7453, 0.0000, -2.3254, 0.0000, -3.0857\n317.5, -0.9630, 0.0000, 1.0803, 1.3947, 0.0000, -0.9689, 0.0000, -1.5443, 0.0000, -2.1913\n"
+  },
+  {
+   "id": "MK-CONCRETE-3",
+   "region": "CONCRETE",
+   "dxf_name": "AR-CONC",
+   "dxf_scale": 0.005869,
+   "grids": [
+    {
+     "angle_deg": 50.0,
+     "origin_mm": [
+      0.0,
+      0.0
+     ],
+     "offset_mm": 0.8792,
+     "shift_mm": -0.6156,
+     "segments_mm": [
+      0.1118,
+      1.2298
+     ]
+    },
+    {
+     "angle_deg": 355.0,
+     "origin_mm": [
+      0.0,
+      0.0
+     ],
+     "offset_mm": 1.099,
+     "shift_mm": -0.3038,
+     "segments_mm": [
+      0.0894,
+      0.9838
+     ]
+    },
+    {
+     "angle_deg": 100.4514,
+     "origin_mm": [
+      0.089,
+      -0.008
+     ],
+     "offset_mm": 1.0345,
+     "shift_mm": -0.8542,
+     "segments_mm": [
+      0.095,
+      1.0452
+     ]
+    },
+    {
+     "angle_deg": 46.1842,
+     "origin_mm": [
+      0.0,
+      0.298
+     ],
+     "offset_mm": 1.3188,
+     "shift_mm": -0.9234,
+     "segments_mm": [
+      0.1677,
+      1.8447
+     ]
+    },
+    {
+     "angle_deg": 96.6356,
+     "origin_mm": [
+      0.133,
+      0.278
+     ],
+     "offset_mm": 1.5517,
+     "shift_mm": -1.2814,
+     "segments_mm": [
+      0.1425,
+      1.5677
+     ]
+    },
+    {
+     "angle_deg": 351.1842,
+     "origin_mm": [
+      0.0,
+      0.298
+     ],
+     "offset_mm": 1.6485,
+     "shift_mm": 1.1543,
+     "segments_mm": [
+      0.1342,
+      1.4757
+     ]
+    },
+    {
+     "angle_deg": 21.0,
+     "origin_mm": [
+      0.149,
+      0.224
+     ],
+     "offset_mm": 0.8792,
+     "shift_mm": -0.6156,
+     "segments_mm": [
+      0.1118,
+      1.2298
+     ]
+    },
+    {
+     "angle_deg": 326.0,
+     "origin_mm": [
+      0.149,
+      0.224
+     ],
+     "offset_mm": 1.099,
+     "shift_mm": -0.3038,
+     "segments_mm": [
+      0.0894,
+      0.9838
+     ]
+    },
+    {
+     "angle_deg": 71.4514,
+     "origin_mm": [
+      0.223,
+      0.174
+     ],
+     "offset_mm": 1.0345,
+     "shift_mm": -0.8542,
+     "segments_mm": [
+      0.095,
+      1.0452
+     ]
+    },
+    {
+     "angle_deg": 37.5,
+     "origin_mm": [
+      0.0,
+      0.0
+     ],
+     "offset_mm": 0.3826,
+     "shift_mm": 0.3165,
+     "segments_mm": [
+      0.05,
+      0.9719,
+      0.05,
+      0.9987,
+      0.05,
+      0.9876
+     ]
+    },
+    {
+     "angle_deg": 7.5,
+     "origin_mm": [
+      0.0,
+      0.0
+     ],
+     "offset_mm": 0.5317,
+     "shift_mm": 0.4655,
+     "segments_mm": [
+      0.05,
+      0.5694,
+      0.05,
+      0.9496,
+      0.05,
+      0.3764
+     ]
+    },
+    {
+     "angle_deg": 327.5,
+     "origin_mm": [
+      -0.332,
+      0.0
+     ],
+     "offset_mm": 0.3992,
+     "shift_mm": 0.6892,
+     "segments_mm": [
+      0.05,
+      0.3727,
+      0.05,
+      1.1627,
+      0.05,
+      1.5428
+     ]
+    },
+    {
+     "angle_deg": 317.5,
+     "origin_mm": [
+      -0.481,
+      0.0
+     ],
+     "offset_mm": 0.6973,
+     "shift_mm": 0.5401,
+     "segments_mm": [
+      0.05,
+      0.4845,
+      0.05,
+      0.7722,
+      0.05,
+      1.0956
+     ]
+    }
+   ],
+   "pat": "*MK-CONCRETE-3, markup concrete hatch\n;%TYPE=DRAFTING\n;%UNITS=MM\n50, 0.0000, 0.0000, -0.6156, 0.8792, 0.1118, -1.2298\n355, 0.0000, 0.0000, -0.3038, 1.0990, 0.0894, -0.9838\n100.451, 0.0891, -0.0078, -0.8542, 1.0345, 0.0950, -1.0452\n46.1842, 0.0000, 0.2981, -0.9234, 1.3188, 0.1677, -1.8447\n96.6356, 0.1326, 0.2776, -1.2814, 1.5517, 0.1425, -1.5677\n351.184, 0.0000, 0.2981, 1.1543, 1.6485, 0.1342, -1.4757\n21, 0.1491, 0.2236, -0.6156, 0.8792, 0.1118, -1.2298\n326, 0.1491, 0.2236, -0.3038, 1.0990, 0.0894, -0.9838\n71.4514, 0.2232, 0.1736, -0.8542, 1.0345, 0.0950, -1.0452\n37.5, 0.0000, 0.0000, 0.3165, 0.3826, 0.0000, -0.9719, 0.0000, -0.9987, 0.0000, -0.9876\n7.5, 0.0000, 0.0000, 0.4655, 0.5317, 0.0000, -0.5694, 0.0000, -0.9496, 0.0000, -0.3764\n327.5, -0.3324, 0.0000, 0.6892, 0.3992, 0.0000, -0.3727, 0.0000, -1.1627, 0.0000, -1.5428\n317.5, -0.4815, 0.0000, 0.5401, 0.6973, 0.0000, -0.4845, 0.0000, -0.7722, 0.0000, -1.0956\n"
+  },
+  {
+   "id": "MK-CONCRETE-4",
+   "region": "CONCRETE",
+   "dxf_name": "AR-CONC",
+   "dxf_scale": 0.010165,
+   "grids": [
+    {
+     "angle_deg": 50.0,
+     "origin_mm": [
+      0.0,
+      0.0
+     ],
+     "offset_mm": 1.5227,
+     "shift_mm": -1.0662,
+     "segments_mm": [
+      0.1936,
+      2.13
+     ]
+    },
+    {
+     "angle_deg": 355.0,
+     "origin_mm": [
+      0.0,
+      0.0
+     ],
+     "offset_mm": 1.9034,
+     "shift_mm": -0.5261,
+     "segments_mm": [
+      0.1549,
+      1.704
+     ]
+    },
+    {
+     "angle_deg": 100.4514,
+     "origin_mm": [
+      0.154,
+      -0.013
+     ],
+     "offset_mm": 1.7917,
+     "shift_mm": -1.4795,
+     "segments_mm": [
+      0.1646,
+      1.8102
+     ]
+    },
+    {
+     "angle_deg": 46.1842,
+     "origin_mm": [
+      0.0,
+      0.516
+     ],
+     "offset_mm": 2.2841,
+     "shift_mm": -1.5993,
+     "segments_mm": [
+      0.2904,
+      3.195
+     ]
+    },
+    {
+     "angle_deg": 96.6356,
+     "origin_mm": [
+      0.23,
+      0.481
+     ],
+     "offset_mm": 2.6876,
+     "shift_mm": -2.2193,
+     "segments_mm": [
+      0.2469,
+      2.7153
+     ]
+    },
+    {
+     "angle_deg": 351.1842,
+     "origin_mm": [
+      0.0,
+      0.516
+     ],
+     "offset_mm": 2.8551,
+     "shift_mm": 1.9992,
+     "segments_mm": [
+      0.2324,
+      2.556
+     ]
+    },
+    {
+     "angle_deg": 21.0,
+     "origin_mm": [
+      0.258,
+      0.387
+     ],
+     "offset_mm": 1.5227,
+     "shift_mm": -1.0662,
+     "segments_mm": [
+      0.1936,
+      2.13
+     ]
+    },
+    {
+     "angle_deg": 326.0,
+     "origin_mm": [
+      0.258,
+      0.387
+     ],
+     "offset_mm": 1.9034,
+     "shift_mm": -0.5261,
+     "segments_mm": [
+      0.1549,
+      1.704
+     ]
+    },
+    {
+     "angle_deg": 71.4514,
+     "origin_mm": [
+      0.387,
+      0.301
+     ],
+     "offset_mm": 1.7917,
+     "shift_mm": -1.4795,
+     "segments_mm": [
+      0.1646,
+      1.8102
+     ]
+    },
+    {
+     "angle_deg": 37.5,
+     "origin_mm": [
+      0.0,
+      0.0
+     ],
+     "offset_mm": 0.6628,
+     "shift_mm": 0.5481,
+     "segments_mm": [
+      0.05,
+      1.6833,
+      0.05,
+      1.7298,
+      0.05,
+      1.7105
+     ]
+    },
+    {
+     "angle_deg": 7.5,
+     "origin_mm": [
+      0.0,
+      0.0
+     ],
+     "offset_mm": 0.9209,
+     "shift_mm": 0.8063,
+     "segments_mm": [
+      0.05,
+      0.9862,
+      0.05,
+      1.6446,
+      0.05,
+      0.6519
+     ]
+    },
+    {
+     "angle_deg": 327.5,
+     "origin_mm": [
+      -0.576,
+      0.0
+     ],
+     "offset_mm": 0.6914,
+     "shift_mm": 1.1937,
+     "segments_mm": [
+      0.05,
+      0.6454,
+      0.05,
+      2.0138,
+      0.05,
+      2.6722
+     ]
+    },
+    {
+     "angle_deg": 317.5,
+     "origin_mm": [
+      -0.834,
+      0.0
+     ],
+     "offset_mm": 1.2078,
+     "shift_mm": 0.9355,
+     "segments_mm": [
+      0.05,
+      0.8391,
+      0.05,
+      1.3374,
+      0.05,
+      1.8976
+     ]
+    }
+   ],
+   "pat": "*MK-CONCRETE-4, markup concrete hatch\n;%TYPE=DRAFTING\n;%UNITS=MM\n50, 0.0000, 0.0000, -1.0662, 1.5227, 0.1936, -2.1300\n355, 0.0000, 0.0000, -0.5261, 1.9034, 0.1549, -1.7040\n100.451, 0.1543, -0.0135, -1.4795, 1.7917, 0.1646, -1.8102\n46.1842, 0.0000, 0.5164, -1.5993, 2.2841, 0.2904, -3.1950\n96.6356, 0.2296, 0.4808, -2.2193, 2.6876, 0.2469, -2.7153\n351.184, 0.0000, 0.5164, 1.9992, 2.8551, 0.2324, -2.5560\n21, 0.2582, 0.3873, -1.0662, 1.5227, 0.1936, -2.1300\n326, 0.2582, 0.3873, -0.5261, 1.9034, 0.1549, -1.7040\n71.4514, 0.3866, 0.3006, -1.4795, 1.7917, 0.1646, -1.8102\n37.5, 0.0000, 0.0000, 0.5481, 0.6628, 0.0000, -1.6833, 0.0000, -1.7298, 0.0000, -1.7105\n7.5, 0.0000, 0.0000, 0.8063, 0.9209, 0.0000, -0.9862, 0.0000, -1.6446, 0.0000, -0.6519\n327.5, -0.5757, 0.0000, 1.1937, 0.6914, 0.0000, -0.6454, 0.0000, -2.0138, 0.0000, -2.6722\n317.5, -0.8339, 0.0000, 0.9355, 1.2078, 0.0000, -0.8391, 0.0000, -1.3374, 0.0000, -1.8976\n"
+  },
+  {
+   "id": "MK-INSUL",
+   "region": "INSUL",
+   "dxf_name": "INSUL",
+   "dxf_scale": 2.193864,
+   "grids": [
+    {
+     "angle_deg": 0.0,
+     "origin_mm": [
+      0.0,
+      0.0
+     ],
+     "offset_mm": 20.8966,
+     "shift_mm": 0.0,
+     "segments_mm": []
+    },
+    {
+     "angle_deg": 0.0,
+     "origin_mm": [
+      0.0,
+      6.966
+     ],
+     "offset_mm": 20.8966,
+     "shift_mm": 0.0,
+     "segments_mm": [
+      6.9655,
+      6.9655
+     ]
+    },
+    {
+     "angle_deg": 0.0,
+     "origin_mm": [
+      0.0,
+      13.931
+     ],
+     "offset_mm": 20.8966,
+     "shift_mm": 0.0,
+     "segments_mm": [
+      6.9655,
+      6.9655
+     ]
+    }
+   ],
+   "pat": "*MK-INSUL, markup insul hatch\n;%TYPE=DRAFTING\n;%UNITS=MM\n0, 0.0000, 0.0000, 0.0000, 20.8966\n0, 0.0000, 6.9655, 0.0000, 20.8966, 6.9655, -6.9655\n0, 0.0000, 13.9310, 0.0000, 20.8966, 6.9655, -6.9655\n"
+  }
+ ],
+ "layers": [
+  {
+   "name": "MK-TEXT",
+   "aci": 1,
+   "desc": "Markup text"
+  },
+  {
+   "name": "MK-TEXTBOX",
+   "aci": 1,
+   "desc": "Frames around markup text"
+  },
+  {
+   "name": "MK-DIM",
+   "aci": 5,
+   "desc": "Dimension lines, ticks and extension lines"
+  },
+  {
+   "name": "MK-DIMTEXT",
+   "aci": 5,
+   "desc": "Dimension values"
+  },
+  {
+   "name": "MK-LINES",
+   "aci": 1,
+   "desc": "Lines and polylines"
+  },
+  {
+   "name": "MK-SHAPES",
+   "aci": 1,
+   "desc": "Rectangles, ellipses, polygons, symbols"
+  },
+  {
+   "name": "MK-HATCH",
+   "aci": 8,
+   "desc": "Fills and hatch patterns"
+  },
+  {
+   "name": "MK-SKETCH",
+   "aci": 8,
+   "desc": "Sketch-to-scale geometry (bridge/topo shapes)"
+  },
+  {
+   "name": "MK-INK",
+   "aci": 6,
+   "desc": "Freehand pen"
+  },
+  {
+   "name": "MK-SNAPSHOT",
+   "aci": 8,
+   "desc": "Snapshot content copied from other drawings"
+  },
+  {
+   "name": "MK-BRIDGE",
+   "aci": 1,
+   "desc": "Bridge members drawn from the Revit model (S-0015 sequence views)"
+  },
+  {
+   "name": "MK-REGION-CONCRETE",
+   "aci": 8,
+   "desc": "Filled region - concrete"
+  },
+  {
+   "name": "MK-REGION-DIAGONAL",
+   "aci": 8,
+   "desc": "Filled region - diagonal hatch"
+  },
+  {
+   "name": "MK-REGION-INSUL",
+   "aci": 8,
+   "desc": "Filled region - insulation"
+  },
+  {
+   "name": "MK-REGION-WATER",
+   "aci": 8,
+   "desc": "Filled region - water"
+  },
+  {
+   "name": "MK-REGION-HERRINGBONE",
+   "aci": 8,
+   "desc": "Filled region - herringbone (ground)"
+  },
+  {
+   "name": "MK-REGION-CROSS",
+   "aci": 8,
+   "desc": "Filled region - cross hatch (made ground / fill)"
+  },
+  {
+   "name": "MK-REGION-STIPPLE",
+   "aci": 8,
+   "desc": "Filled region - stipple (concrete)"
+  },
+  {
+   "name": "MK-REGION-BASKETWEAVE",
+   "aci": 8,
+   "desc": "Filled region - basketweave (ground)"
+  },
+  {
+   "name": "MK-REGION-BLOCKS",
+   "aci": 8,
+   "desc": "Filled region - blocks"
+  },
+  {
+   "name": "MK-REGION-VERTICAL",
+   "aci": 8,
+   "desc": "Filled region - vertical lines (railing infill)"
+  },
+  {
+   "name": "MK-REGION-GREY",
+   "aci": 8,
+   "desc": "Filled region - solid grey"
+  },
+  {
+   "name": "MK-REGION-SOLID",
+   "aci": 8,
+   "desc": "Filled region - solid colour"
+  },
+  {
+   "name": "MK-REGION-PATTERN",
+   "aci": 8,
+   "desc": "Filled region - other pattern"
+  }
+ ]
+}

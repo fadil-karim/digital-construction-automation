@@ -1,0 +1,232 @@
+{
+ "schema": "prow-markups-revit/1",
+ "generated_from": "PRoW footbridge markup dashboard",
+ "sheets": [
+  {
+   "id": "S-0010",
+   "number": "HTR-GHD-PR-BD-DR-S-0010",
+   "title": "General arrangement",
+   "status": "edit",
+   "existing": {
+    "number": "HTR-GHD-PR-BD-DR-S-0010",
+    "title": "General arrangement",
+    "rev": "P02",
+    "blank": false
+   },
+   "file": "sheets/S-0010.json",
+   "elements": 0,
+   "views": 0,
+   "calibrated_scale": null,
+   "counts": {},
+   "skipped": {}
+  },
+  {
+   "id": "S-0011",
+   "number": "HTR-GHD-PR-BD-DR-S-0011",
+   "title": "Bearing general arrangement and bearing schedule",
+   "status": "new",
+   "existing": null,
+   "file": "sheets/S-0011.json",
+   "elements": 103,
+   "views": 7,
+   "calibrated_scale": 20.0,
+   "counts": {
+    "masks": 76,
+    "texts": 113,
+    "lines": 903,
+    "ellipses": 10,
+    "fills": 76,
+    "regions": 1,
+    "leaders": 2
+   },
+   "skipped": {}
+  },
+  {
+   "id": "S-0015",
+   "number": "HTR-GHD-PR-BD-DR-S-0015",
+   "title": "Indicative construction sequence",
+   "status": "new",
+   "existing": null,
+   "file": "sheets/S-0015.json",
+   "elements": 957,
+   "views": 11,
+   "calibrated_scale": null,
+   "counts": {
+    "lines": 959,
+    "masks": 342,
+    "regions": 82,
+    "ellipses": 12,
+    "texts": 310,
+    "leaders": 45,
+    "fills": 18
+   },
+   "skipped": {
+    "replaced sketch": 314
+   }
+  },
+  {
+   "id": "S-0020",
+   "number": "HTR-GHD-PR-BD-DR-S-0020",
+   "title": "Steelwork GA (sheet 1)",
+   "status": "edit",
+   "existing": {
+    "number": "HTR-GHD-ZZ-BD-DR-S-0020",
+    "title": "Steelwork GA sheet 1",
+    "rev": "P01",
+    "blank": false
+   },
+   "file": "sheets/S-0020.json",
+   "elements": 104,
+   "views": 4,
+   "calibrated_scale": null,
+   "counts": {
+    "lines": 121,
+    "masks": 65,
+    "texts": 68,
+    "leaders": 41
+   },
+   "skipped": {}
+  },
+  {
+   "id": "S-0021",
+   "number": "HTR-GHD-PR-BD-DR-S-0021",
+   "title": "Bridge deck general arrangement",
+   "status": "edit",
+   "existing": {
+    "number": "HTR-GHD-ZZ-BD-DR-S-0021",
+    "title": "Steelwork GA sheet 2",
+    "rev": null,
+    "blank": true
+   },
+   "file": "sheets/S-0021.json",
+   "elements": 472,
+   "views": 9,
+   "calibrated_scale": 50.0,
+   "counts": {
+    "lines": 3902,
+    "fills": 200,
+    "masks": 67,
+    "texts": 207,
+    "leaders": 5,
+    "ellipses": 2,
+    "regions": 1
+   },
+   "skipped": {}
+  },
+  {
+   "id": "S-0030",
+   "number": "HTR-GHD-PR-BD-DR-S-0030",
+   "title": "Abutment general arrangement",
+   "status": "edit",
+   "existing": {
+    "number": "HTR-GHD-ZZ-BD-DR-S-0030",
+    "title": "Abutment details",
+    "rev": null,
+    "blank": false
+   },
+   "file": "sheets/S-0030.json",
+   "elements": 49,
+   "views": 2,
+   "calibrated_scale": null,
+   "counts": {
+    "masks": 23,
+    "texts": 51,
+    "lines": 40,
+    "leaders": 8,
+    "regions": 5
+   },
+   "skipped": {}
+  },
+  {
+   "id": "S-0031",
+   "number": "HTR-GHD-PR-BD-DR-S-0031",
+   "title": "West abutment layout",
+   "status": "new",
+   "existing": null,
+   "file": "sheets/S-0031.json",
+   "elements": 299,
+   "views": 4,
+   "calibrated_scale": 20.0,
+   "counts": {
+    "masks": 28,
+    "texts": 170,
+    "lines": 498,
+    "regions": 9,
+    "fills": 135,
+    "ellipses": 22,
+    "leaders": 15
+   },
+   "skipped": {}
+  },
+  {
+   "id": "S-0032",
+   "number": "HTR-GHD-PR-BD-DR-S-0032",
+   "title": "North abutment layout",
+   "status": "new",
+   "existing": null,
+   "file": "sheets/S-0032.json",
+   "elements": 300,
+   "views": 4,
+   "calibrated_scale": 20.0,
+   "counts": {
+    "masks": 34,
+    "texts": 174,
+    "lines": 486,
+    "regions": 9,
+    "fills": 132,
+    "ellipses": 22,
+    "leaders": 15
+   },
+   "skipped": {}
+  },
+  {
+   "id": "S-0033",
+   "number": "HTR-GHD-PR-BD-DR-S-0033",
+   "title": "Expansion joint details",
+   "status": "new",
+   "existing": null,
+   "file": "sheets/S-0033.json",
+   "elements": 156,
+   "views": 6,
+   "calibrated_scale": 20.0,
+   "counts": {
+    "masks": 35,
+    "texts": 108,
+    "lines": 194,
+    "images": 4,
+    "leaders": 9,
+    "regions": 9,
+    "fills": 53,
+    "ellipses": 12
+   },
+   "skipped": {}
+  },
+  {
+   "id": "S-0040",
+   "number": "HTR-GHD-PR-BD-DR-S-0040",
+   "title": "General abutment pile layout",
+   "status": "edit",
+   "existing": {
+    "number": "HTR-GHD-ZZ-BD-DR-S-0040",
+    "title": "RC details",
+    "rev": null,
+    "blank": true
+   },
+   "file": "sheets/S-0040.json",
+   "elements": 81,
+   "views": 4,
+   "calibrated_scale": 20.0,
+   "counts": {
+    "masks": 55,
+    "texts": 176,
+    "lines": 4273,
+    "fills": 80,
+    "ellipses": 8,
+    "leaders": 2,
+    "regions": 2,
+    "images": 1
+   },
+   "skipped": {}
+  }
+ ]
+}
