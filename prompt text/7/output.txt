@@ -1,0 +1,28 @@
+v1.6 is out: Create Sheets now renumbers and renames the sheets already in the model too, but only after you've seen the list and ticked what to change.
+
+Clicking it opens one list in two parts:
+
+- **New sheets**: the drawings the model has no sheet for, numbered and named as the dashboard shows them.
+- **Sheets already in the model**: each sheet the register numbers or names differently, with its number and its name as they are now and as they'll be, e.g. HTR-GHD-ZZ-BD-DR-S-0020 → HTR-GHD-PR-BD-DR-S-0020 and "Steelwork GA sheet 1" → "Steelwork GA (sheet 1)".
+
+The number and the name each have their own tick, and the sheet's tick takes both. You can do everything at once, go a sheet at a time, or take just the new name and keep the old number. *Tick all* and *Untick all* work on each part. Nothing changes until OK, and one undo puts it all back, new sheets included. The output lists what changed and what it was, plus anything you left unticked.
+
+In the set the markups were made on, that's six new sheets (S-0011, S-0015, S-0031, S-0032, S-0033 and S-0050) and four sheets getting a new number and name (S-0020, S-0021, S-0030 and S-0040). S-0010 already matches.
+
+**Calls I made:**
+
+- Everything starts ticked, so pressing OK straight away does it all. Untick to go case by case.
+- A difference in capitals counts and gets listed. Stray spaces at either end don't.
+- Where two sheets end in the same S-number, a real sheet still comes before a placeholder, then the one already numbered as the register says. Drafting Views places views on that same sheet.
+- If Revit won't take a number because another sheet already has it, that one is reported and the rest still happen.
+
+**Checked:** it builds for all six Revit years with no warnings, and the 2,372 tests pass on Linux and on Windows. Three of them are new and cover what the list holds for the real register. All 45 dialogs load in every build, the new one included. The three installer trials still pass. v1.6 is tagged on the released commit and carries `DCAutomate-Setup.exe`, `DCAutomate.zip`, `DCAccelerate.zip` and `DCForge.zip`.
+
+**Not checked:** nothing has run inside Revit yet. That includes how the list looks with its columns lined up, the ticks, the renumbering and renaming themselves, and the undo. The Create Sheets section of `docs/REVIT-CHECKLIST.md` covers them.
+
+The release text:
+
+```
+Tag: v1.6  —  Title: Create Sheets brings existing sheets into line
+Description: PRoW Bridge's Create Sheets now gives the sheets already in the model the number and name the drawing register has for them, as well as making the ones that are missing. Before anything changes it lists every number and name as it is and as it will be, so you can take all of it at once, a sheet at a time or one change at a time, and a single undo puts everything back.
+```

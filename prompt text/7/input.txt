@@ -1,0 +1,3 @@
+yes, have it renumber and rename existing sheets too
+
+But only after providing a list of existing and new names. Let the user do all or go on a case by case basis
