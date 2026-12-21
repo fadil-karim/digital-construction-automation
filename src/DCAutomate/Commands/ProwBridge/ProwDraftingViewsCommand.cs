@@ -67,7 +67,7 @@ namespace DCAutomate.Commands
                 {
                     ViewDrafting dv;
                     found.TryGetValue(v.Id, out dv);
-                    int n = s.Elements.Count(e => e.ViewId == v.Id);
+                    int n = s.Elements.Count(e => e.ViewId == v.Id && !e.Excluded);
                     string have = dv == null ? ""
                         : string.Equals(dv.Name, v.Name, StringComparison.OrdinalIgnoreCase) ? " · in the model"
                         : " · in the model as " + dv.Name;

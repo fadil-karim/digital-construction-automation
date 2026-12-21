@@ -27,17 +27,18 @@
    "status": "new",
    "existing": null,
    "file": "sheets/S-0011.json",
-   "elements": 103,
+   "elements": 125,
    "views": 7,
    "calibrated_scale": 20.0,
    "counts": {
     "masks": 76,
-    "texts": 113,
-    "lines": 903,
+    "texts": 122,
+    "lines": 935,
     "ellipses": 10,
-    "fills": 76,
-    "regions": 1,
-    "leaders": 2
+    "fills": 82,
+    "regions": 4,
+    "leaders": 3,
+    "arcs": 8
    },
    "skipped": {}
   },
@@ -103,7 +104,7 @@
    "views": 9,
    "calibrated_scale": 50.0,
    "counts": {
-    "lines": 3902,
+    "lines": 3901,
     "fills": 200,
     "masks": 67,
     "texts": 207,
@@ -131,7 +132,7 @@
    "counts": {
     "masks": 23,
     "texts": 51,
-    "lines": 40,
+    "lines": 39,
     "leaders": 8,
     "regions": 5
    },
@@ -150,7 +151,7 @@
    "counts": {
     "masks": 28,
     "texts": 170,
-    "lines": 498,
+    "lines": 497,
     "regions": 9,
     "fills": 135,
     "ellipses": 22,
@@ -171,7 +172,7 @@
    "counts": {
     "masks": 34,
     "texts": 174,
-    "lines": 486,
+    "lines": 485,
     "regions": 9,
     "fills": 132,
     "ellipses": 22,
@@ -186,18 +187,19 @@
    "status": "new",
    "existing": null,
    "file": "sheets/S-0033.json",
-   "elements": 156,
+   "elements": 271,
    "views": 6,
    "calibrated_scale": 20.0,
    "counts": {
     "masks": 35,
-    "texts": 108,
-    "lines": 194,
+    "texts": 196,
+    "lines": 484,
     "images": 4,
-    "leaders": 9,
-    "regions": 9,
-    "fills": 53,
-    "ellipses": 12
+    "leaders": 30,
+    "regions": 16,
+    "fills": 145,
+    "ellipses": 12,
+    "arcs": 11
    },
    "skipped": {}
   },
@@ -213,18 +215,19 @@
     "blank": true
    },
    "file": "sheets/S-0040.json",
-   "elements": 81,
+   "elements": 149,
    "views": 4,
    "calibrated_scale": 20.0,
    "counts": {
     "masks": 55,
-    "texts": 176,
-    "lines": 4273,
-    "fills": 80,
+    "texts": 233,
+    "lines": 4319,
+    "fills": 93,
     "ellipses": 8,
-    "leaders": 2,
-    "regions": 2,
-    "images": 1
+    "leaders": 9,
+    "regions": 9,
+    "images": 1,
+    "arcs": 7
    },
    "skipped": {}
   }

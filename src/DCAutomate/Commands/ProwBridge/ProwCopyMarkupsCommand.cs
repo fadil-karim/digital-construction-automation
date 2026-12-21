@@ -30,8 +30,9 @@ namespace DCAutomate.Commands
     /// White where the model has them. A sheet's notes outside its views are
     /// offered on their own, and the title block's entries (number, title,
     /// status) apart from them, unticked: the title block writes those from
-    /// the sheet's parameters. Copying again replaces what was copied from
-    /// the same markups. One undo step.
+    /// the sheet's parameters. A note the sheet has already by hand or in a
+    /// legend (the safety box) is not doubled. Copying again replaces what
+    /// was copied from the same markups. One undo step.
     /// </summary>
     [Transaction(TransactionMode.Manual)]
     public sealed class ProwCopyMarkupsCommand : DcaCommand
@@ -118,7 +119,7 @@ namespace DCAutomate.Commands
                 var node = new ProwViewsWindow.Node { Key = s.Id, Text = s.Id + "  " + s.Title };
                 foreach (Prow.ViewDef v in s.Views)
                 {
-                    int n = s.Elements.Count(e => e.ViewId == v.Id);
+                    int n = s.Elements.Count(e => e.ViewId == v.Id && !e.Excluded);
                     node.Children.Add(new ProwViewsWindow.Node
                     {
                         Key = v.Id, Text = v.Title, Hint = Py.Fmt("{0} · {1} markups", v.ScaleText, n),
@@ -203,8 +204,11 @@ namespace DCAutomate.Commands
                 foreach (Prow.SheetDef s in data.Sheets)
                 {
                     Prow.SheetDef def = s;
-                    if (!s.Elements.Any(e => chosen(def, e))) continue;
-                    drawer.DrawSheet(s, e => chosen(def, e), opts);
+                    List<Prow.Element> these = s.Elements.Where(e => chosen(def, e)).ToList();
+                    if (these.Count == 0) continue;
+                    HashSet<string> there = ProwRevit.OnSheetAlready(Doc, sheet, these);
+                    drawer.DrawSheet(s, e => chosen(def, e) && !there.Contains(e.Id), opts);
+                    if (there.Count > 0) tally.Add(tally.LeftOut, "Notes the sheet has already", there.Count);
                 }
                 drawer.Finish();
                 t.Commit();

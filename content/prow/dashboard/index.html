@@ -187,7 +187,7 @@ pre,.scroll{overflow-x:auto}
       <div class="lay" id="layers"></div>
       <p class="note">Dimmed layers stay visible on screen but are left out of the DXF. Each filled-region type exports to its own MK-REGION layer as a hatch with its boundary. Sketch-to-scale geometry is off for export by default, since it comes from the Revit sections; on S-0015 the bridge is drawn from the model on MK-BRIDGE and the replaced sketch stays on MK-SKETCH.</p>
       <label class="tog"><input type="checkbox" id="showVp"> Show viewports — one per view on the sheet, as the Revit buttons make them</label>
-      <label class="tog"><input type="checkbox" id="showRemoved"> Show removed lines — pointing lines and any sketch replaced by the model (grey, never exported)</label>
+      <label class="tog"><input type="checkbox" id="showRemoved"> Show removed lines — pointing lines, any sketch replaced by the model and what a redrawn detail replaced (grey, never exported)</label>
       <p class="note" id="s-removed"></p>
     </div>
     <div class="pbody" id="pb-items" role="tabpanel" hidden>
@@ -259,6 +259,10 @@ body.info #v-info{display:block}body.info #v-sheets{display:none}
 .box h3{font-size:18px;margin-bottom:8px}
 .kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;margin:0}
 .kv dt{color:var(--mute)}.kv dd{margin:0;font-weight:500}
+.pats{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px;margin:14px 0 6px}
+.pat{border:1px solid var(--line);border-radius:10px;overflow:hidden;font-size:13px}
+.pat svg{display:block;width:100%;background:#fff;border-bottom:1px solid var(--line)}
+.pat div{padding:8px 10px}.pat b{display:block;font-size:14px}.pat i{font-style:normal;color:var(--mute)}
 .big{font:600 40px/1 "Space Grotesk",sans-serif;color:var(--cobt)}
 table{border-collapse:collapse;width:100%;font-size:14.5px}
 th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
@@ -304,6 +308,16 @@ td a{color:var(--cobt);font-weight:600}
     <tbody></tbody>
   </table></div>
 
+  <h2>Hatch patterns for Revit</h2>
+  <p class="lede">Every hatch on the PDFs as a Revit fill pattern at its size on paper, the ones inside the pasted details included. All <b id="patn"></b> are in one file.</p>
+  <div class="box">
+    <p style="margin-top:0">In Revit: <b>Manage &gt; Additional Settings &gt; Fill Patterns</b>, pick <b>Drafting</b> and click <b>New</b>, then <b>Custom</b> and <b>Browse</b> (<b>Import</b> in some versions) to the file. Revit lists the patterns in it and takes one at a time; leave its scale at 1. A filled region type then picks the pattern by its name.</p>
+    <div class="btns"><button class="btn" id="pat-save">Save the pattern file</button></div>
+    <div class="msg" id="patmsg" role="status"></div>
+  </div>
+  <div class="pats" id="pats"></div>
+  <p class="note">Each box is 40 × 24 mm on paper.</p>
+
   <h2>S-0015 construction sequence — bridge redrawn to the model</h2>
   <p class="lede">The sketched trusses on the sequence sheet had 9 bays and splices in the wrong places. The model and the GA sheets drawn from it (S-0021: 27,500 = 22 × 1,250, 3,500 between trusses) have 11. The elevations and the end frame are now drawn from the model; the plans keep the sketch's detail, moved onto the 1,250 / 500 grid. Each panel has its own scale and origin for export (DXF export → View on this sheet).</p>
   <div class="scroll"><table class="stack" id="bchk">
@@ -313,6 +327,9 @@ td a{color:var(--cobt);font-weight:600}
 
   <h2>Checks worth doing before drawing up</h2>
   <ol class="checks">
+    <li><b>Durbar plate, 400 or 350?</b>A red 350 is written over the 400 on S-0033's durbar plan. The figures under it add up to 400 (85 + 40 + 75 + 50 + 100 + 50) and S-0033 says 400 three times, so the redrawn plan and section keep 400.</li>
+    <li><b>Redrawn details on S-0033 that don't agree</b>The section calls the angle 200x20x10 and Detail 2 calls it L200x200x10; it is drawn 200 × 200 × 10. The stubs lie flat on the joint plan (200 wide) and stand upright in section A-A (200 deep). The capping plate starts 120 from the back of the wall on the plan and about 173 in the section. The 1785 on the plan starts 180 short of the extended panel, which is 1605 long.</li>
+    <li><b>Bearing plinth section on S-0011</b>The copied section's 700 wide bearing plates don't fit between 350 and 350, so the bearing is drawn to the plan beside it (300 plates, 200 pad). Its beam is still the 300 × 500 of the copied section, where S-0020 and S-0033 now have the 200 × 100.</li>
     <li><b>End beams in the Revit model are still UB</b>AK Model 6.5 and the markups (S-0020 plan labels, S-0033 "RHS stub 200×100×16") call for RHS 200×100×16 at the start and end. The IFC exported from Revit today still has UB254×146×43 end cross-beams at both ends — update the model before cutting sections.</li>
     <li><b>East or north abutment?</b>In the model the bridge spans east–west, and the current GA (S-0010) labels the second abutment "EAST ABUTMENT". The markups say "EAST" on S-0033 but "NORTH" on S-0021, S-0032 and S-0040. S-0032's three section titles still read "WEST ABUTMENT SECTION A-A/B-B/C-C", and S-0030's right-hand note says "FOR WEST ABUTMENT DETAILS REFER TO … S-0032".</li>
     <li><b>Three existing sheets change title</b>The numbers match the Revit set but the content doesn't: 0021 "Steelwork GA sheet 2" becomes the bridge deck GA, 0030 "Abutment details" becomes the abutment GA, and 0040 "RC details" becomes the abutment pile layout. 0021 and 0040 are still blank in Revit. Worth confirming these are edits rather than new numbers.</li>
@@ -496,16 +513,18 @@ function render() {
     const inc = included(id, it);
     const cls = inc ? '' : ' class="xo"';
     if (it.cat === 'image') {
+      if (it.sup && !S.showRemoved) continue;
       const r = it.rect;
-      imgs.push(`<rect x="${r[0]}" y="${r[1]}" width="${r[2] - r[0]}" height="${r[3] - r[1]}" fill="none" stroke="#1240e0" stroke-width="1" stroke-dasharray="6 4"/><text x="${r[0] + 4}" y="${r[1] + 14}" font-size="11" class="t-sans" fill="#1240e0">Image · not in DXF</text>`);
+      imgs.push(`<rect x="${r[0]}" y="${r[1]}" width="${r[2] - r[0]}" height="${r[3] - r[1]}" fill="none" stroke="#1240e0" stroke-width="1" stroke-dasharray="6 4"/><text x="${r[0] + 4}" y="${r[1] + 14}" font-size="11" class="t-sans" fill="#1240e0">${it.sup ? 'Pasted picture · drawn again' : 'Image · not in DXF'}</text>`);
       continue;
     }
-    if (it.sup && !(S.ovr[id] || {})[it.nm || it.i]) {        // sketch replaced by the model bridge: shown only with removed lines
+    if (it.sup && !(S.ovr[id] || {})[it.nm || it.i]) {        // replaced by the model bridge or by a detail drawn again: shown only with removed lines
       if (S.showRemoved) for (const g of it.g) if (g.l) removed.push(pathEl(Object.assign({}, g, {s: '#8a8f9c', f: null, pf: null, da: [3, 2]})));
       continue;
     }
     for (const g of it.g) {
       if (g.r === 'mask') { masks.push(pathEl(g)); continue; }
+      if (g.r === 'leader' && it.rd) { groups['MK-TEXT'].push(pathEl(g, cls)); continue; }
       if (g.r === 'leader' || (it.ex && !inc && it.cat === 'arrow')) {
         removed.push(pathEl(Object.assign({}, g, {s: '#8a8f9c', f: g.f ? '#8a8f9c' : null, da: [3, 2], pf: null})));
         continue;
@@ -610,7 +629,7 @@ function pickAt(cx, cy) {
   for (const it of D.items) {
     if (it.onlyMask) continue;
     if (!it.layers.some(l => S.show[l]) && it.cat !== 'image') continue;
-    if (!included(S.cur, it) && it.cat === 'arrow' && !S.showRemoved) continue;
+    if (!included(S.cur, it) && (it.cat === 'arrow' || it.sup) && !S.showRemoved) continue;
     const b = it.bb;
     if (x < b[0] - tol || x > b[2] + tol || y < b[1] - tol || y > b[3] + tol) continue;
     const a = Math.max(b[2] - b[0], tol) * Math.max(b[3] - b[1], tol);
@@ -706,7 +725,7 @@ function renderLayers() {
   $('#layers').innerHTML = `<span class="h">Layer</span><span class="h">Show</span><span class="h">DXF</span>` + LAYERS.map(l => row(l.id, l.name, l.col) +
     (l.id === 'MK-HATCH' ? D.regions.map(r => row(r, regionName(r), '#94a3b8', true)).join('') : '')).join('');
   const st = D.meta.stats || {};
-  $('#s-removed').textContent = `${st.pointing || 0} arrows and ${st.leaders || 0} callout leader strokes are taken out on this sheet — Revit will draw those natively.` + (st.images ? ` ${st.images} pasted image${st.images > 1 ? 's' : ''} can't go to DXF.` : '');
+  $('#s-removed').textContent = `${st.pointing || 0} arrows and ${st.leaders || 0} callout leader strokes are taken out on this sheet — Revit will draw those natively.` + (st.images ? ` ${st.images} pasted image${st.images > 1 ? 's' : ''} can't go to DXF.` : '') + (st.redrawn ? ` ${st.redrawn} pasted detail${st.redrawn > 1 ? 's are' : ' is'} drawn again as lines, hatches, notes and dimensions, leaders shown.` : '');
 }
 $('#layers').addEventListener('change', e => {
   const t = e.target; if (t.dataset.show) S.show[t.dataset.show] = t.checked; if (t.dataset.exp) S.exp[t.dataset.exp] = t.checked;
@@ -715,6 +734,7 @@ $('#layers').addEventListener('change', e => {
 $('#showVp').onchange = e => { S.showVp = e.target.checked; persist(); render(); };
 $('#showRemoved').onchange = e => { S.showRemoved = e.target.checked; persist(); render(); };
 
+const lower = t => t.charAt(0).toLowerCase() + t.slice(1);
 function itemDesc(it) {
   const ly = it.layers.filter(l => LID[l]).map(l => LID[l].name).join(', ');
   return ly;
@@ -732,7 +752,7 @@ function renderRows() {
   const vt = Object.fromEntries((D.views || []).map(v => [v.id, v.title]));
   $('#rows').innerHTML = rows.map(it => {
     const inc = included(S.cur, it);
-    const why = !inc ? (it.sup ? 'replaced by the model bridge' : it.ex ? (it.cat === 'image' ? 'image — not in DXF' : 'pointing line — left out') : 'left out by you') : itemDesc(it);
+    const why = !inc ? (it.sup ? (it.k.endsWith('(replaced)') ? 'replaced by the model bridge' : lower(it.sup)) : it.ex ? (it.cat === 'image' ? 'image — not in DXF' : 'pointing line — left out') : 'left out by you') : itemDesc(it);
     return `<div class="row" role="option" data-i="${it.i}" aria-selected="${S.sel === it.i}">
       <div><div class="k"><i>${esc(it.k)}</i>${it.v && vt[it.v] ? ` · <i class="vw">${esc(vt[it.v])}${it.vt ? ' (title)' : ''}</i>` : ''} · <span class="${inc ? '' : 'out'}">${esc(why)}</span></div><div class="tx">${esc(it.label || '—')}</div></div>
       <label title="Include in DXF"><input type="checkbox" data-inc="${it.i}" ${inc ? 'checked' : ''} ${it.cat === 'image' ? 'disabled' : ''} aria-label="Include in DXF"></label></div>`;
@@ -799,7 +819,7 @@ async function openSheet(id, keepView) {
   $('#s-title').textContent = `${m.id} · ${m.title}`;
   const who = Object.keys(m.authors || {}).filter(Boolean);
   const st = e ? `Edit existing — current Revit sheet ${e.number} “${e.title}”${e.rev ? ' ' + e.rev : ''}${e.empty ? ', still blank' : ''}${e.title.toLowerCase() !== m.title.toLowerCase() && m.n ? ` (markups make it “${m.title}”)` : ''}.` : 'New drawing — not in the current Revit set.';
-  $('#s-meta').textContent = `${st} ${m.n ? `${m.n} markups${who.length ? ' by ' + who.join(', ') : ''}${m.first ? `, ${m.first.slice(0, 10)} to ${m.last.slice(0, 10)}` : ''}` : 'No markups on this sheet yet'}${m.scale ? ` · calibrated 1:${m.scale}` : ''}${m.flattened ? ' · markups were flattened in Bluebeam; their hatches are rebuilt here as filled regions' : ''}${m.bridge ? ` · bridge redrawn from the model (11 bays, 1:${m.bridge.scales.elevations} elevations); ${m.replaced} sketched bridge pieces it replaced are hidden (Show removed lines)` : ''}.`;
+  $('#s-meta').textContent = `${st} ${m.n ? `${m.n} markups${who.length ? ' by ' + who.join(', ') : ''}${m.first ? `, ${m.first.slice(0, 10)} to ${m.last.slice(0, 10)}` : ''}` : 'No markups on this sheet yet'}${m.stats?.redrawn ? ` · ${m.stats.redrawn} pasted detail${m.stats.redrawn > 1 ? 's' : ''} drawn again` : ''}${m.scale ? ` · calibrated 1:${m.scale}` : ''}${m.flattened ? ' · markups were flattened in Bluebeam; their hatches are rebuilt here as filled regions' : ''}${m.bridge ? ` · bridge redrawn from the model (11 bays, 1:${m.bridge.scales.elevations} elevations); ${m.replaced} sketched bridge pieces it replaced are hidden (Show removed lines)` : ''}.`;
   if (!S.scaleN[id]) S.scaleN[id] = m.scale || 1;
   syncBg(); render(); renderLayers(); renderRows(); renderSel(); renderViews(); syncExport();
   if (changed) $('#pb-items').scrollTop = 0;
@@ -1016,7 +1036,7 @@ async function makeZip(files) {
   end.setUint32(0, 0x06054b50, true); end.setUint16(8, files.length, true); end.setUint16(10, files.length, true); end.setUint32(12, size, true); end.setUint32(16, off, true);
   return new Blob([...parts, ...cent, new Uint8Array(end.buffer)]);
 }
-function say(t) { $('#expmsg').textContent = t; }
+function say(t) { $(document.body.classList.contains('info') ? '#patmsg' : '#expmsg').textContent = t; }
 async function saveFiles(files, zipName) {   // files: [{name, text}]
   const enc = new TextEncoder(); const bin = files.map(f => ({name: f.name, data: enc.encode(f.text)}));
   if (window.claude?.use) {
@@ -1094,6 +1114,32 @@ for (const r of $$('input[name=scope],input[name=scl],input[name=org],input[name
 };
 $('#scaleN').oninput = e => { S.scaleN[S.cur] = Math.max(1, +e.target.value || 1); S.scl = 'model'; persist(); syncExport(); };
 
+// ---------------------------------------------------------------- hatch patterns
+function patStrokes(lines, w, h) {          // what pattern lines draw in a box of w x h mm; the box clips them
+  const cs = [[0, 0], [w, 0], [0, h], [w, h]]; let d = '';
+  for (const [ang, ox, oy, shift, off, dashes] of lines) {
+    const a = ang * Math.PI / 180, ux = Math.cos(a), uy = Math.sin(a);
+    const ks = cs.map(p => ((p[1] - oy) * ux - (p[0] - ox) * uy) / off);
+    for (let k = Math.floor(Math.min(...ks)); k <= Math.ceil(Math.max(...ks)); k++) {
+      const x = ox + k * (shift * ux - off * uy), y = oy + k * (shift * uy + off * ux);
+      const ts = cs.map(p => (p[0] - x) * ux + (p[1] - y) * uy), lo = Math.min(...ts), hi = Math.max(...ts);
+      const put = (s, e) => { if (e > lo && s < hi) d += `M${(x + s * ux).toFixed(2)} ${(h - y - s * uy).toFixed(2)}L${(x + e * ux).toFixed(2)} ${(h - y - e * uy).toFixed(2)}`; };
+      if (!dashes.length) { put(lo, hi); continue; }
+      const per = dashes.reduce((p, q) => p + q, 0);
+      for (let t = Math.floor(lo / per) * per; t < hi; t += per) { let s = t; dashes.forEach((q, i) => { if (i % 2 === 0) put(s, s + q); s += q; }); }
+    }
+  }
+  return d;
+}
+async function renderHatches() {
+  const url = 'data/hatches.json';
+  try { if (!PROW[url]) await loadScript('data/hatches.js'); } catch (e) { say('The pattern list could not be loaded.'); return; }
+  const f = PROW[url], W = 40, T = 24;
+  $('#patn').textContent = f.hatches.length;
+  $('#pats').innerHTML = f.hatches.map(p => `<div class="pat"><svg viewBox="0 0 ${W} ${T}" role="img" aria-label="${esc(p.name)}"><path d="${patStrokes(p.lines, W, T)}" fill="none" stroke="#000" stroke-width=".13"/></svg><div><b>${esc(p.name)}</b>${esc(p.what)}<br><i>${esc(p.where)}</i></div></div>`).join('');
+  $('#pat-save').onclick = () => saveFiles([{name: f.file, text: f.pat}], f.file.replace(/\.pat$/, '.zip'));
+}
+
 // ---------------------------------------------------------------- handover register
 function renderBridge() {
   const b = S.sheets.find(s => s.id === 'S-0015')?.bridge; if (!b) return;
@@ -1125,7 +1171,7 @@ async function start(prev) {
   } catch (e) { setLoad('Could not load the sheet list.'); return; }
   const tot = S.sheets.reduce((a, s) => a + s.n, 0), txt = S.sheets.reduce((a, s) => a + (s.stats?.text || 0), 0), rem = S.sheets.reduce((a, s) => a + (s.stats?.pointing || 0) + (s.stats?.leaders || 0), 0);
   $('#f-sheets').textContent = S.sheets.length; $('#f-items').textContent = tot.toLocaleString(); $('#f-text').textContent = txt.toLocaleString(); $('#f-removed').textContent = rem.toLocaleString();
-  renderList(); renderRegister(); renderBridge();
+  renderList(); renderRegister(); renderBridge(); renderHatches();
   if (prev?.cur && !location.hash) location.hash = '#' + prev.cur.toLowerCase();
   await route();
   if (prev?.view && prev.cur === S.cur) setView(prev.view);

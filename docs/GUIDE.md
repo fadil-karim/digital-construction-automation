@@ -1312,11 +1312,38 @@ its rectangle on the page. Those views are what the buttons make drafting
 views and viewports from; markups that belong to no view are the sheet's
 "notes outside the views".
 
+What the PDFs only hold as a picture, or as a piece copied in from
+another drawing, is in the set drawn again, so it is built like the rest:
+
+* Eight details, as lines, hatches, notes and dimensions at true size, to
+  the engineer's figures: on S-0033 Section A-A, the durbar plan, Detail 2
+  and the plan of the joint; on S-0040 the pile head detail, the pile
+  schedule and the pile loads table; on S-0011 the bearing plinth section.
+  Each is in the view the picture was in. The picture, and the marks drawn
+  over it, stay in the dashboard under *Show removed lines*.
+* The notes copied in - the safety box on seven sheets, S-0040's
+  foundation and piling notes, S-0011's bearing replacement notes - as
+  notes and lists, word for word.
+
+Two copied pieces stay as they were, for reference: the example detail on
+S-0011 and the steelwork plan on S-0021 (*Snapshots*, unticked).
+
 **Dashboard** - opens the PRoW dashboard
 (`content\prow\dashboard\index.html`) in the browser: every sheet with
 its markups over the PDF and the views it is bundled into outlined and
 labelled, the register and the notes. It runs offline from the installed
 copy.
+
+Its Handover page lists what is worth checking before drawing up - where
+the redrawn details do not agree with each other or with another sheet
+among it - and has the *hatch patterns for Revit*: every hatch on the
+PDFs, those inside the pasted details included, as a Revit fill pattern at
+its size on paper. *Save the pattern file* saves the 25 of them as
+`PRoW hatches.pat` (also in `content\prow\revit`). In Revit: Manage >
+Additional Settings > Fill Patterns, pick Drafting and click New, then
+Custom and Browse (Import in some versions) to the file; Revit lists its
+patterns and takes one at a time - leave its scale at 1. A filled region
+type then picks the pattern by its name.
 
 **Create Sheets** - brings the model's sheets in line with the register:
 it makes the sheets of the drawings the model does not have, and gives
@@ -1442,7 +1469,10 @@ empty view). A view the markups were drawn in is placed by its corner, so
 they land exactly where they are on the PDF; one drawn by hand is centred
 on where the view is on the PDF. *The sheet's notes*, under each sheet,
 draws the notes and lists outside its views on the sheet - in place of
-those drawn there before - in the types chosen. A name that differs from
+those drawn there before - in the types chosen. A copied note the sheet
+has already, typed on it or in a legend placed on it - the safety box,
+most often - is known by its words and left alone; Copy Markups does the
+same on a sheet, and the output counts them. A name that differs from
 Drafting Views' only in case goes into capitals. What was left unticked is
 remembered; a view found later starts ticked. One undo step.
 
@@ -1462,6 +1492,13 @@ How the markups are drawn, by all three:
   write (`a1)`, `ii.`, `1.5`) are kept as text, and so is a list Revit
   would number otherwise; where Revit will not take a list the note keeps
   the markup's text and the output says so.
+* The notes copied in from other drawings wrap to the width they have on
+  the PDF. In a text type that makes one taller than its place the empty
+  lines between its paragraphs go; if it is still too tall, the output
+  says by how much.
+* Words underlined on the PDF are underlined text. A redrawn detail's
+  title and the text in a redrawn table's cells are centred where they
+  sit, whatever size the type is.
 * A callout's leader, and a standalone arrow that starts at a note,
   become Revit leaders of that note, ending where the markup points. An
   arrow with no note near its tail stays a line.
@@ -1486,9 +1523,9 @@ How the markups are drawn, by all three:
   hatches, a white masking type for the boxes ("PRoW Mask") and a solid
   black one for the fills.
 * The types picked are remembered by all three buttons.
-* Left out: pictures pasted onto the PDF, view titles written on the
-  markups when *View titles* is unticked, sketches and snapshots unless
-  ticked.
+* Left out: the pictures and marks the redrawn details replace, view
+  titles written on the markups when *View titles* is unticked, sketches
+  and snapshots unless ticked.
 * Everything drawn carries the markup it came from (Extensible Storage,
   schema `PRoWMarkup`); that is how drawing again replaces instead of
   doubling.

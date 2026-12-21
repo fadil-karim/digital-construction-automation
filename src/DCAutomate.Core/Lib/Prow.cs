@@ -82,6 +82,8 @@ namespace DCAutomate.Lib
             public string Layer, Type, Text;
             public P Baseline, CapTopLeft;
             public double RotationDeg, WidthMm;
+            /// <summary>Centred on its place (a table's cell, a title): it stays so whatever size of text type it gets.</summary>
+            public bool Centred;
 
             /// <summary>Along the text, and across it towards the top of the letters.</summary>
             public P Dir { get { double a = RotationDeg * Math.PI / 180; return new P(Math.Cos(a), Math.Sin(a)); } }
@@ -110,6 +112,26 @@ namespace DCAutomate.Lib
             public double Rx, Ry;
         }
 
+        /// <summary>An arc, anticlockwise from the first angle to the second.</summary>
+        public sealed class Arc
+        {
+            public string Layer, Style;
+            public P Centre;
+            public double Radius, FromDeg, ToDeg;
+
+            public P At(double deg)
+            {
+                double a = deg * Math.PI / 180;
+                return Centre + new P(Math.Cos(a), Math.Sin(a)) * Radius;
+            }
+
+            /// <summary>Points along it, both ends included, for where straight pieces have to do.</summary>
+            public List<P> Along(int pieces)
+            {
+                return Enumerable.Range(0, pieces + 1).Select(i => At(FromDeg + (ToDeg - FromDeg) * i / pieces)).ToList();
+            }
+        }
+
         public sealed class Region
         {
             public string Type, Layer, BoundaryStyle, FillRule;
@@ -129,18 +151,43 @@ namespace DCAutomate.Lib
             public P Tip;
         }
 
+        /// <summary>
+        /// A note of the ones copied in from another drawing, as Revit is to
+        /// make it: its paragraphs and lists, wrapped at a width, in the room
+        /// its place has. The element's texts are its lines on the PDF.
+        /// </summary>
+        public sealed class Note
+        {
+            /// <summary>The top of the first line's capitals: at their start, or their middle where the note is centred.</summary>
+            public P At;
+            /// <summary>Where the text wraps, and how far down from At it may reach.</summary>
+            public double WidthMm, RoomMm;
+            public bool Centred;
+            public List<ProwPlan.Para> Paras = new List<ProwPlan.Para>();
+        }
+
         public sealed class Element
         {
             public string Id, Markup, Kind, Category, ViewId, Comment;
             public double? Calibration;
-            public bool Excluded, DefaultExport = true, ViewTitle;
+            /// <summary>
+            /// Not drawn: a pasted picture, or a mark that something else took
+            /// the place of. An arrow is not excluded for being one (LoadElement).
+            /// </summary>
+            public bool Excluded;
+            /// <summary>Excluded because a detail drawn again has it, or stands where it stood.</summary>
+            public bool Replaced;
+            public bool DefaultExport = true, ViewTitle;
             public List<TextLine> Texts = new List<TextLine>();
             public List<Polyline> Lines = new List<Polyline>();
             public List<Ellipse> Ellipses = new List<Ellipse>();
+            public List<Arc> Arcs = new List<Arc>();
             public List<Region> Regions = new List<Region>();
             public List<Fill> Fills = new List<Fill>();
             public List<Fill> Masks = new List<Fill>();
             public List<Leader> Leaders = new List<Leader>();
+            /// <summary>The notes its text makes up, where the data says so; empty where they are to be found from its lines.</summary>
+            public List<Note> Notes = new List<Note>();
             public List<P> TextFrame;
             /// <summary>Where a pasted picture sits (pictures are not converted).</summary>
             public Box? Image;
@@ -155,6 +202,7 @@ namespace DCAutomate.Lib
                     yield return new P(e.Centre.X - e.Rx, e.Centre.Y - e.Ry);
                     yield return new P(e.Centre.X + e.Rx, e.Centre.Y + e.Ry);
                 }
+                foreach (Arc a in Arcs) foreach (P p in a.Along(8)) yield return p;
                 foreach (Region r in Regions) foreach (var lp in r.Loops) foreach (P p in lp) yield return p;
                 foreach (Fill f in Fills) foreach (var lp in f.Loops) foreach (P p in lp) yield return p;
                 foreach (Fill f in Masks) foreach (var lp in f.Loops) foreach (P p in lp) yield return p;
@@ -934,13 +982,26 @@ namespace DCAutomate.Lib
             return sheet;
         }
 
+        /// <summary>
+        /// Why arrows are marked "excluded": they are to be leaders of the
+        /// notes they start at. That is how they are drawn (ProwPlan.LinkArrows),
+        /// and one no note is near stays a line, so it does not count.
+        /// </summary>
+        private const string PointingLine = "pointing line, to be drawn natively in Revit";
+
+        /// <summary>The reason on a pasted picture nothing took the place of.</summary>
+        private const string PastedPicture = "Pasted image";
+
         private static Element LoadElement(JObj e)
         {
+            string why = Py.Truthy(e.Get("excluded")) ? Convert.ToString(e.Get("excluded"), CultureInfo.InvariantCulture) : null;
+            if (why != null && why.IndexOf(PointingLine, StringComparison.Ordinal) >= 0) why = null;
             var el = new Element
             {
                 Id = e.GetStr("id"), Markup = e.GetStr("markup"), Kind = e.GetStr("kind", ""),
                 Category = e.GetStr("category", ""), ViewId = e.GetStr("view"), Comment = e.GetStr("comment"),
-                Calibration = DN(e.Get("calibration")), Excluded = Py.Truthy(e.Get("excluded")),
+                Calibration = DN(e.Get("calibration")), Excluded = why != null,
+                Replaced = why != null && !why.StartsWith(PastedPicture, StringComparison.Ordinal),
                 DefaultExport = e.Get("default_export") == null || e.GetBool("default_export"),
                 ViewTitle = e.GetBool("view_title"),
             };
@@ -950,7 +1011,7 @@ namespace DCAutomate.Lib
                 {
                     Layer = t.GetStr("layer"), Type = t.GetStr("type"), Text = t.GetStr("text", ""),
                     Baseline = Pt(t.GetArr("baseline_mm")), CapTopLeft = Pt(t.GetArr("cap_top_left_mm")),
-                    RotationDeg = D(t.Get("rotation_deg")), WidthMm = D(t.Get("width_mm")),
+                    RotationDeg = D(t.Get("rotation_deg")), WidthMm = D(t.Get("width_mm")), Centred = t.GetBool("centred"),
                 });
             }
             foreach (JObj l in Arr(e, "lines"))
@@ -969,6 +1030,14 @@ namespace DCAutomate.Lib
                     Rx = D(c.Get("rx_mm")), Ry = D(c.Get("ry_mm")),
                 });
             }
+            foreach (JObj a in Arr(e, "arcs"))
+            {
+                el.Arcs.Add(new Arc
+                {
+                    Layer = a.GetStr("layer"), Style = a.GetStr("style"), Centre = Pt(a.GetArr("centre")),
+                    Radius = D(a.Get("radius_mm")), FromDeg = D(a.Get("from_deg")), ToDeg = D(a.Get("to_deg")),
+                });
+            }
             foreach (JObj r in Arr(e, "regions"))
             {
                 el.Regions.Add(new Region
@@ -983,11 +1052,32 @@ namespace DCAutomate.Lib
                 el.Masks.Add(new Fill { Layer = "mask", Colour = m.GetStr("colour", "#ffffff"), Loops = Loops(m.GetArr("loops")) });
             foreach (JObj l in Arr(e, "leaders"))
                 el.Leaders.Add(new Leader { Points = Pts(l.GetArr("points")), Tip = Pt(l.GetArr("tip")) });
+            foreach (JObj n in Arr(e, "notes")) el.Notes.Add(LoadNote(n));
             JArr frame = e.Get("text_frame_mm") as JArr;
             if (frame != null && frame.Count > 0) el.TextFrame = Pts(frame);
             JArr img = e.Get("image_rect_mm") as JArr;
             if (img != null && img.Count == 4) el.Image = new Box(D(img[0]), D(img[1]), D(img[2]), D(img[3]));
             return el;
+        }
+
+        private static Note LoadNote(JObj n)
+        {
+            var note = new Note
+            {
+                At = Pt(n.GetArr("at_mm")), WidthMm = D(n.Get("width_mm")), RoomMm = D(n.Get("room_mm")),
+                Centred = n.GetStr("align") == "centre",
+            };
+            foreach (JObj p in Arr(n, "paragraphs"))
+            {
+                string list = p.GetStr("list");
+                note.Paras.Add(new ProwPlan.Para
+                {
+                    Text = p.GetStr("text", "").Replace('\n', '\v'), Level = p.GetInt("level"), Number = p.GetInt("number"),
+                    Kind = list == "1" ? ProwPlan.ListKind.Numbers : list == "a" ? ProwPlan.ListKind.LowerLetters : ProwPlan.ListKind.None,
+                    Bold = p.GetBool("bold"), Underline = p.GetBool("underline"),
+                });
+            }
+            return note;
         }
 
         // ---------------------------------------------------------------- JSON helpers

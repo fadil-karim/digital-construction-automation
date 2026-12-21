@@ -639,6 +639,40 @@ namespace DCAutomate.Lib
             }
         }
 
+        /// <summary>
+        /// The notes copied in from other drawings (the safety box, the piling
+        /// notes) a sheet has already without this panel: their words are in
+        /// a text on the sheet that it did not draw, or in a view placed on
+        /// the sheet - a legend, a drafting view. The markups' ids.
+        /// </summary>
+        public static HashSet<string> OnSheetAlready(Document doc, ViewSheet sheet, IEnumerable<Prow.Element> elements)
+        {
+            var res = new HashSet<string>(StringComparer.Ordinal);
+            List<Prow.Element> notes = elements.Where(e => e.Notes.Count > 0 && Prow.ZoneOf(e) == Prow.Zone.Sheet).ToList();
+            if (sheet == null || sheet.IsPlaceholder || notes.Count == 0) return res;
+            var texts = new List<string>();
+            try
+            {
+                texts.AddRange(TextNotesIn(doc, sheet).Where(t => TagOf(t) == null).Select(t => t.Text));
+                foreach (ElementId id in sheet.GetAllPlacedViews())
+                {
+                    var placed = doc.GetElement(id) as View;
+                    if (placed != null) texts.AddRange(TextNotesIn(doc, placed).Select(t => t.Text));
+                }
+            }
+            catch (Exception)
+            {
+            }
+            foreach (Prow.Element e in notes)
+                if (ProwPlan.AlreadyThere(e, texts)) res.Add(e.Id);
+            return res;
+        }
+
+        private static List<TextNote> TextNotesIn(Document doc, View view)
+        {
+            return new FilteredElementCollector(doc).OwnedByView(view.Id).OfClass(typeof(TextNote)).Cast<TextNote>().ToList();
+        }
+
         /// <summary>Delete what was drawn in a view from these markups before; how many elements went.</summary>
         public static int DeleteDrawn(Document doc, View view, ICollection<string> markups)
         {
@@ -1056,7 +1090,7 @@ namespace DCAutomate.Lib
 
             public static readonly string[] Order =
             {
-                "Text notes", "Lists", "Leaders", "Dimensions", "Dimensions drawn as lines", "Lines", "Ellipses", "Regions",
+                "Text notes", "Lists", "Leaders", "Dimensions", "Dimensions drawn as lines", "Lines", "Arcs", "Ellipses", "Regions",
                 "Solid fills", "Masks",
             };
         }
@@ -1072,6 +1106,8 @@ namespace DCAutomate.Lib
             public readonly Tally Tally;
             private readonly List<(TextNote Note, ProwPlan.TextOp Op, string Key)> _leaders = new List<(TextNote, ProwPlan.TextOp, string)>();
             private readonly List<PendingDim> _dims = new List<PendingDim>();
+            private readonly List<(TextNote Note, ProwPlan.TextOp Op, double CapMm, string Key)> _roomy =
+                new List<(TextNote, ProwPlan.TextOp, double, string)>();
 
             /// <summary>A dimension with a number on the markup, settled once Revit has measured it.</summary>
             private sealed class PendingDim
@@ -1108,7 +1144,7 @@ namespace DCAutomate.Lib
                     if (!chosen(e)) continue;
                     if (e.Category == "image" || e.Excluded)
                     {
-                        Tally.Add(Tally.LeftOut, e.Category == "image" ? "Pasted pictures" : "Markups the set leaves out");
+                        Tally.Add(Tally.LeftOut, e.Replaced ? "Pictures and marks the redrawn details replace" : "Pasted pictures");
                         continue;
                     }
                     if (e.Category == "arrow")
@@ -1132,7 +1168,7 @@ namespace DCAutomate.Lib
                 }
             }
 
-            /// <summary>One element's plan: masks, regions, lines, ellipses, notes, dimensions.</summary>
+            /// <summary>One element's plan: masks, regions, lines, ellipses, arcs, notes, dimensions.</summary>
             public void Draw(ProwPlan.ElementPlan plan, Prow.ViewDef pview)
             {
                 string key = plan.Element.Id;
@@ -1140,18 +1176,70 @@ namespace DCAutomate.Lib
                 foreach (ProwPlan.RegionOp r in plan.Regions) Region(r, key);
                 foreach (ProwPlan.CurveOp c in plan.Curves) Curve(c, key);
                 foreach (ProwPlan.EllipseOp el in plan.Ellipses) Ellipse(el, key);
+                foreach (ProwPlan.ArcOp a in plan.Arcs) Arc(a, key);
                 foreach (ProwPlan.TextOp t in plan.Texts) Text(t, key);
                 foreach (ProwPlan.DimOp d in plan.Dims) Dim(d, plan.Element, pview, key);
             }
 
             /// <summary>
             /// What needs Revit to have placed and measured what was drawn:
-            /// the figures of the dimensions, then the leaders of the notes.
+            /// the figures of the dimensions, whether the wrapped notes fit
+            /// their places, then the leaders of the notes.
             /// </summary>
             public void Finish()
             {
                 FinishDimensions();
+                FinishRoom();
                 FinishLeaders();
+            }
+
+            /// <summary>
+            /// The wrapped notes that came out taller than their place in the
+            /// text type they got: without the empty lines between their
+            /// paragraphs; and what is too tall even so is reported.
+            /// </summary>
+            private void FinishRoom()
+            {
+                if (_roomy.Count == 0) return;
+                try { _doc.Regenerate(); } catch (Exception) { }
+                foreach (var item in _roomy)
+                {
+                    try
+                    {
+                        double over = Over(item.Note, item.Op, item.CapMm);
+                        if (over <= 0) continue;
+                        List<ProwPlan.Para> close = item.Op.Paras.Where(p => !p.Blank).ToList();
+                        if (close.Count < item.Op.Paras.Count)
+                        {
+                            string why = Format(item.Note, close, new FormattedText(ProwPlan.ListText(close)));
+                            if (why != null) item.Note.Text = ProwPlan.PlainText(close);
+                            _doc.Regenerate();
+                            over = Over(item.Note, item.Op, item.CapMm);
+                            if (over <= 0)
+                            {
+                                Remark(Py.Fmt("{0}: the empty lines between its paragraphs were left out, so that it fits its place", item.Key));
+                                continue;
+                            }
+                        }
+                        Remark(Py.Fmt("{0}: {1} mm taller than its place in this text type - a smaller type, or a wider note, fits it",
+                                      item.Key, Math.Ceiling(over)));
+                    }
+                    catch (Exception ex)
+                    {
+                        Tally.Fail("Text notes", item.Key, ex);
+                    }
+                }
+                _roomy.Clear();
+            }
+
+            private static double Over(TextNote note, ProwPlan.TextOp op, double capMm)
+            {
+                return ProwPlan.TooTall(op, note.Height * Prow.MmPerFoot, capMm);
+            }
+
+            private void Remark(string what)
+            {
+                if (Tally.Problems.Count < 40) Tally.Problems.Add(what);
             }
 
             /// <summary>
@@ -1198,11 +1286,9 @@ namespace DCAutomate.Lib
                         {
                             Leader ld = item.Note.AddLeader(l.Left ? TextNoteLeaderTypes.TNLT_STRAIGHT_L : TextNoteLeaderTypes.TNLT_STRAIGHT_R);
                             ld.End = _map.At(l.Tip);
-                            if (l.Elbow.HasValue)
-                            {
-                                try { ld.Elbow = _map.At(l.Elbow.Value); }
-                                catch (Exception) { }
-                            }
+                            // a straight one: Revit gives every leader a bend, which goes where it leaves the note
+                            try { ld.Elbow = l.Elbow.HasValue ? _map.At(l.Elbow.Value) : ld.Anchor; }
+                            catch (Exception) { }
                             Tally.Add(Tally.Made, "Leaders");
                         }
                         catch (Exception ex)
@@ -1299,8 +1385,8 @@ namespace DCAutomate.Lib
                     GraphicsStyle gs = _kit.Line(op.Kind);
                     if (Math.Abs(rx - ry) <= 1e-6 * Math.Max(rx, ry))
                     {
-                        NewCurve(Arc.Create(c, rx, 0, Math.PI, r, u), gs, key);
-                        NewCurve(Arc.Create(c, rx, Math.PI, 2 * Math.PI, r, u), gs, key);
+                        NewCurve(Autodesk.Revit.DB.Arc.Create(c, rx, 0, Math.PI, r, u), gs, key);
+                        NewCurve(Autodesk.Revit.DB.Arc.Create(c, rx, Math.PI, 2 * Math.PI, r, u), gs, key);
                     }
                     else
                     {
@@ -1312,6 +1398,39 @@ namespace DCAutomate.Lib
                 catch (Exception ex)
                 {
                     Tally.Fail("Ellipses", key, ex);
+                }
+            }
+
+            private void Arc(ProwPlan.ArcOp op, string key)
+            {
+                try
+                {
+                    Prow.Arc a = op.Arc;
+                    double r = a.Radius * _map.Scale / Prow.MmPerFoot;
+                    double from = a.FromDeg * Math.PI / 180, to = a.ToDeg * Math.PI / 180;
+                    while (to <= from) to += 2 * Math.PI;
+                    if (r * (to - from) < _kit.ShortCurve * 1.05)
+                    {
+                        Tally.Add(Tally.LeftOut, "Lines too short for Revit");
+                        return;
+                    }
+                    GraphicsStyle gs = _kit.Line(op.Kind);
+                    try
+                    {
+                        NewCurve(Autodesk.Revit.DB.Arc.Create(_map.At(a.Centre), r, from, to, _map.Dir(a.Centre, new P(1, 0)),
+                                                              _map.Dir(a.Centre, new P(0, 1))), gs, key);
+                    }
+                    catch (Exception)
+                    {
+                        List<XYZ> pts = Model(a.Along(12), false);
+                        if (pts.Count < 2) throw;
+                        for (int i = 1; i < pts.Count; i++) NewCurve(Line.CreateBound(pts[i - 1], pts[i]), gs, key);
+                    }
+                    Tally.Add(Tally.Made, "Arcs");
+                }
+                catch (Exception ex)
+                {
+                    Tally.Fail("Arcs", key, ex);
                 }
             }
 
@@ -1389,24 +1508,31 @@ namespace DCAutomate.Lib
                     P anchor = op.CapTopLeft + up * (TEXT_TOP_GAP * cap);
                     var o = new TextNoteOptions(type)
                     {
-                        HorizontalAlignment = HorizontalTextAlignment.Left,
+                        HorizontalAlignment = op.Centred ? HorizontalTextAlignment.Center : HorizontalTextAlignment.Left,
                         VerticalAlignment = VerticalTextAlignment.Top,
                         Rotation = rot,
                         KeepRotatedTextReadable = false,
                     };
-                    TextNote tn = TextNote.Create(_doc, _view.Id, _map.At(anchor), op.Text, o);
+                    TextNote tn = op.WidthMm > 0
+                        ? TextNote.Create(_doc, _view.Id, _map.At(anchor), WrapWidth(type, op.WidthMm), op.Text, o)
+                        : TextNote.Create(_doc, _view.Id, _map.At(anchor), op.Text, o);
                     Tag(tn, key);
                     Tally.Add(Tally.Made, "Text notes");
-                    if (op.IsList)
+                    if (op.Paras != null)
                     {
-                        string why = MakeList(tn, op);
-                        if (why == null) Tally.Add(Tally.Made, "Lists");
+                        string why = Format(tn, op.Paras, null);
+                        if (why == null)
+                        {
+                            if (op.IsList) Tally.Add(Tally.Made, "Lists");
+                        }
                         else
                         {
                             try { tn.Text = op.Plain; } catch (Exception) { }
-                            Tally.Fail("Lists", key, new InvalidOperationException(why + "; kept as the markup writes it"));
+                            if (op.IsList) Tally.Fail("Lists", key, new InvalidOperationException(why + "; kept as the markup writes it"));
+                            else Remark(Py.Fmt("{0}: a heading left without its bold or its underline - {1}", key, why));
                         }
                     }
+                    if (op.RoomMm > 0) _roomy.Add((tn, op, cap, key));
                     if (op.Leaders.Count > 0) _leaders.Add((tn, op, key));
                 }
                 catch (Exception ex)
@@ -1415,19 +1541,36 @@ namespace DCAutomate.Lib
                 }
             }
 
+            /// <summary>A note's width in feet, no less and no more than Revit takes for the text type.</summary>
+            private double WrapWidth(ElementId type, double mm)
+            {
+                double w = mm / Prow.MmPerFoot;
+                try
+                {
+                    w = Math.Max(TextElement.GetMinimumAllowedWidth(_doc, type), Math.Min(TextElement.GetMaximumAllowedWidth(_doc, type), w));
+                }
+                catch (Exception)
+                {
+                }
+                return w;
+            }
+
             /// <summary>
-            /// A list note's paragraphs made Revit list items: indented first
-            /// (a sub-point's level), then numbered, lettered or bulleted, then
+            /// A note's paragraphs as Revit's own: indented first (a
+            /// sub-point's level), then numbered, lettered or bulleted, then
             /// started at the markup's number where a list starts at another
-            /// than 1. Null when done; else why not.
+            /// than 1, then bold or underlined. Null when done; else why not.
+            /// <paramref name="ft"/>: the text to format; null for the note's.
             /// </summary>
-            private static string MakeList(TextNote tn, ProwPlan.TextOp op)
+            private static string Format(TextNote tn, List<ProwPlan.Para> want, FormattedText ft)
             {
                 try
                 {
-                    FormattedText ft = tn.GetFormattedText();
-                    string[] paras = ft.GetPlainText().TrimEnd('\r').Split('\r');
-                    if (paras.Length != op.Paras.Count) return "Revit made the note's paragraphs otherwise";
+                    ft = ft ?? tn.GetFormattedText();
+                    // Revit ends every text with a carriage return of its own
+                    string all = ft.GetPlainText();
+                    string[] paras = (all.EndsWith("\r", StringComparison.Ordinal) ? all.Substring(0, all.Length - 1) : all).Split('\r');
+                    if (paras.Length != want.Count) return "Revit made the note's paragraphs otherwise";
                     var ranges = new TextRange[paras.Length];
                     int at = 0;
                     for (int i = 0; i < paras.Length; i++)
@@ -1437,16 +1580,21 @@ namespace DCAutomate.Lib
                     }
                     int deepest = ft.GetMaximumIndentLevel();
                     for (int i = 0; i < paras.Length; i++)
-                        if (op.Paras[i].Level > 0) ft.SetIndentLevel(ranges[i], Math.Min(op.Paras[i].Level, deepest));
+                        if (want[i].Level > 0) ft.SetIndentLevel(ranges[i], Math.Min(want[i].Level, deepest));
                     for (int i = 0; i < paras.Length; i++)
                     {
-                        ListType lt = ListTypeOf(op.Paras[i].Kind);
+                        ListType lt = ListTypeOf(want[i].Kind);
                         if (lt != ListType.None) ft.SetListType(ranges[i], lt);
                     }
-                    int[] starts = ProwPlan.ListStarts(op.Paras);
+                    int[] starts = ProwPlan.ListStarts(want);
                     int lo = ft.GetMinimumListStartNumber(), hi = ft.GetMaximumListStartNumber();
                     for (int i = 0; i < paras.Length; i++)
                         if (starts[i] > 0) ft.SetListStartNumber(ranges[i], Math.Max(lo, Math.Min(hi, starts[i])));
+                    for (int i = 0; i < paras.Length; i++)
+                    {
+                        if (want[i].Bold) ft.SetBoldStatus(ranges[i], true);
+                        if (want[i].Underline) ft.SetUnderlineStatus(ranges[i], true);
+                    }
                     tn.SetFormattedText(ft);
                     return null;
                 }

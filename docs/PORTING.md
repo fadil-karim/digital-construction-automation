@@ -947,6 +947,19 @@ are the only ones without a C# counterpart.
   To take a new export, run it again
   (`python3 -I tools/prow/add_views.py <export folder> content/prow`) and
   check `ProwTests`.
+* What the export has only as pasted pictures and copied snapshots is
+  drawn again by three modules beside it, plain Python with nothing to
+  install: `details.py` holds the eight details in real millimetres (its
+  functions name their sources and what was decided where the drawings
+  disagree), which copied lines make up which paragraph of the copied
+  notes, and which markups they take the place of (`excluded`, with the
+  reason); `hatches.py` the hatches, measured from the PDFs' own tiles,
+  and the pattern file; `items.py` turns the new elements into the
+  dashboard's items. New elements go to the end of their sheet's list, by
+  the author "redrawn", so the numbers of the engineer's own markups stay:
+  they are what is written on everything drawn in a model.
+* The view a redrawn detail is in kept its bottom-left corner, scale and
+  title - drafting views made before are filled and placed by them.
 * Data names, kept from now on like pyMEP's: the Extensible Storage schema
   `cd36836e-5d1b-4a6c-8d4c-52410dd50252` (`PRoWMarkup`, field `Markup`,
   e.g. "S-0031/16") on everything the panel draws, which is how drawing
@@ -954,7 +967,9 @@ are the only ones without a C# counterpart.
   "PRoW Mask", "PRoW Solid Black"), found again by name and then left as
   the user styled them, and the model's types it prefers where they are
   there (`General Notes - (Opaque)` for text, `White` for hatches and
-  white boxes); drafting views named `S-0031 - <TITLE>`, in capitals; the
+  white boxes); the pattern file `PRoW hatches.pat` and the names in it
+  ("PRoW Steel", "PRoW Concrete Pile Cap"), which the user's models take
+  over, so a pattern may be added but not renamed; drafting views named `S-0031 - <TITLE>`, in capitals; the
   sheet parameters that hold parts of the drawing number, `SHEET_Number`
   and a number; the settings keys `prow_*` (GUIDE, Settings keys).
 * Which markups are the sheet's own: `Prow.ZoneOf` - in no view, they are
@@ -963,7 +978,19 @@ are the only ones without a C# counterpart.
   Lists: `ProwPlan` reads a note's numbers, letters and bullets
   (`ProwPlan.ListParagraphs`) and `ProwRevit` makes them Revit lists
   through `FormattedText` (indent levels first, then list types, then the
-  start numbers); a note Revit would number otherwise is kept as written.
+  start numbers, then bold and underlining); a note Revit would number
+  otherwise is kept as written.
+* Copied notes: the data gives their paragraphs (`notes`), and Revit wraps
+  them (`TextNote.Create` with a width). `Drawer.FinishRoom` measures each
+  against its place once Revit has laid it out and takes the empty lines
+  out where it is too tall. `ProwPlan.AlreadyThere` knows one on a sheet
+  by two of its longer paragraphs, letters and digits only; the text notes
+  on the sheet that carry no markup and those in the views placed on it
+  are looked at, a title block's own text is not.
+* A line, or a thin filled strip, just under words and as long as they are
+  is their underline (`ProwPlan.Underlined`), and is not drawn itself: an
+  opaque note would cover it, and it would not be the length of the words
+  in another type.
 * Scales: five drawings' sketches were measured in Bluebeam at 1:20 while
   their titles say 1:10, 1:25 or 1:50 (S-0031 V1-V4, S-0032 V1-V4, S-0033
   V1 and V3, S-0040 V1). Revit's Replace With Text takes no number in

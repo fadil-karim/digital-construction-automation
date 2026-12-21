@@ -338,6 +338,7 @@ the PDFs and the dashboard, in a copy of the PRoW bridge model.
 
 ### Dashboard
 - [ ] Opens in the browser from the installed copy with the network off: the sheets, their markups and the views' outlines and labels.
+- [ ] Handover > *Hatch patterns for Revit*: *Save the pattern file* saves `PRoW hatches.pat`. In Revit, Manage > Additional Settings > Fill Patterns, Drafting, New, Custom, Browse: Revit lists the 25 patterns and takes each without an error, at the size the dashboard shows (a filled region 40 x 24 mm on paper beside its swatch). The stipples ("PRoW Abutment Stipple", the concretes, the grout) show their dots, on screen and printed.
 
 ### Create Sheets
 In the HTR model (title block writing Project Number, `SHEET_Number01`-`05` and Sheet Number; the model has `SHEET_Number01`-`12`):
@@ -357,7 +358,10 @@ In the HTR model (title block writing Project Number, `SHEET_Number01`-`05` and 
 - [ ] Views are named in capitals `S-0031 - WEST ABUTMENT SECTION A-A`, at 1:20 where the tree says "1:20 (titled 1:25)". A second run uses them again, replaces their markups (nothing doubled) and keeps a scale changed by hand; a view v1.6 made ("S-0015 - 1 Ground preparation") is found, put into capitals and listed in the output, and so is one renamed with other spacing or punctuation.
 - [ ] Type lists: Text starts at `General Notes - (Opaque)`, Hatched regions and White boxes at `White`, Solid fills at "Solid black"; a model without them starts at PRoW's own; the picks are remembered by all three buttons.
 - [ ] Every note takes the type picked and its capitals sit where the markup's do; with PRoW's own, the PRoW Arial types as before.
-- [ ] Lists: S-0015's NOTES (1.-3.) and its 1./2. with a)-e) are Revit lists, sub-points a level in; S-0040's 1.-4., a)/b), a paragraph, then 5. carries on from 5; an item's second line stays in its item. S-0015's a1)... and the boxed SHE notes stay plain text. Say whether the numbers line up with the PDF's.
+- [ ] Lists: S-0015's NOTES (1.-3.) and its 1./2. with a)-e) are Revit lists, sub-points a level in; S-0040's 1.-4., a)/b), a paragraph, then 5. carries on from 5; an item's second line stays in its item. S-0015's a1)... stay plain text. Say whether the numbers line up with the PDF's.
+- [ ] The redrawn details - S-0033 V2, V4, V5 and V6, S-0040 V2, V3 and V4, S-0011 V5 - look as in the dashboard: hatches under the lines, notes with leaders ending on what they name (the straight ones straight), dashed and centre lines, the arcs at the plate's bends and the angle's root, all 43 dimensions with the figures the dashboard shows. In a view made with v1.8 or before, running Drafting Views again replaces the old marks.
+- [ ] The two redrawn tables: the cells' text is centred in its cell (the pile loads' starts at its left), and the type's opaque background hides none of the table's lines.
+- [ ] Underlined words are underlined text and no line is left under them: S-0015's NOTES, S-0011's TYPE 1.1, 1.2 and 1.6, the redrawn details' titles, S-0040's NOTES, FOUNDATIONS and PILING.
 - [ ] Text: Revit's Text Size is taken to be the capitals' height and the note is set 0.26 of it above them (`ProwRevit.TEXT_TOP_GAP`). Check that a note's capitals sit on the markup's, in a drafting view and copied onto a sheet. Multi-line notes keep Revit's own line spacing: say how far it is from the PDF's.
 - [ ] Framed notes: the border sits about where Bluebeam's box does (offset 1.5 mm, `BORDER_OFFSET_MM`); opaque notes hide what is behind them.
 - [ ] Leaders end where the markup's arrows point, bend where they bend, with a filled arrowhead; an arrow with no note near it is a line.
@@ -381,4 +385,6 @@ In the HTR model (title block writing Project Number, `SHEET_Number01`-`05` and 
 - [ ] A view Drafting Views drew is placed by its corner: its markups land on the PDF's places (2023 and later exactly; on 2022 by the view's middle - say how far off). A view drawn by hand is centred where the view is on the PDF.
 - [ ] A view named in mixed case is put into capitals and listed.
 - [ ] *The sheet's notes*: the notes and lists outside the views drawn on the sheet in the types picked, the right-hand column's general notes in it; a second run replaces them, nothing doubled.
+- [ ] The safety box: its frame with five wrapped notes in it, the heading centred and bold, CONSTRUCTION's three risks a Revit list. On a sheet that has it already (0030) it is not drawn: the tree greys *The sheet's notes* where nothing else is to draw ("on its sheet already") and else counts one less, and the output says "1 notes the sheet has already".
+- [ ] S-0040's foundation and piling notes: one note wrapped to the right-hand column, lists running 1.-4. and 1.-5. with a. and b. under 4., then a. and b. again further down, above the title block; in `General Notes - (Opaque)` the output says whether the empty lines between the paragraphs were left out. Say how far down it reaches.
 - [ ] Unticked views stay unticked next time; a view made since starts ticked. One undo step takes all of it away.

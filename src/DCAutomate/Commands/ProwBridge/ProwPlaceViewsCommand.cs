@@ -27,7 +27,8 @@ namespace DCAutomate.Commands
     /// reason - not found, no sheet yet, already on a sheet, or empty. Each
     /// sheet's notes and lists outside its views - by the title block, in
     /// the border's right-hand column - can be drawn on the sheet as well,
-    /// in place of those drawn there before. One undo step.
+    /// in place of those drawn there before; a note the sheet has already by
+    /// hand or in a legend (the safety box) is not doubled. One undo step.
     /// </summary>
     [Transaction(TransactionMode.Manual)]
     public sealed class ProwPlaceViewsCommand : DcaCommand
@@ -49,12 +50,16 @@ namespace DCAutomate.Commands
             JArr last = settings.GetArr(ProwRevit.SETTINGS_PLACE_SKIP);
             var skip = last != null ? new HashSet<string>(last.Select(x => Py.Str(x)), StringComparer.Ordinal) : new HashSet<string>();
             var tree = new List<ProwViewsWindow.Node>();
+            var opts = new ProwPlan.Options { Titles = true };
+            var there = new Dictionary<string, HashSet<string>>(StringComparer.Ordinal);
             foreach (Prow.SheetDef s in data.Sheets)
             {
-                int notes = s.Elements.Count(e => Prow.ZoneOf(e) == Prow.Zone.Sheet);
-                if (s.Views.Count == 0 && notes == 0) continue;
+                List<Prow.Element> notes = s.Elements.Where(e => Prow.ZoneOf(e) == Prow.Zone.Sheet && ProwPlan.Wanted(e, opts)).ToList();
+                if (s.Views.Count == 0 && notes.Count == 0) continue;
                 ViewSheet sheet;
                 modelSheets.TryGetValue(s.Id, out sheet);
+                there[s.Id] = ProwRevit.OnSheetAlready(Doc, sheet, notes);
+                int toDraw = notes.Count(e => !there[s.Id].Contains(e.Id));
                 string noSheet = sheet == null ? "no sheet yet: Create Sheets makes it"
                     : sheet.IsPlaceholder ? Py.Fmt("sheet {0} is a placeholder", sheet.SheetNumber) : null;
                 var node = new ProwViewsWindow.Node
@@ -72,11 +77,13 @@ namespace DCAutomate.Commands
                         Hint = view != null ? Py.Fmt("{0} · 1:{1}", view.Name, view.Scale) : null,
                     });
                 }
-                if (notes > 0)
+                if (notes.Count > 0)
                     node.Children.Add(new ProwViewsWindow.Node
                     {
-                        Key = s.Id + SheetNotes, Text = "The sheet's notes", Locked = noSheet != null ? "" : null,
-                        Hint = Py.Fmt("{0} {1} outside the views, drawn on the sheet", notes, notes == 1 ? "note" : "notes and lists"),
+                        Key = s.Id + SheetNotes, Text = "The sheet's notes",
+                        Locked = noSheet != null ? "" : toDraw == 0 ? OnItsSheet : null,
+                        Hint = toDraw == 0 ? null
+                            : Py.Fmt("{0} {1} outside the views, drawn on the sheet", toDraw, toDraw == 1 ? "note" : "notes and lists"),
                         Checked = !skip.Contains(s.Id + SheetNotes),
                     });
                 tree.Add(node);
@@ -122,7 +129,6 @@ namespace DCAutomate.Commands
             var renamed = new List<string>();
             var kit = new ProwRevit.Kit(Doc);
             kit.Choose(picks);
-            var opts = new ProwPlan.Options { Titles = true };
             var t = new Transaction(Doc, Brand.Text("pyMEP: PRoW place views"));
             RevitUtil.Quiet(t);
             t.Start();
@@ -149,7 +155,8 @@ namespace DCAutomate.Commands
                         map.FindPlane(Doc, sheet, new P(Prow.PaperW / 2, Prow.PaperH / 2));
                         tally.Replaced = ProwRevit.DeleteDrawn(Doc, sheet, new HashSet<string>(def.Elements.Where(isNote).Select(e => e.Id)));
                         var drawer = new ProwRevit.Drawer(Doc, sheet, map, kit, data.Styles, tally);
-                        drawer.DrawSheet(def, isNote, opts);
+                        drawer.DrawSheet(def, e => isNote(e) && !there[def.Id].Contains(e.Id), opts);
+                        if (there[def.Id].Count > 0) tally.Add(tally.LeftOut, "Notes the sheet has already", there[def.Id].Count);
                         drawer.Finish();
                         drawn.Add((def, sheet, tally));
                     }

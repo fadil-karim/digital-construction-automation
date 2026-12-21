@@ -3,5 +3,7 @@
 *.webp binary
 *.ico binary
 *.addin text eol=crlf
+# Revit reads this one: stored and checked out as it is written, line ends included
+*.pat -text
 # the owner's records: stored exactly as supplied, never line-ending converted
 "prompt text/**" -text

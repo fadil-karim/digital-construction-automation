@@ -79,7 +79,7 @@
                         <CheckBox x:Name="ChkSketch" Content="Sketches to scale (bridge and ground drawn by hand)"/>
                         <TextBlock Style="{StaticResource Hint}" Text="The dashboard leaves most of them out of the export; the drawing they stand for comes from the model."/>
                         <CheckBox x:Name="ChkSnapshots" Content="Snapshots (content copied in from other drawings)"/>
-                        <TextBlock Style="{StaticResource Hint}" Text="Pictures pasted onto the PDF are never copied: Revit has nothing to draw them with."/>
+                        <TextBlock Style="{StaticResource Hint}" Text="Only the example detail on S-0011 and the deck plan on S-0021. The details pasted in as pictures are drawn again as lines, hatches, notes and dimensions, and come with their views."/>
                     </StackPanel>
                     <Grid Margin="0,8,0,0">
                         <Grid.ColumnDefinitions>
@@ -125,7 +125,7 @@
             <GroupBox x:Name="BoxPlace" Grid.Row="2" Header="On the sheets">
                 <StackPanel>
                     <TextBlock TextWrapping="Wrap"
-                               Text="Each view goes on its drawing's sheet where it is on the PDF; one already on a sheet stays where it is. A sheet's notes - the notes and lists outside its views, by the title block - are drawn on the sheet, in place of those drawn there before."/>
+                               Text="Each view goes on its drawing's sheet where it is on the PDF; one already on a sheet stays where it is. A sheet's notes - the notes and lists outside its views, by the title block - are drawn on the sheet, in place of those drawn there before. One the sheet has already by hand or in a legend, such as the safety box, is not drawn twice."/>
                 </StackPanel>
             </GroupBox>
         </Grid>

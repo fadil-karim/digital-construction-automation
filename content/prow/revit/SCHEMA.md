@@ -23,7 +23,7 @@ Shared by every sheet; elements refer to these by `id`.
 
 * `lines[]`: `{id: "L3", name: "MK red 0.18", colour, weight_mm, dash_mm: [dash, gap, …] | null, layers: [...], uses}`.
   One Revit line style each (a subcategory of Lines with colour, pen weight and line pattern).
-  `dash_mm` uses positive numbers, starting with a dash.
+  `dash_mm` uses positive numbers, starting with a dash. L80 to L83 came with the redrawn details.
 * `texts[]`: `{id: "T17", name, font: "Arial", bold, size_pt, font_size_mm, cap_height_mm, width_factor, colour, uses}`.
   One `TextNoteType` each. `font_size_mm` is the em size on paper; `cap_height_mm` the height of a
   capital letter. Find out which of the two Revit's Text Size means, by measuring a test note.
@@ -32,8 +32,10 @@ Shared by every sheet; elements refer to these by `id`.
   One `FilledRegionType` each. A pattern type has `fill_pattern` + `pattern_colour`; `background`
   white means the region is opaque (it hides what is behind it, as on the PDF). A solid type has
   `solid_colour` and no pattern.
-* `fill_patterns[]`: `{id: "MK-CROSS", region, dxf_name, grids: [FillGrid], pat: ".pat text"}`.
-  Drafting patterns at paper scale. Each grid is
+* `fill_patterns[]`: `{id: "MK-CROSS", region, dxf_name, dxf_scale, name: "PRoW Fill Crosshatch",
+  grids: [FillGrid], pat: ".pat text"}`. Drafting patterns at paper scale, their lines taken from
+  the PDF's own tiles (the redrawn details: measured off the pictures). `PRoW hatches.pat` beside
+  this file holds all of them under their `name`, ready for Revit's Fill Patterns dialog. Each grid is
   `{angle_deg, origin_mm: [u, v], offset_mm, shift_mm, segments_mm: [dash, gap, …]}`, which maps
   one to one onto Revit's `FillGrid` (`Angle` in radians, `Origin` as UV, `Offset`, `Shift`,
   `SetSegments`, all in feet). An empty `segments_mm` is a continuous line.
@@ -55,7 +57,10 @@ Shared by every sheet; elements refer to these by `id`.
 sketches measure at 1:20 even where a view title says otherwise). `sheet.bridge` exists on S-0015
 only: the model dimensions, scales and the checks behind the redraw.
 
-### View (S-0015 only)
+### View
+
+S-0015's come with the data; the others' are from `tools/prow/views.json` (`title_elements`: the
+elements that are the view's own title).
 
 ```json
 {"id": "S-0015-P7", "panel": 7, "title": "7 Truss installation",
@@ -76,14 +81,17 @@ only: the model dimensions, scales and the checks behind the redraw.
 
 ### Element
 
-One per Bluebeam markup, or per generated bridge part on S-0015.
+One per Bluebeam markup, per generated bridge part on S-0015, or per piece of a detail drawn again
+(`author` "redrawn"; `markup` is the picture's name with a number: `FOXLFDEBQQBFDMGO.12`). The
+details that sat on the PDFs as pictures are drawn by `tools/prow/details.py`: hatches first, then
+linework, dimensions and notes, measured to read right at their view's scale.
 
 ```json
 {"id": "S-0015/21", "markup": "BBA21", "kind": "Callout", "category": "text",
  "author": "akhurshid", "date": "2026-12-18 15:06", "comment": "APPROXIMATE PROFILE OF RIVER BED",
  "calibration": 20.0, "view": "S-0015-P1",
- "texts": [Text], "lines": [Line], "ellipses": [Ellipse], "regions": [Region], "fills": [Fill],
- "masks": [Mask], "leaders": [Leader], "text_frame_mm": [[x, y], …],
+ "texts": [Text], "lines": [Line], "arcs": [Arc], "ellipses": [Ellipse], "regions": [Region], "fills": [Fill],
+ "masks": [Mask], "leaders": [Leader], "text_frame_mm": [[x, y], …], "notes": [Note],
  "excluded": "…", "default_export": false, "view_frame": true, "moved": "…"}
 ```
 
@@ -92,14 +100,16 @@ One per Bluebeam markup, or per generated bridge part on S-0015.
   named `MODEL-P7`, `MODEL-P5-1` …
 * `category`: `text`, `dim`, `line`, `shape`, `region`, `ink`, `sketch`, `snapshot`, `bridge`,
   `arrow`, `image`.
-* `excluded`: present on arrows (pointing lines, drawn natively in Revit) and pasted images. Don't
-  draw these.
+* `excluded`: the reason an element is left out. "Arrow - pointing line, …" stands on arrows: they
+  become leaders in Revit, or stay a line where no note is near. "Pasted image …" is a picture
+  nobody has drawn again. Any other reason means something else took its place: a picture or
+  snapshot that is drawn again now, a correction that is worked into the drawing. Don't draw those.
 * `default_export: false`: sketch-to-scale and snapshot content (MK-SKETCH, MK-SNAPSHOT). Skip it
   unless the user switches it on.
-* `view` (S-0015): the panel the element belongs to; `view_frame: true` marks the panel's own
-  border rectangle.
-* `moved` (S-0015): what the bridge redraw did to this markup (moved under a post, snapped to
-  the 1,250 grid, …).
+* `view`: the view (S-0015: the panel) the element belongs to; `view_frame: true` marks the panel's
+  own border rectangle, `view_title: true` the title of the view.
+* `moved`: what the bridge redraw on S-0015 did to this markup (moved under a post, snapped to
+  the 1,250 grid, …), or that a note of S-0033 went along with the detail drawn again.
 
 **Text**: one line of text. Multi-line notes are several Text entries in reading order; joining
 them into one Revit note (`\r` between lines) is fine where they share x and line spacing.
@@ -107,8 +117,11 @@ them into one Revit note (`\r` between lines) is fine where they share x and lin
 ```json
 {"layer": "MK-TEXT", "type": "T17", "text": "APPROXIMATE PROFILE",
  "baseline_mm": [28.088, 483.545], "rotation_deg": 0.0, "width_mm": 33.207,
- "cap_top_left_mm": [28.088, 485.566]}
+ "cap_top_left_mm": [28.088, 485.566], "centred": true?}
 ```
+
+`centred` (redrawn details): the text is centred on its place, in a table's cell or as a title, and
+has to stay so whatever the size of the text type it gets.
 
 `baseline_mm` is the start of the baseline (left end for unrotated text); `rotation_deg` is
 anticlockwise; `width_mm` is the run width on the PDF; `cap_top_left_mm` is the top of the capitals
@@ -120,6 +133,9 @@ before making curves in Revit.
 
 **Ellipse**: `{"layer", "style", "centre": [x, y], "rx_mm", "ry_mm"}` (axis-aligned; a circle when
 `rx_mm == ry_mm`).
+
+**Arc** (redrawn details): `{"layer", "style", "centre": [x, y], "radius_mm", "from_deg", "to_deg"}`,
+anticlockwise from the first angle to the second.
 
 **Region** (a filled region):
 
@@ -142,6 +158,21 @@ behind it. Build it as a masking region drawn before the element's own lines.
 **Leader**: `{"points": [[x, y], …], "tip": [x, y]}`. A callout leader from Bluebeam: the
 polyline from the text box to the arrow tip. **Never draw it.** Use it to add a native leader to the
 element's text note (`End` = `tip`, `Elbow` = the point before the tip).
+
+**Note** (the notes copied in from other drawings): the Revit notes the element's text makes up, so
+that nobody has to guess from the lines. `texts` still holds the lines as they are on the PDF.
+
+```json
+{"at_mm": [595.905, 120.487], "width_mm": 87.381, "room_mm": 48.189, "align": "centre"?,
+ "paragraphs": [{"text": "CONSTRUCTION", "bold": true},
+                {"text": "WORKING IN OR NEAR TO WATER (…", "list": "1", "number": 1}]}
+```
+
+* `at_mm`: the top left of the first line's capitals (the top middle with `align: "centre"`).
+  `width_mm`: where the text wraps. `room_mm`: how far down it may reach.
+* `list`: `"1"` numbered, `"a"` lettered; `number`: the item's place in its list; `level: 1`: one
+  step in (a list under a list, or a line in with an item's text). `"\n"` in a text starts a new
+  line of the same paragraph; an empty text is an empty line.
 
 ## Fidelity notes
 

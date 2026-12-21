@@ -4,7 +4,7 @@
   {"key": "V2", "title": "KEY", "scale": 20, "rect": [298, 398, 470, 468]},
   {"key": "V3", "title": "EXAMPLE OF DETAIL", "scale": 10, "rect": [546, 356, 694, 484], "note": "A copied example (snapshot), titled 1:10."},
   {"key": "V4", "title": "TYPICAL BEARING PLINTH DETAIL", "scale": 20, "rect": [430, 232, 628, 382], "title_els": [77], "note": "Sketch calibrated 1:20 in Bluebeam; the title gives no scale."},
-  {"key": "V5", "title": "SECTION A-A BEARING PLINTH", "scale": 10, "rect": [412, 18, 640, 196], "note": "A copied section (snapshot), titled 1:10."},
+  {"key": "V5", "title": "SECTION A-A BEARING PLINTH", "scale": 10, "rect": [412, 18, 640, 196], "note": "The copied section drawn again at true size, to the engineer's 350 and 350."},
   {"key": "V6", "title": "BEARING SCHEDULE", "scale": 20, "rect": [40, 104, 348, 532]},
   {"key": "V7", "title": "BEARING REPLACEMENT NOTES", "scale": 20, "rect": [230, 54, 338, 100]}
  ],
@@ -43,16 +43,16 @@
  ],
  "S-0033": [
   {"key": "V1", "title": "PLAN - EXPANSION JOINT AT WEST ABUTMENT", "scale": 20, "title_scale": 50, "rect": [18, 232, 240, 566], "title_els": [20], "note": "Titled 1:50. Its dimensions were measured 1:20 in Bluebeam, the scale it is drawn at on this sheet, so its drafting view is 1:20 and they read as written."},
-  {"key": "V2", "title": "MARKUP FOR EXPANSION JOINT", "scale": 20, "rect": [244, 262, 472, 540], "title_els": [155], "note": "A pasted photo of the joint (left out) with notes on it."},
+  {"key": "V2", "title": "MARKUP FOR EXPANSION JOINT", "scale": 20, "rect": [244, 262, 472, 540], "title_els": [155], "note": "The pasted plan drawn again at true size; the engineer's notes on it moved to suit."},
   {"key": "V3", "title": "PLAN - EXPANSION JOINT AT EAST ABUTMENT", "scale": 20, "title_scale": 50, "rect": [476, 232, 696, 566], "title_els": [79], "note": "Titled 1:50. Its dimensions were measured 1:20 in Bluebeam, the scale it is drawn at on this sheet, so its drafting view is 1:20 and they read as written."},
-  {"key": "V4", "title": "SECTION A-A", "scale": 5, "rect": [40, 60, 360, 226]},
-  {"key": "V5", "title": "DURBAR FIXING DETAIL - PLAN", "scale": 5, "rect": [366, 130, 660, 240]},
-  {"key": "V6", "title": "DETAIL 2 - ANGLE", "scale": 20, "rect": [400, 50, 640, 126]}
+  {"key": "V4", "title": "SECTION A-A", "scale": 5, "rect": [40, 60, 360, 226], "note": "The pasted section drawn again at true size, to the engineer's figures: 300 wall, 275 stub, 6 mm deck."},
+  {"key": "V5", "title": "DURBAR FIXING DETAIL - PLAN", "scale": 5, "rect": [366, 130, 660, 240], "note": "The pasted plan drawn again at true size."},
+  {"key": "V6", "title": "DETAIL 2 - ANGLE", "scale": 20, "rect": [400, 50, 640, 126], "note": "The pasted detail drawn again at true size."}
  ],
  "S-0040": [
   {"key": "V1", "title": "ABUTMENT PILE LAYOUT", "scale": 20, "title_scale": 25, "rect": [60, 182, 690, 575], "title_els": [10], "note": "Titled 1:25. Its dimensions were measured 1:20 in Bluebeam, the scale it is drawn at on this sheet, so its drafting view is 1:20 and they read as written."},
-  {"key": "V2", "title": "PILE SCHEDULE", "scale": 20, "rect": [505, 145, 685, 202]},
-  {"key": "V3", "title": "PILE HEAD DETAIL", "scale": 10, "rect": [255, 22, 420, 170]},
-  {"key": "V4", "title": "PILE LOADS", "scale": 20, "rect": [30, 90, 250, 128]}
+  {"key": "V2", "title": "PILE SCHEDULE", "scale": 20, "rect": [505, 145, 685, 214], "note": "The copied schedule drawn again, with the engineer's pile size and blanks in it."},
+  {"key": "V3", "title": "PILE HEAD DETAIL", "scale": 10, "rect": [255, 22, 447, 170], "note": "The copied detail drawn again at true size, to the engineer's figures: 660 cap, 600 pile, 75 blinding."},
+  {"key": "V4", "title": "PILE LOADS", "scale": 20, "rect": [30, 90, 250, 128], "note": "The pasted table drawn again."}
  ]
 }

@@ -25,7 +25,7 @@ namespace DCAutomate.Lib
         {
             /// <summary>Bridge and ground sketched to scale (layer MK-SKETCH), off by default.</summary>
             public bool Sketch;
-            /// <summary>Content copied from other drawings (MK-SNAPSHOT), off by default.</summary>
+            /// <summary>Content copied from other drawings (MK-SNAPSHOT) that nothing was drawn again from, off by default.</summary>
             public bool Snapshots;
             /// <summary>The view titles written on the markups; the viewport shows its own title.</summary>
             public bool Titles;
@@ -64,10 +64,19 @@ namespace DCAutomate.Lib
             /// as the markup writes them, for where Revit will not take the list.
             /// </summary>
             public string Key, Text, Plain;
-            /// <summary>The note's paragraphs where it holds a list (ListParagraphs); null where it does not.</summary>
+            /// <summary>
+            /// The note's paragraphs where it holds a list (ListParagraphs),
+            /// has words underlined, or the data gives them (Prow.Note); null
+            /// where it is lines alone.
+            /// </summary>
             public List<Para> Paras;
-            /// <summary>Top of the capitals at the start of the first line.</summary>
+            /// <summary>Top of the capitals at the start of the first line, or at its middle where the note is centred.</summary>
             public P CapTopLeft;
+            public bool Centred;
+            /// <summary>Where the text wraps; 0 for lines as long as they are.</summary>
+            public double WidthMm;
+            /// <summary>How far down from the top of the capitals it may reach; 0 where nothing is under it.</summary>
+            public double RoomMm;
             public double RotationDeg, CapHeightMm, WidthFactor = 1.0;
             public bool Bold, Framed, Opaque;
             /// <summary>Distance between baselines where the note has more than one line.</summary>
@@ -75,7 +84,7 @@ namespace DCAutomate.Lib
             public Prow.Box Box;
             public List<LeaderOp> Leaders = new List<LeaderOp>();
             public TextType Type { get { return TextType.For(CapHeightMm, Bold, WidthFactor, Framed, Opaque); } }
-            public bool IsList { get { return Paras != null; } }
+            public bool IsList { get { return Paras != null && Paras.Any(p => p.Kind != ListKind.None); } }
         }
 
         /// <summary>Revit's list types (ListType): how a paragraph of a note is listed.</summary>
@@ -91,6 +100,9 @@ namespace DCAutomate.Lib
             public int Level;
             /// <summary>The number its marker gives (1 for "1." and for "a)"); 0 for a bullet or none.</summary>
             public int Number;
+            public bool Bold, Underline;
+            /// <summary>An empty line between paragraphs.</summary>
+            public bool Blank { get { return Kind == ListKind.None && string.IsNullOrWhiteSpace(Text); } }
         }
 
         /// <summary>A list item's marker at the start of a line.</summary>
@@ -117,6 +129,13 @@ namespace DCAutomate.Lib
             public string Key;
             public P Centre;
             public double Rx, Ry;
+            public LineKind Kind;
+        }
+
+        public sealed class ArcOp
+        {
+            public string Key;
+            public Prow.Arc Arc;
             public LineKind Kind;
         }
 
@@ -157,9 +176,13 @@ namespace DCAutomate.Lib
             public List<RegionOp> Regions = new List<RegionOp>();
             public List<CurveOp> Curves = new List<CurveOp>();
             public List<EllipseOp> Ellipses = new List<EllipseOp>();
+            public List<ArcOp> Arcs = new List<ArcOp>();
             public List<TextOp> Texts = new List<TextOp>();
             public List<DimOp> Dims = new List<DimOp>();
-            public int Count { get { return Masks.Count + Regions.Count + Curves.Count + Ellipses.Count + Texts.Count + Dims.Count; } }
+            public int Count
+            {
+                get { return Masks.Count + Regions.Count + Curves.Count + Ellipses.Count + Arcs.Count + Texts.Count + Dims.Count; }
+            }
         }
 
         // ---------------------------------------------------------------- text types
@@ -276,14 +299,15 @@ namespace DCAutomate.Lib
         /// <summary>
         /// The standalone arrows of a sheet, each with the text whose box its
         /// tail is nearest (within ARROW_REACH_MM, in the same view where both
-        /// have one). Only texts that will be drawn with these options count.
+        /// have one). Only texts that will be drawn with these options count,
+        /// and an arrow that something else took the place of is left out.
         /// </summary>
         public static List<ArrowLink> LinkArrows(Prow.SheetDef sheet, Options o)
         {
             var texts = sheet.Elements.Where(e => e.Texts.Count > 0 && e.Category != "dim" && Wanted(e, o))
                              .Select(e => new { E = e, Box = TextBox(e) }).ToList();
             var res = new List<ArrowLink>();
-            foreach (Prow.Element a in sheet.Elements.Where(e => e.Category == "arrow"))
+            foreach (Prow.Element a in sheet.Elements.Where(e => e.Category == "arrow" && !e.Excluded))
             {
                 P tail, tip;
                 P? elbow;
@@ -316,9 +340,10 @@ namespace DCAutomate.Lib
         /// together where they start at the same place along the text and
         /// follow on at an ordinary line spacing; anything else (centred
         /// titles, scattered labels) stays a note of its own, so each line
-        /// lands where it sits. In a list (ListParagraphs) a line may also
-        /// start further in - a sub-point, or an item's next line under its
-        /// text.
+        /// lands where it sits. Lines the data marks as centred run together
+        /// where their middles are in line. In a list (ListParagraphs) a line
+        /// may also start further in - a sub-point, or an item's next line
+        /// under its text.
         /// </summary>
         public static List<List<Prow.TextLine>> GroupLines(IList<Prow.TextLine> lines, Prow.Styles styles)
         {
@@ -363,25 +388,32 @@ namespace DCAutomate.Lib
             return groups;
         }
 
-        /// <summary>Whether the lines do not all start at the same place along the text.</summary>
+        /// <summary>Whether the lines do not all start at the same place along the text (centred ones never do).</summary>
         private static bool Staggered(List<Prow.TextLine> g)
         {
-            return g.Any(t => Math.Abs((t.Baseline - g[0].Baseline).Dot(g[0].Dir)) > 0.8);
+            return !g[0].Centred && g.Any(t => Math.Abs((t.Baseline - g[0].Baseline).Dot(g[0].Dir)) > 0.8);
+        }
+
+        /// <summary>Where a line sits along the text: its start, or its middle where it is centred.</summary>
+        private static P Seat(Prow.TextLine t)
+        {
+            return t.Centred ? t.Baseline + t.Dir * (t.WidthMm / 2) : t.Baseline;
         }
 
         private static bool Continues(List<Prow.TextLine> group, Prow.TextLine t, Prow.Styles styles, bool lists)
         {
             Prow.TextLine first = group[0], prev = group[group.Count - 1];
+            if (first.Centred != t.Centred) return false;
             if (Math.Abs(Angle(first.RotationDeg - t.RotationDeg)) > 0.5) return false;
             double h0 = Cap(first, styles), h1 = Cap(t, styles);
             if (h0 <= 0 || Math.Abs(h0 - h1) > 0.12 * h0) return false;
             P along = first.Dir, up = first.Up;
-            double inset = (t.Baseline - first.Baseline).Dot(along);
+            double inset = (Seat(t) - Seat(first)).Dot(along);
             if (Math.Abs(inset) > 0.8)
             {
                 // in a list a line may start further in than the first: a
                 // sub-point, or the next line of an item, under its text
-                if (!lists || inset < -0.8 || inset > 6 * h0 || !group.Any(g => MarkerOf(g.Text) != null)) return false;
+                if (!lists || t.Centred || inset < -0.8 || inset > 6 * h0 || !group.Any(g => MarkerOf(g.Text) != null)) return false;
             }
             double down = (prev.Baseline - t.Baseline).Dot(up);
             if (down < 0.9 * h0 || down > 3.0 * h0) return false;
@@ -462,7 +494,7 @@ namespace DCAutomate.Lib
         /// </summary>
         public static List<Para> ListParagraphs(IList<Prow.TextLine> lines, Prow.Styles styles)
         {
-            if (lines == null || lines.Count == 0) return null;
+            if (lines == null || lines.Count == 0 || lines[0].Centred) return null;
             List<Marker> marks = lines.Select(l => MarkerOf(l.Text)).ToList();
             if (marks.All(m => m == null)) return null;
             Prow.TextLine first = lines[0];
@@ -537,6 +569,38 @@ namespace DCAutomate.Lib
         public static string ListText(IEnumerable<Para> paras)
         {
             return string.Join("\r", paras.Select(p => p.Text));
+        }
+
+        /// <summary>The same with the items' numbers and letters typed in, for where Revit will not take the list.</summary>
+        public static string PlainText(IEnumerable<Para> paras)
+        {
+            return string.Join("\r", paras.Select(p => MarkerText(p) + p.Text.Replace('\v', '\r')));
+        }
+
+        /// <summary>What Revit writes in front of an item ("2. ", "b. "), or "".</summary>
+        private static string MarkerText(Para p)
+        {
+            switch (p.Kind)
+            {
+                case ListKind.Bullet: return "\u2022 ";
+                case ListKind.Numbers: return p.Number.ToString(CultureInfo.InvariantCulture) + ". ";
+                case ListKind.LowerLetters: return (char)('a' + p.Number - 1) + ". ";
+                case ListKind.UpperLetters: return (char)('A' + p.Number - 1) + ". ";
+                default: return "";
+            }
+        }
+
+        /// <summary>
+        /// How much taller a note is than its place (mm); 0 where it fits or
+        /// nothing is under it. The height is the whole note's, as Revit
+        /// gives it: what lies over the first line's capitals and under the
+        /// last line's feet, some 0.6 of a capital, does not have to fit.
+        /// </summary>
+        public static double TooTall(TextOp op, double heightMm, double capMm)
+        {
+            if (op.RoomMm <= 0) return 0;
+            double over = heightMm - 0.6 * capMm - op.RoomMm;
+            return over > 0.2 ? over : 0;
         }
 
         /// <summary>
@@ -731,7 +795,10 @@ namespace DCAutomate.Lib
         /// <paramref name="dimAsDrawn"/>, the lines and figure the markup
         /// draws, for where Revit cannot show the markup's figure; a text
         /// box's frame and white background become the note's border and
-        /// opaque background; callout leaders become native leaders.
+        /// opaque background; callout leaders become native leaders; a line
+        /// under words that is as long as they are becomes their underline.
+        /// Where the data says what notes an element's text makes up, those
+        /// are it.
         /// </summary>
         public static ElementPlan Build(Prow.Element e, Prow.Styles styles, IList<ArrowLink> arrows = null,
                                         bool dimAsDrawn = false)
@@ -749,6 +816,8 @@ namespace DCAutomate.Lib
             Prow.Box? frame = e.TextFrame != null ? Prow.Box.Around(e.TextFrame) : (Prow.Box?)null;
             bool hasText = e.Texts.Any(t => !string.IsNullOrEmpty(t.Text) && t.Text.Trim().Length > 0);
             bool framed = false, opaque = false;
+            HashSet<object> rules;                      // the lines that are the underline of words
+            HashSet<Prow.TextLine> underlined = Underlined(e, styles, out rules);
 
             // masks: the text box's own background becomes an opaque note
             foreach (Prow.Fill m in e.Masks)
@@ -774,6 +843,7 @@ namespace DCAutomate.Lib
             var heads = new List<List<P>>();
             foreach (Prow.Fill f in e.Fills)
             {
+                if (rules.Contains(f)) continue;
                 bool head = e.Leaders.Count > 0 && f.Loops.Count == 1 && f.Loops[0].Count <= 4 &&
                             e.Leaders.Any(l => f.Loops[0].Any(p => p.DistanceTo(l.Tip) < 0.75));
                 if (head)
@@ -785,7 +855,7 @@ namespace DCAutomate.Lib
             }
             foreach (Prow.Polyline l in e.Lines)
             {
-                if (l.Points.Count < 2) continue;
+                if (l.Points.Count < 2 || rules.Contains(l)) continue;
                 if (hasText && frame.HasValue && l.Closed && SameBox(Prow.Box.Around(l.Points), frame.Value, 0.6))
                 {
                     framed = true;
@@ -802,12 +872,19 @@ namespace DCAutomate.Lib
                 styles.Lines.TryGetValue(c.Style ?? "", out st);
                 plan.Ellipses.Add(new EllipseOp { Key = e.Id, Centre = c.Centre, Rx = c.Rx, Ry = c.Ry, Kind = KindOf(st) });
             }
+            foreach (Prow.Arc a in e.Arcs)
+            {
+                Prow.LineStyle st;
+                styles.Lines.TryGetValue(a.Style ?? "", out st);
+                plan.Arcs.Add(new ArcOp { Key = e.Id, Arc = a, Kind = KindOf(st) });
+            }
 
             // text notes, and the leaders they carry
-            foreach (KeyValuePair<List<Prow.TextLine>, List<Para>> n in NotesOf(e.Texts, styles))
+            foreach (Prow.Note n in e.Notes) plan.Texts.Add(RunningNote(e, n, styles));
+            foreach (KeyValuePair<List<Prow.TextLine>, List<Para>> n in e.Notes.Count > 0 ? NoNotes : NotesOf(e.Texts, styles))
             {
                 List<Prow.TextLine> g = n.Key;
-                List<Para> paras = n.Value;
+                List<Para> paras = g.Any(underlined.Contains) ? WithUnderlines(g, n.Value, underlined) : n.Value;
                 Prow.TextLine first = g[0];
                 Prow.TextStyle ts;
                 styles.Texts.TryGetValue(first.Type ?? "", out ts);
@@ -815,7 +892,8 @@ namespace DCAutomate.Lib
                 var op = new TextOp
                 {
                     Key = e.Id, Plain = plain, Paras = paras, Text = paras != null ? ListText(paras) : plain,
-                    CapTopLeft = first.CapTopLeft, RotationDeg = first.RotationDeg,
+                    CapTopLeft = first.Centred ? first.CapTopLeft + first.Dir * (first.WidthMm / 2) : first.CapTopLeft,
+                    Centred = first.Centred, RotationDeg = first.RotationDeg,
                     CapHeightMm = ts != null && ts.CapHeightMm > 0 ? ts.CapHeightMm : (first.CapTopLeft - first.Baseline).Length,
                     Bold = ts != null && (ts.Bold || (ts.Font ?? "").IndexOf("Black", StringComparison.OrdinalIgnoreCase) >= 0),
                     WidthFactor = ts != null && ts.WidthFactor > 0 ? ts.WidthFactor : 1.0,
@@ -844,6 +922,102 @@ namespace DCAutomate.Lib
                 }
             }
             return plan;
+        }
+
+        private static readonly List<KeyValuePair<List<Prow.TextLine>, List<Para>>> NoNotes =
+            new List<KeyValuePair<List<Prow.TextLine>, List<Para>>>();
+
+        /// <summary>
+        /// The lines of an element's text that are underlined, and what
+        /// underlines them (<paramref name="rules"/>): a line just under the
+        /// words and as long as they are, the pieces of one, or a thin filled
+        /// strip. Revit's text has an underline of its own, which fits the
+        /// words in whatever type they get and which an opaque note does not
+        /// cover.
+        /// </summary>
+        private static HashSet<Prow.TextLine> Underlined(Prow.Element e, Prow.Styles styles, out HashSet<object> rules)
+        {
+            var res = new HashSet<Prow.TextLine>();
+            rules = new HashSet<object>();
+            if (e.Category == "dim") return res;
+            List<(object Rule, List<P> Points)> level =
+                e.Lines.Where(l => !l.Closed && l.Points.Count == 2).Select(l => ((object)l, l.Points))
+                 .Concat(e.Fills.Where(f => f.Loops.Count == 1).Select(f => ((object)f, f.Loops[0]))).ToList();
+            if (level.Count == 0) return res;
+            foreach (Prow.TextLine t in e.Texts.Where(x => !string.IsNullOrWhiteSpace(x.Text)))
+            {
+                double cap = Cap(t, styles);
+                var under = new List<(object Rule, double From, double To)>();
+                foreach (var r in level)
+                {
+                    List<double> along = r.Points.Select(p => (p - t.Baseline).Dot(t.Dir)).ToList();
+                    List<double> down = r.Points.Select(p => (t.Baseline - p).Dot(t.Up)).ToList();
+                    if (down.Min() > 0 && down.Max() <= 0.5 * cap && down.Max() - down.Min() <= 0.15 * cap &&
+                        along.Min() >= -0.6 && along.Max() <= t.WidthMm + 0.6)
+                        under.Add((r.Rule, along.Min(), along.Max()));
+                }
+                double reach = 0;
+                foreach (var u in under.OrderBy(x => x.From))
+                    if (u.From <= reach + 0.6) reach = Math.Max(reach, u.To);
+                if (reach < t.WidthMm - 0.6 || reach <= 0) continue;
+                res.Add(t);
+                foreach (var u in under) rules.Add(u.Rule);
+            }
+            return res;
+        }
+
+        /// <summary>A note's paragraphs with the underlined ones marked; one that is no list has a paragraph for each line.</summary>
+        private static List<Para> WithUnderlines(List<Prow.TextLine> g, List<Para> paras, ICollection<Prow.TextLine> underlined)
+        {
+            if (paras == null) paras = g.Select(t => new Para { Text = t.Text.TrimEnd() }).ToList();
+            int at = 0;
+            foreach (Para p in paras)
+            {
+                int lines = p.Text.Split('\v').Length;
+                p.Underline = g.Skip(at).Take(lines).Any(underlined.Contains);
+                at += lines;
+            }
+            return paras;
+        }
+
+        /// <summary>
+        /// A note the data gives paragraph by paragraph, wrapped to its place.
+        /// Its letters are those of most of the element's lines; a heading's
+        /// bold is the paragraph's own.
+        /// </summary>
+        private static TextOp RunningNote(Prow.Element e, Prow.Note n, Prow.Styles styles)
+        {
+            Prow.TextStyle ts = e.Texts.Select(t => styles.Texts.ContainsKey(t.Type ?? "") ? styles.Texts[t.Type] : null)
+                                       .Where(s => s != null && !s.Bold && s.CapHeightMm > 0)
+                                       .GroupBy(s => s).OrderByDescending(g => g.Count()).Select(g => g.Key).FirstOrDefault();
+            return new TextOp
+            {
+                Key = e.Id, Paras = n.Paras, Text = ListText(n.Paras), Plain = PlainText(n.Paras),
+                CapTopLeft = n.At, Centred = n.Centred, WidthMm = n.WidthMm, RoomMm = n.RoomMm,
+                CapHeightMm = ts != null ? ts.CapHeightMm : 2.5, WidthFactor = ts != null && ts.WidthFactor > 0 ? ts.WidthFactor : 1.0,
+                Box = n.Centred ? new Prow.Box(n.At.X - n.WidthMm / 2, n.At.Y - n.RoomMm, n.At.X + n.WidthMm / 2, n.At.Y)
+                                : new Prow.Box(n.At.X, n.At.Y - n.RoomMm, n.At.X + n.WidthMm, n.At.Y),
+            };
+        }
+
+        // ---------------------------------------------------------------- what a sheet has already
+
+        /// <summary>
+        /// Whether notes copied in from another drawing (the safety box, the
+        /// piling notes) are on a sheet already: two of their longer
+        /// paragraphs are in the texts there. Letters and digits count, not
+        /// how they are spaced or broken.
+        /// </summary>
+        public static bool AlreadyThere(Prow.Element e, IEnumerable<string> texts)
+        {
+            List<string> there = texts.Select(Letters).Where(t => t.Length > 0).ToList();
+            return e.Notes.SelectMany(n => n.Paras).Select(p => Letters(p.Text)).Where(w => w.Length >= 20).Distinct()
+                          .Count(w => there.Any(t => t.Contains(w))) >= 2;
+        }
+
+        private static string Letters(string text)
+        {
+            return new string((text ?? "").Where(char.IsLetterOrDigit).Select(char.ToUpperInvariant).ToArray());
         }
 
         // ---------------------------------------------------------------- geometry helpers
