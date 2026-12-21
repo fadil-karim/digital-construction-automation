@@ -1,2 +1,2 @@
-Tag: v1.4  —  Title: DCAutomate takes over from DCAccelerate and DCForge
-Description: The add-in is now called DCAutomate, short for Digital Construction Automation, and the ribbon tab, every window and message, the installer and the downloads carry that name. A copy installed as DCForge or as DCAccelerate comes across by itself through Install Update and shows the new tab from the next Revit start, with settings and project data exactly where they were.
+Tag: v1.5  —  Title: PRoW Bridge turns PDF markups into Revit drawings
+Description: A new PRoW Bridge panel brings the marked-up PRoW drawings into Revit: it opens their dashboard, makes the sheets the drawing register still lacks, and turns each drawing on a marked-up sheet into a drafting view, placed on its sheet where it sits on the PDF if you like. The markups come across as ordinary Revit text with leaders, dimensions, lines and filled regions, in the active view or in those drafting views, ready to restyle.

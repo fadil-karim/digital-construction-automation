@@ -1,0 +1,30 @@
+v1.5 is out with the **PRoW Bridge** panel at the end of the ribbon. It works from the markup set in your zip, which now ships inside the add-in, and it has four buttons:
+
+- **Dashboard** opens the HTML view in your browser. Each sheet now shows the views its markups are bundled into.
+- **Create Sheets** makes the register's drawings that the model doesn't have yet, the ones you tick. Each gets the number and title the dashboard shows (HTR-GHD-PR-BD-DR-S-0031, "West abutment layout") and the title block your PRoW sheets already use. A drawing counts as in the model when a sheet number ends in its S-number.
+- **Drafting Views** makes a drafting view for every view, or for the ones you tick in a tree by sheet. Each is named `S-0031 - <view title>`, set to the view's scale, and has the view's markups drawn in. With *Place each view on its sheet* on, each view also goes onto its sheet where it sits on the PDF.
+- **Copy Markups** copies the ticked views' markups into the active view at the same relative place: on a sheet as on the PDF, through a placed view's viewport, or from the view's origin in a view on no sheet.
+
+Text arrives as text notes, and the arrows become Revit leaders that end where the markup points. A loose arrow that starts at a note becomes that note's leader. Dimensions sit on short invisible lines at the markup's own points, never on the model, and nothing is tagged. Lines use Thin, Medium, Wide, Hidden or Centre Lines, hatches use your default filled region type, the white cover-up boxes become masking regions, and text gets one black Arial type per size. All of it is ready for you to restyle. Running a button again replaces what it drew before instead of doubling it, and each run undoes in one step.
+
+**Calls I made, so say if any should go the other way:**
+
+- The views are my reading of the sheets: 51 views across the nine sheets that have markups (S-0010 has none). The dashboard outlines each one, so they're quick to check.
+- Five drawings' sketches were measured in Bluebeam at 1:20 while their titles say 1:10, 1:25 or 1:50, and the engineer's note says the same. Revit won't show a typed number in place of what it measures, so those 11 views are made at 1:20, the scale they're drawn at, and every figure reads as written. The tree shows the title's scale beside each one.
+- S-0020's typed "500" measures 501.8, so Revit would show 502. That one keeps the markup's 500, drawn as lines and text if Revit won't take the number, and the output says which.
+- S-0011's plan was calibrated at 1:10000 in Bluebeam, which made its figures wrong. Revit's measurements stand there.
+- Pictures pasted onto the PDF are left out, because Revit has nothing to draw them with. Sketches and snapshots are options and start off unticked.
+- Create Sheets leaves sheets that exist alone. In the set the markups were made on, S-0020, S-0021, S-0030 and S-0040 have ZZ numbers and older titles than the register, and the output lists such sheets. Say if it should renumber and rename them too.
+- Revit 2022 can't tell exactly where a view lands on a sheet. There, placing views and copying through a viewport go by the view's middle, and the output asks you to check against the PDF. In 2023 and later it's exact.
+- `prompt text/6/ai model.txt` has the three lines CLAUDE.md sets, but this session's model setting is a different one. Correct it if the record should say so.
+
+**Checked:** it builds for all six Revit years with no warnings, and the 2,369 tests pass on Linux and on Windows. 28 of them are new and test the markup set itself: views, scales, leaders and dimension figures. Numbers print as IronPython prints them in 39,735 compared cases, and all 44 dialogs load in every build, the new one included. The three installer trials from DCForge v1.2 and DCAccelerate v1.3 still pass, and the package carries the dashboard and the markup data. v1.5 is tagged on the released commit and carries `DCAutomate-Setup.exe`, `DCAutomate.zip`, `DCAccelerate.zip` and `DCForge.zip`.
+
+**Not checked:** nothing has run inside Revit yet. That includes where text, leaders, dimensions and regions land against the PDF, placing views on sheets, copying through a viewport, and how the new icons look on the ribbon. `docs/REVIT-CHECKLIST.md` has a "PRoW Bridge" list for it.
+
+The release text:
+
+```
+Tag: v1.5  —  Title: PRoW Bridge turns PDF markups into Revit drawings
+Description: A new PRoW Bridge panel brings the marked-up PRoW drawings into Revit: it opens their dashboard, makes the sheets the drawing register still lacks, and turns each drawing on a marked-up sheet into a drafting view, placed on its sheet where it sits on the PDF if you like. The markups come across as ordinary Revit text with leaders, dimensions, lines and filled regions, in the active view or in those drafting views, ready to restyle.
+```
