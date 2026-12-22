@@ -37,7 +37,7 @@ namespace DCAutomate.Commands
         private Window _window;
         private ProwJob _job;
         private Action<ProwResult> _done;
-        private bool _rescan, _picked;
+        private bool _rescan, _picked, _inRevit, _closed;
 
         private ProwSession(Prow.DataSet data)
         {
@@ -123,8 +123,17 @@ namespace DCAutomate.Commands
             }
             _job = null;
             _done = null;
-            try { if (_event != null) _event.Dispose(); } catch (Exception) { }
+            _closed = true;
+            // closed while Revit is in the middle of this session's own call (somebody picking, a dialog of
+            // before open): the event is let go of when that call comes back
+            if (!_inRevit) Release();
+        }
+
+        private void Release()
+        {
+            ExternalEvent e = _event;
             _event = null;
+            try { if (e != null) e.Dispose(); } catch (Exception) { }
         }
 
         // ------------------------------------------------------------------ IProwHost
@@ -138,7 +147,7 @@ namespace DCAutomate.Commands
         public void Run(ProwJob job, Action<ProwResult> done)
         {
             if (job == null) return;
-            if (_event == null)
+            if (_event == null || _closed)
             {
                 Answer(done, Refused("This window has lost its link to Revit. Close it and open PRoW Bridge again."));
                 return;
@@ -159,7 +168,7 @@ namespace DCAutomate.Commands
         /// <summary>Read the model again when Revit is next free and tell the window (Changed); nothing while a job is under way, whose answer brings a scan of its own.</summary>
         private void Quietly()
         {
-            if (_job != null || _event == null) return;
+            if (_job != null || _event == null || _closed) return;
             _rescan = true;
             Raise();
         }
@@ -196,6 +205,18 @@ namespace DCAutomate.Commands
         /// <summary>Revit is free: do the job that is waiting, or the quiet look at the model.</summary>
         public void Execute(UIApplication app)
         {
+            if (_closed) return;
+            _inRevit = true;
+            try { Work(app); }
+            finally
+            {
+                _inRevit = false;
+                if (_closed) Release();
+            }
+        }
+
+        private void Work(UIApplication app)
+        {
             ProwJob job = _job;
             Action<ProwResult> done = _done;
             if (job == null)
@@ -204,7 +225,7 @@ namespace DCAutomate.Commands
                 _rescan = false;
                 ProwScan scan = Scan(app);
                 Action<ProwScan> changed = Changed;
-                if (scan != null && changed != null)
+                if (scan != null && changed != null && _window != null)
                 {
                     try { changed(scan); } catch (Exception) { }
                 }
@@ -231,9 +252,8 @@ namespace DCAutomate.Commands
                 _job = null;
                 _done = null;
             }
-            if (result.Scan == null) result.Scan = Scan(app);
-
             if (_window == null) return;          // closed while the job ran: nobody to tell
+            if (result.Scan == null) result.Scan = Scan(app);
             if (_picked)
             {
                 // the last click was in Revit; what comes next is in the window
