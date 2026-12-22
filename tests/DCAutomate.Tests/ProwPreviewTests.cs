@@ -293,7 +293,9 @@ namespace DCAutomate.Tests
             ProwStatus after = Status(p);
             ProwViewStatus off = after.Row(row.View.Id);
             Assert.Equal(ProwStep.Off, off.Step);
-            Assert.Equal("Left out", off.Say);
+            Assert.StartsWith("Left out", off.Say);                  // and, where something of it is drawn, how much still is
+            Assert.Equal(row.Done > 0, off.Say.EndsWith("still drawn"));
+            Assert.Equal(row.Done > 0, off.Action("erase") != null);
             Assert.Equal(before.Total - row.Total, after.Total);
 
             ProwSettings s = p.Scan.Settings;
