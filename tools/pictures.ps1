@@ -47,6 +47,12 @@ $dll = Join-Path $root (Join-Path "src" (Join-Path "DCAutomate" (Join-Path "bin"
 if (-not (Test-Path $dll)) { throw "Not built: $dll" }
 if (Test-Path $Out) { Remove-Item (Join-Path $Out "*") -Include "*.png", "*.jpg" -Force -ErrorAction SilentlyContinue }
 
+# A build server's screen is small; a bigger one lets the window come up at its own size. Where the
+# screen cannot be changed, the picture program still lets the window outgrow it.
+if ($env:GITHUB_ACTIONS -eq "true") {
+    try { Set-DisplayResolution -Width 1920 -Height 1080 -Force | Out-Null } catch { Write-Host "The screen stays as it is: $($_.Exception.Message)" }
+}
+
 # from the repository's root, so that a path below content\ resolves as it does in an installed copy
 Push-Location $root
 try {

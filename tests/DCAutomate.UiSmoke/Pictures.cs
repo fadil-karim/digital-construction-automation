@@ -3,8 +3,10 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Reflection;
+using System.Runtime.InteropServices;
 using System.Threading;
 using System.Windows;
+using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
@@ -122,7 +124,20 @@ namespace DCAutomate.UiSmoke
                 window.Height = height;
                 window.ShowInTaskbar = false;
                 window.ShowActivated = false;
+                // a build server's screen is small (1024 x 768) and Windows keeps a window within it unless told otherwise
+                window.SourceInitialized += (s, e) =>
+                {
+                    HwndSource source = HwndSource.FromHwnd(new WindowInteropHelper(window).Handle);
+                    if (source != null) source.AddHook(AnySize);
+                };
                 window.Show();
+                Settle(150);
+                // the size it was made with was cut to the screen before the hook was in: ask again
+                window.Width = width + 2;
+                window.Height = height + 2;
+                Settle(50);
+                window.Width = width;
+                window.Height = height;
                 Settle(400);
 
                 MethodInfo go = windowType.GetMethod("Go", new[] { typeof(string) });
@@ -138,6 +153,8 @@ namespace DCAutomate.UiSmoke
                 if (root == null) throw new InvalidOperationException("the window came up empty");
                 int w = (int)Math.Ceiling(root.ActualWidth), h = (int)Math.Ceiling(root.ActualHeight);
                 if (w < 50 || h < 50) throw new InvalidOperationException("the window came up " + w + " x " + h);
+                if (w < width - 60 || h < height - 80)
+                    Console.WriteLine("  " + name + ": asked for " + width + " x " + height + " and the screen gave less");
 
                 // the window's own background under its content, as on screen
                 var visual = new DrawingVisual();
@@ -174,6 +191,19 @@ namespace DCAutomate.UiSmoke
                 try { window.Close(); } catch (Exception) { }
                 Settle(50);
             }
+        }
+
+        private const int WM_GETMINMAXINFO = 0x0024;
+
+        /// <summary>Lets the window be larger than the screen: the largest size it may be dragged to (the fifth point of MINMAXINFO) is raised.</summary>
+        private static IntPtr AnySize(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
+        {
+            if (msg == WM_GETMINMAXINFO && lParam != IntPtr.Zero)
+            {
+                Marshal.WriteInt32(lParam, 32, 16000);     // ptMaxTrackSize.x
+                Marshal.WriteInt32(lParam, 36, 16000);     // ptMaxTrackSize.y
+            }
+            return IntPtr.Zero;
         }
 
         /// <summary>Let layout, loading and painting finish: run the message loop until it is idle, for at least this long.</summary>
