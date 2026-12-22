@@ -23,7 +23,7 @@
     "MK-SNAPSHOT",
     "MK-TEXTBOX"
    ],
-   "uses": 101
+   "uses": 274
   },
   {
    "id": "L3",
@@ -807,7 +807,7 @@
     "MK-LINES",
     "MK-SKETCH"
    ],
-   "uses": 47
+   "uses": 58
   },
   {
    "id": "L65",
@@ -2126,6 +2126,91 @@
    "width_factor": 0.85,
    "colour": "#000000",
    "uses": 2
+  },
+  {
+   "id": "T91",
+   "name": "MK Arial Bold 3.57 #000000",
+   "font": "Arial",
+   "bold": true,
+   "size_pt": 10.11,
+   "font_size_mm": 3.566,
+   "cap_height_mm": 2.554,
+   "width_factor": 1.0,
+   "colour": "#000000",
+   "uses": 1
+  },
+  {
+   "id": "T92",
+   "name": "MK Arial 2.51 #000000",
+   "font": "Arial",
+   "bold": false,
+   "size_pt": 7.12,
+   "font_size_mm": 2.513,
+   "cap_height_mm": 1.799,
+   "width_factor": 1.0,
+   "colour": "#000000",
+   "uses": 473
+  },
+  {
+   "id": "T93",
+   "name": "MK Arial Italic 2.51 #000000",
+   "font": "Arial",
+   "bold": false,
+   "size_pt": 7.12,
+   "font_size_mm": 2.513,
+   "cap_height_mm": 1.799,
+   "width_factor": 1.0,
+   "colour": "#000000",
+   "uses": 7,
+   "italic": true
+  },
+  {
+   "id": "T94",
+   "name": "MK Arial Bold 2.51 #000000",
+   "font": "Arial",
+   "bold": true,
+   "size_pt": 7.12,
+   "font_size_mm": 2.513,
+   "cap_height_mm": 1.799,
+   "width_factor": 1.0,
+   "colour": "#000000",
+   "uses": 20
+  },
+  {
+   "id": "T95",
+   "name": "MK Arial Bold 2.27 #000000",
+   "font": "Arial",
+   "bold": true,
+   "size_pt": 6.43,
+   "font_size_mm": 2.27,
+   "cap_height_mm": 1.625,
+   "width_factor": 1.0,
+   "colour": "#000000",
+   "uses": 2
+  },
+  {
+   "id": "T96",
+   "name": "MK Arial 2.03 #000000",
+   "font": "Arial",
+   "bold": false,
+   "size_pt": 5.74,
+   "font_size_mm": 2.026,
+   "cap_height_mm": 1.451,
+   "width_factor": 1.0,
+   "colour": "#000000",
+   "uses": 5
+  },
+  {
+   "id": "T97",
+   "name": "MK Arial 1.70 #000000",
+   "font": "Arial",
+   "bold": false,
+   "size_pt": 4.82,
+   "font_size_mm": 1.702,
+   "cap_height_mm": 1.219,
+   "width_factor": 1.0,
+   "colour": "#000000",
+   "uses": 43
   }
  ],
  "region_types": [

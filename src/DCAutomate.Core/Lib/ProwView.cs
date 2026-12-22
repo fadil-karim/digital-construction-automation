@@ -253,7 +253,9 @@ namespace DCAutomate.Lib
                 ProwBoard.Item note = sheet != null ? sheet.Items.FirstOrDefault(x => x.Id == d.Id) : null;
                 Add(d, "Leader of", note != null && !string.IsNullOrEmpty(note.Label) ? note.Label : d.Id);
             }
-            string by = item.Redrawn && (string.IsNullOrEmpty(item.Author) || item.Author == "redrawn") ? "Drawn again from a pasted picture" : item.Author;
+            string by = item.Redrawn && (string.IsNullOrEmpty(item.Author) || item.Author == "redrawn") ? "Drawn again from a pasted picture"
+                      : item.Redrawn && item.Author == "schedule" ? "Set out from the engineer's schedule"
+                      : item.Author;
             if (!string.IsNullOrEmpty(item.Date)) by = string.IsNullOrEmpty(by) ? item.Date : by + " \u00b7 " + item.Date;
             Add(d, "By", by);
             Add(d, "In the PDF", !string.IsNullOrEmpty(item.Subject) ? item.Subject : item.PdfType);

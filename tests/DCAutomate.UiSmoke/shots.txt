@@ -35,6 +35,9 @@ exportarea  | midway | 1320x860     | sheet:S-0031; area:200,300,660,560; base:2
 exportall   | midway | 1320x860     | sheet:S-0031; scope:all
 handover    | midway | 1320x860     | page:handover
 handoverend | midway | 1320x860     | page:handover; scroll:end
+schedule    | midway | 1320x860     | view:S-0011-V6; zoom:view
+schedcells  | midway | 1320x860     | markup:S-0011/211; zoom:markup; look:drawn
+schedfoot   | midway | 1320x860     | markup:S-0011/556; zoom:markup; look:drawn
 empty       | empty  | 1320x860     | sheet:S-0031
 sheets      | sheets | 1320x860     | sheet:S-0031
 done        | done   | 1320x860     | sheet:S-0031

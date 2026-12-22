@@ -77,9 +77,13 @@ def head(tip, frm, colour, side=None):
 def text(t, style):
     a = math.radians(t['rotation_deg'])
     x, y = px(t['baseline_mm'])
-    return {'s': t['text'], 'x': r2(x), 'y': r2(y), 'dx': round(math.cos(a), 4), 'dy': round(-math.sin(a), 4) or 0.0,
-            'z': style['size_pt'], 'f': 'bold' if style['bold'] else 'sans', 'fn': 'Arial-BoldMT' if style['bold'] else 'ArialMT',
-            'c': style['colour'], 'w': r2(t['width_mm'] / PT), 'wf': style['width_factor'], 'asc': 1.039, 'desc': -0.324, 'l': t['layer']}
+    out = {'s': t['text'], 'x': r2(x), 'y': r2(y), 'dx': round(math.cos(a), 4), 'dy': round(-math.sin(a), 4) or 0.0,
+           'z': style['size_pt'], 'f': 'bold' if style['bold'] else 'sans', 'fn': 'Arial-BoldMT' if style['bold'] else 'ArialMT',
+           'c': style['colour'], 'w': r2(t['width_mm'] / PT), 'wf': style['width_factor'], 'asc': 1.039, 'desc': -0.324, 'l': t['layer']}
+    if style.get('italic'):
+        # the window slants it; a DXF file's text has the one upright style
+        out.update(fn='Arial-ItalicMT', it=1)
+    return out
 
 
 def text_box(t):

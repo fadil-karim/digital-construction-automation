@@ -24,9 +24,11 @@ Shared by every sheet; elements refer to these by `id`.
 * `lines[]`: `{id: "L3", name: "MK red 0.18", colour, weight_mm, dash_mm: [dash, gap, …] | null, layers: [...], uses}`.
   One Revit line style each (a subcategory of Lines with colour, pen weight and line pattern).
   `dash_mm` uses positive numbers, starting with a dash. L80 to L83 came with the redrawn details.
-* `texts[]`: `{id: "T17", name, font: "Arial", bold, size_pt, font_size_mm, cap_height_mm, width_factor, colour, uses}`.
+* `texts[]`: `{id: "T17", name, font: "Arial", bold, italic?, size_pt, font_size_mm, cap_height_mm, width_factor, colour, uses}`.
   One `TextNoteType` each. `font_size_mm` is the em size on paper; `cap_height_mm` the height of a
   capital letter. Find out which of the two Revit's Text Size means, by measuring a test note.
+  T91 to T97 came with the schedule of bearings. Its slanted one and the one of its small letters
+  are there to show the PDF's lines; in Revit those are a note's formatting (see Note).
 * `region_types[]`: `{id: "MK-REGION-CROSS", layer, name: "CROSS", fill_pattern: "MK-CROSS" | null,
   pattern_colour, background: "#ffffff" | null, solid_colour: "#969696" | null, uses}`.
   One `FilledRegionType` each. A pattern type has `fill_pattern` + `pattern_colour`; `background`
@@ -97,6 +99,13 @@ One per Bluebeam markup, per generated bridge part on S-0015, or per piece of a 
 (`author` "redrawn"; `markup` is the picture's name with a number: `FOXLFDEBQQBFDMGO.12`). The
 details that sat on the PDFs as pictures are drawn by `tools/prow/details.py`: hatches first, then
 linework, dimensions and notes, measured to read right at their view's scale.
+
+The schedule of bearings on S-0011 is the engineer's own (`author` "schedule"; `markup` is the name
+of the empty box AK kept for it, with a number): `tools/prow/read_schedule.py` reads its PDF into
+`tools/prow/bearing_schedule.json`, and `tools/prow/schedule.py` sets that out in the box, a little
+smaller than on the PDF so that it fits: one element with every rule of the table, then one per
+cell. A cell's `texts` are its words where the PDF has them, its `comment` the words in one line,
+and its `notes` the one Revit note it makes.
 
 ```json
 {"id": "S-0015/21", "markup": "BBA21", "kind": "Callout", "category": "text",
@@ -177,20 +186,31 @@ behind it. Build it as a masking region drawn before the element's own lines.
 polyline from the text box to the arrow tip. **Never draw it.** Use it to add a native leader to the
 element's text note (`End` = `tip`, `Elbow` = the point before the tip).
 
-**Note** (the notes copied in from other drawings): the Revit notes the element's text makes up, so
-that nobody has to guess from the lines. `texts` still holds the lines as they are on the PDF.
+**Note** (the notes copied in from other drawings, and the cells of the schedule of bearings): the
+Revit notes the element's text makes up, so that nobody has to guess from the lines. `texts` still
+holds the lines as they are on the PDF.
 
 ```json
 {"at_mm": [595.905, 120.487], "width_mm": 87.381, "room_mm": 48.189, "align": "centre"?,
  "paragraphs": [{"text": "CONSTRUCTION", "bold": true},
                 {"text": "WORKING IN OR NEAR TO WATER (…", "list": "1", "number": 1}]}
+
+{"at_mm": [109.652, 454.954], "width_mm": 0, "room_mm": 0, "type": "T92", "own_type": true,
+ "paragraphs": [{"text": "Vertical"}, {"text": "NEd,ser", "sub": [[1, 6]]}]}
 ```
 
 * `at_mm`: the top left of the first line's capitals (the top middle with `align: "centre"`).
-  `width_mm`: where the text wraps. `room_mm`: how far down it may reach.
+  `width_mm`: where the text wraps; 0: nowhere, each paragraph is a line of its own (a cell).
+  `room_mm`: how far down it may reach; 0: nothing is said about that.
 * `list`: `"1"` numbered, `"a"` lettered; `number`: the item's place in its list; `level: 1`: one
   step in (a list under a list, or a line in with an item's text). `"\n"` in a text starts a new
   line of the same paragraph; an empty text is an empty line.
+* `type`: the text style of its letters, bold where that is; without it they are those of most of
+  the element's lines. `own_type: true`: the note keeps to that size whatever text type the user
+  chose for all notes - a cell has no room for larger letters, and an opaque note would hide the
+  rules around it.
+* `italic: true`: the paragraph is slanted. `sub`, `sup`: the letters of the paragraph set low and
+  high, each `[where they start in its text, how many]`.
 
 ## Fidelity notes
 

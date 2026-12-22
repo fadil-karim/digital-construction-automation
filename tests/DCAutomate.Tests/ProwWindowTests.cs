@@ -242,8 +242,8 @@ namespace DCAutomate.Tests
                     Assert.Equal(bv.Rect[3], back[1], 6);
                 }
             }
-            Assert.Equal(1531, texts);
-            Assert.Equal(14396, paths);
+            Assert.Equal(1531 + 551, texts);                                     // the schedule of bearings has 551 pieces of text
+            Assert.Equal(14396 + 184, paths);                                    // and 184 rules
             ProwBoard.Sheet s15 = Board.Value.Sheet("S-0015");
             Assert.Equal(1262, s15.Items.Count(it => it.Flattened));
             Assert.Equal(9, s15.Items.Count(it => it.Generated));
@@ -275,7 +275,8 @@ namespace DCAutomate.Tests
             Assert.Single(page, b => b.Type == "register");
             Assert.Single(page, b => b.Type == "hatches");
             ProwBoard.HandoverBlock checks = Assert.Single(page, b => b.Type == "checks");
-            Assert.Equal(15, checks.Checks.Count);
+            // the sixteenth came with the schedule of bearings: the cell its PDF cuts off (ProwScheduleTests)
+            Assert.Equal(15 + 1, checks.Checks.Count);
             Assert.Contains(checks.Checks, c => c.Name == "Section A-A is drawn from the other side");
             Assert.All(checks.Checks, c => Assert.NotEmpty(c.Runs));
             ProwBoard.HandoverBlock table = Assert.Single(page, b => b.Type == "table");

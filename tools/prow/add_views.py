@@ -275,7 +275,8 @@ def board_details(sid, d, recs, styles, hatch, new, moved):
     recs[first:first] = list(drawn.values())
     tables = [{x['id']: x for x in styles[k]} for k in ('lines', 'texts')] + [regions]
     for e, detail in new:
-        r = items.item(e, len(mine), 'Drawn again from the picture (#%s)' % detail.source.split('/')[1], tables, drawn)
+        about = getattr(detail, 'about', None) or 'Drawn again from the picture (#%s)' % detail.source.split('/')[1]
+        r = items.item(e, len(mine), about, tables, drawn)
         if e['id'] != '%s/%d' % (sid, r['i']):
             raise SystemExit('%s is item %d on the dashboard' % (e['id'], r['i']))
         r['v'] = e['view']
@@ -284,7 +285,7 @@ def board_details(sid, d, recs, styles, hatch, new, moved):
         mine.append(r)
         recs.append(r)
     stats = recs[0]['stats']
-    sources = {detail.source for _, detail in new}
+    sources = {detail.source for _, detail in new if not getattr(detail, 'about', None)}     # the pictures drawn again
     stats['images'] -= sum(1 for e in d['elements'] if e['id'] in sources and e['category'] == 'image')
     stats['redrawn'] = len(sources)
 
@@ -558,7 +559,8 @@ function itemDesc(it) {"""),
   <ol class="checks">
     <li><b>Durbar plate, 400 or 350?</b>A red 350 is written over the 400 on S-0033's durbar plan. The figures under it add up to 400 (85 + 40 + 75 + 50 + 100 + 50) and S-0033 says 400 three times, so the redrawn plan and section keep 400.</li>
     <li><b>Redrawn details on S-0033 that don't agree</b>The section calls the angle 200x20x10 and Detail 2 calls it L200x200x10; it is drawn 200 × 200 × 10. The stubs lie flat on the joint plan (200 wide) and stand upright in section A-A (200 deep). The capping plate starts 120 from the back of the wall on the plan and about 173 in the section. The 1785 on the plan starts 180 short of the extended panel, which is 1605 long.</li>
-    <li><b>Bearing plinth section on S-0011</b>The copied section's 700 wide bearing plates don't fit between 350 and 350, so the bearing is drawn to the plan beside it (300 plates, 200 pad). Its beam is still the 300 × 500 of the copied section, where S-0020 and S-0033 now have the 200 × 100.</li>"""),
+    <li><b>Bearing plinth section on S-0011</b>The copied section's 700 wide bearing plates don't fit between 350 and 350, so the bearing is drawn to the plan beside it (300 plates, 200 pad). Its beam is still the 300 × 500 of the copied section, where S-0020 and S-0033 now have the 200 × 100.</li>
+    <li><b>Bearing schedule, item 64 for bearing C</b>The schedule's PDF (TBC-1 P01) cuts bearing C's special requirements off at the foot of their cell, after "not less than 6 kN (PD". The table on S-0011 finishes the sentence with "6703 cl. 4.4.2).", the words bearing B's ends with, and the row is a line taller for it. Have it confirmed against the spreadsheet the PDF was made from.</li>"""),
     ("""function say(t) { $('#expmsg').textContent = t; }""",
      """function say(t) { $(document.body.classList.contains('info') ? '#patmsg' : '#expmsg').textContent = t; }"""),
     ("""// ---------------------------------------------------------------- handover register""",
@@ -595,6 +597,14 @@ async function renderHatches() {
 SCHEMA_PATCHES = [
     ("""  `dash_mm` uses positive numbers, starting with a dash.""",
      """  `dash_mm` uses positive numbers, starting with a dash. L80 to L83 came with the redrawn details."""),
+    ("""* `texts[]`: `{id: "T17", name, font: "Arial", bold, size_pt, font_size_mm, cap_height_mm, width_factor, colour, uses}`.
+  One `TextNoteType` each. `font_size_mm` is the em size on paper; `cap_height_mm` the height of a
+  capital letter. Find out which of the two Revit's Text Size means, by measuring a test note.""",
+     """* `texts[]`: `{id: "T17", name, font: "Arial", bold, italic?, size_pt, font_size_mm, cap_height_mm, width_factor, colour, uses}`.
+  One `TextNoteType` each. `font_size_mm` is the em size on paper; `cap_height_mm` the height of a
+  capital letter. Find out which of the two Revit's Text Size means, by measuring a test note.
+  T91 to T97 came with the schedule of bearings. Its slanted one and the one of its small letters
+  are there to show the PDF's lines; in Revit those are a note's formatting (see Note)."""),
     ("""* `fill_patterns[]`: `{id: "MK-CROSS", region, dxf_name, grids: [FillGrid], pat: ".pat text"}`.
   Drafting patterns at paper scale. Each grid is""",
      """* `fill_patterns[]`: `{id: "MK-CROSS", region, dxf_name, dxf_scale, name: "PRoW Fill Crosshatch",
@@ -624,6 +634,13 @@ elements that are the view's own title). Those also say, where it is so:
 (`author` "redrawn"; `markup` is the picture's name with a number: `FOXLFDEBQQBFDMGO.12`). The
 details that sat on the PDFs as pictures are drawn by `tools/prow/details.py`: hatches first, then
 linework, dimensions and notes, measured to read right at their view's scale.
+
+The schedule of bearings on S-0011 is the engineer's own (`author` "schedule"; `markup` is the name
+of the empty box AK kept for it, with a number): `tools/prow/read_schedule.py` reads its PDF into
+`tools/prow/bearing_schedule.json`, and `tools/prow/schedule.py` sets that out in the box, a little
+smaller than on the PDF so that it fits: one element with every rule of the table, then one per
+cell. A cell's `texts` are its words where the PDF has them, its `comment` the words in one line,
+and its `notes` the one Revit note it makes.
 """),
     (""""texts": [Text], "lines": [Line], "ellipses": [Ellipse], "regions": [Region], "fills": [Fill],
  "masks": [Mask], "leaders": [Leader], "text_frame_mm": [[x, y], …],
@@ -661,20 +678,31 @@ anticlockwise from the first angle to the second.
 **Region** (a filled region):
 """),
     ("""## Fidelity notes
-""", """**Note** (the notes copied in from other drawings): the Revit notes the element's text makes up, so
-that nobody has to guess from the lines. `texts` still holds the lines as they are on the PDF.
+""", """**Note** (the notes copied in from other drawings, and the cells of the schedule of bearings): the
+Revit notes the element's text makes up, so that nobody has to guess from the lines. `texts` still
+holds the lines as they are on the PDF.
 
 ```json
 {"at_mm": [595.905, 120.487], "width_mm": 87.381, "room_mm": 48.189, "align": "centre"?,
  "paragraphs": [{"text": "CONSTRUCTION", "bold": true},
                 {"text": "WORKING IN OR NEAR TO WATER (…", "list": "1", "number": 1}]}
+
+{"at_mm": [109.652, 454.954], "width_mm": 0, "room_mm": 0, "type": "T92", "own_type": true,
+ "paragraphs": [{"text": "Vertical"}, {"text": "NEd,ser", "sub": [[1, 6]]}]}
 ```
 
 * `at_mm`: the top left of the first line's capitals (the top middle with `align: "centre"`).
-  `width_mm`: where the text wraps. `room_mm`: how far down it may reach.
+  `width_mm`: where the text wraps; 0: nowhere, each paragraph is a line of its own (a cell).
+  `room_mm`: how far down it may reach; 0: nothing is said about that.
 * `list`: `"1"` numbered, `"a"` lettered; `number`: the item's place in its list; `level: 1`: one
   step in (a list under a list, or a line in with an item's text). `"\\n"` in a text starts a new
   line of the same paragraph; an empty text is an empty line.
+* `type`: the text style of its letters, bold where that is; without it they are those of most of
+  the element's lines. `own_type: true`: the note keeps to that size whatever text type the user
+  chose for all notes - a cell has no room for larger letters, and an opaque note would hide the
+  rules around it.
+* `italic: true`: the paragraph is slanted. `sub`, `sup`: the letters of the paragraph set low and
+  high, each `[where they start in its text, how many]`.
 
 ## Fidelity notes
 """),

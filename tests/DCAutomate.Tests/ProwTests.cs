@@ -33,7 +33,8 @@ namespace DCAutomate.Tests
         {
             Prow.DataSet ds = Data.Value;
             Assert.Equal(10, ds.Sheets.Count);
-            Assert.Equal(2521 + 205, ds.Sheets.Sum(s => s.Elements.Count));    // Bluebeam's, and the pasted details drawn again
+            // Bluebeam's, the pasted details drawn again, and the schedule of bearings (its rules, and its 439 cells)
+            Assert.Equal(2521 + 205 + 440, ds.Sheets.Sum(s => s.Elements.Count));
             var views = ds.Sheets.ToDictionary(s => s.Id, s => s.Views.Count);
             Assert.Equal(0, views["S-0010"]);
             Assert.Equal(11, views["S-0015"]);
@@ -41,7 +42,7 @@ namespace DCAutomate.Tests
             Assert.Equal(4, views["S-0031"]);
             Assert.Equal(51, views.Values.Sum());
             Assert.Equal(83, ds.Styles.Lines.Count);
-            Assert.Equal(90, ds.Styles.Texts.Count);
+            Assert.Equal(90 + 7, ds.Styles.Texts.Count);                         // seven came with the schedule of bearings
         }
 
         [Fact]
@@ -1057,7 +1058,8 @@ namespace DCAutomate.Tests
         [Fact]
         public void The_copied_notes_say_what_the_pdf_says_word_for_word()
         {
-            Assert.Equal(Copied.OrderBy(x => x), Data.Value.Sheets.SelectMany(s => s.Elements).Where(e => e.Notes.Count > 0)
+            // (the cells of the schedule of bearings are notes of another kind, each in its own letters: ProwScheduleTests)
+            Assert.Equal(Copied.OrderBy(x => x), Data.Value.Sheets.SelectMany(s => s.Elements).Where(e => e.Notes.Count > 0 && !e.Notes[0].OwnType)
                                                      .Select(e => e.Id).OrderBy(x => x));
             foreach (string id in Copied)
             {
@@ -1205,7 +1207,7 @@ namespace DCAutomate.Tests
             List<Prow.Element> all = Data.Value.Sheets.SelectMany(s => s.Elements).ToList();
             Assert.Equal(5, all.Count(e => e.Category == "image"));
             Assert.All(all.Where(e => e.Category == "image"), e => Assert.True(e.Excluded && e.Replaced, e.Id));
-            Assert.Equal(40, all.Count(e => e.Excluded));
+            Assert.Equal(40 + 4, all.Count(e => e.Excluded));                    // and the four marks that kept the place of the schedule of bearings
             Assert.All(all.Where(e => e.Excluded), e => Assert.True(e.Replaced && !ProwPlan.Wanted(e, new ProwPlan.Options
                 { Sketch = true, Snapshots = true, Titles = true }), e.Id));
             // the only content of other drawings left to choose: the example detail and the deck plan

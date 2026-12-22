@@ -22,6 +22,8 @@ Two things the Revit side needs:
 """
 import math
 
+import schedule
+
 DATE = '2026-12-21 12:00'
 BY = 'redrawn'
 
@@ -579,7 +581,10 @@ def plinth_section(st):
     return d
 
 
-DETAILS = (section_a, durbar_plan, angle_elevation, joint_plan, pile_head, pile_schedule, pile_loads, plinth_section)
+# the schedule of bearings (schedule.py) is no picture drawn again, but comes in the same way; it
+# is last, so that the pieces of the others keep their numbers
+DETAILS = (section_a, durbar_plan, angle_elevation, joint_plan, pile_head, pile_schedule, pile_loads, plinth_section,
+           schedule.bearing_schedule)
 
 
 # ================================================================ what the drawings replace
@@ -595,6 +600,7 @@ RETIRED = {
 RETIRED.update(('S-0033/%d' % n, WORKED) for n in (11, 12, 13, 14, 15, 138, 139))
 RETIRED.update(('S-0040/%d' % n, WORKED) for n in range(65, 81))
 RETIRED.update(('S-0011/%d' % n, WORKED) for n in range(34, 40))
+RETIRED.update((i, schedule.STOOD) for i in schedule.PLACE)
 MOVED = 'Moved from over the pasted picture to the detail drawn again'
 
 # the filled region types of the drawings (their patterns are in hatches.py) and the new layers
@@ -734,6 +740,7 @@ def build(styles, sheets, index):
             raise SystemExit('styles.json has a line style %s already' % i)
         lines[i] = {'id': i, 'name': name, 'colour': colour, 'weight_mm': weight, 'dash_mm': dash, 'layers': [], 'uses': 0}
         styles['lines'].append(lines[i])
+    schedule.text_styles(styles)
     texts = dict((t['id'], t) for t in styles['texts'])
     regions = dict((r['id'], r) for r in styles['region_types'])
     for i, pattern, colour in REGIONS:
@@ -751,7 +758,8 @@ def build(styles, sheets, index):
         if float(view['scale']) != d.scale:
             raise SystemExit('%s is drawn 1:%g and its view is 1:%g' % (d.name, d.scale, view['scale']))
         for n, e in enumerate(d.elements(), 1):
-            e.update(id='%s/%d' % (d.sheet, len(sheet['elements'])), markup='%s.%d' % (source['markup'], n), author=BY, date=DATE, view=d.view)
+            e.update(id='%s/%d' % (d.sheet, len(sheet['elements'])), markup='%s.%d' % (source['markup'], n),
+                     author=getattr(d, 'by', BY), date=getattr(d, 'date', DATE), view=d.view)
             in_order(e)
             if e['id'] in by_id:
                 raise SystemExit('there is an element %s already' % e['id'])
