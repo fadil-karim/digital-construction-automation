@@ -59,6 +59,7 @@ content/                     shipped next to the DLLs in every version folder
   icons/<PanelKey>/          button icons (<Name>.png + <Name>.dark.png)
   dashboard/                 the utilities and drainage 3D dashboards (self-contained HTML apps)
   bridge/                    the Bridge Builder page
+  prow/                      PRoW Bridge: the markup set (revit/) and what the window shows of it (dashboard/data, dashboard/img)
   ProjectSetup/configs/      Project Setup's bundled default.json
 src/DCAutomate/              the add-in (one assembly per Revit year): ribbon, commands, dialogs
   Framework/                 commands, dialogs, output window, ribbon building
@@ -108,7 +109,7 @@ The tab, in ribbon order:
 | Site | Place at Coordinates, Element Coordinates, Move to Coordinates |
 | Bridges | Bridge Builder, Build Bridge, Update Bridges, Delete Bridges |
 | CAD Coordination | Copy CAD Lines |
-| PRoW Bridge | Dashboard, Create Sheets, Drafting Views, Copy Markups, Place Views |
+| PRoW Bridge | PRoW Bridge - the window that builds the PRoW markups; Create Sheets, Drafting Views, Copy Markups and Place Views are in its More menu |
 
 ## Panels
 
@@ -1308,9 +1309,15 @@ markups of the PRoW bridge drawings, read off the PDFs as geometry in
 millimetres on the page, with the drawing register and the engineer's
 notes. Every marked-up sheet is bundled into views, one for each drawing
 on it (a plan, a section, a detail), each with its title, its scale and
-its rectangle on the page. Those views are what the buttons make drafting
-views and viewports from; markups that belong to no view are the sheet's
-"notes outside the views".
+its rectangle on the page. Those views are what the panel builds: each
+becomes a view in Revit with the engineer's (AK's) markups drawn in it,
+on its sheet where it is on the PDF. Markups that belong to no view are
+the sheet's own notes.
+
+The set also knows what AK drew to say where things are: the grid bubbles
+on the plans and the section marks (A-A, B-B, C-C) with the way their
+arrows point. Plans are lined up by the first and sections are cut from
+the second.
 
 What the PDFs only hold as a picture, or as a piece copied in from
 another drawing, is in the set drawn again, so it is built like the rest:
@@ -1320,30 +1327,234 @@ another drawing, is in the set drawn again, so it is built like the rest:
   and the plan of the joint; on S-0040 the pile head detail, the pile
   schedule and the pile loads table; on S-0011 the bearing plinth section.
   Each is in the view the picture was in. The picture, and the marks drawn
-  over it, stay in the dashboard under *Show removed lines*.
+  over it, are shown in the window in grey dashes with *Never drawn*
+  ticked.
 * The notes copied in - the safety box on seven sheets, S-0040's
   foundation and piling notes, S-0011's bearing replacement notes - as
   notes and lists, word for word.
 
 Two copied pieces stay as they were, for reference: the example detail on
-S-0011 and the steelwork plan on S-0021 (*Snapshots*, unticked).
+S-0011 and the steelwork plan on S-0021 (*Content copied from other
+drawings*, unticked).
 
-**Dashboard** - opens the PRoW dashboard
-(`content\prow\dashboard\index.html`) in the browser: every sheet with
-its markups over the PDF and the views it is bundled into outlined and
-labelled, the register and the notes. It runs offline from the installed
-copy.
+**PRoW Bridge** - the panel's one button. It opens the PRoW Bridge window,
+which stays open beside Revit while you work: click in Revit, click in
+the window, in any order. Pressing the button again brings the window
+back to the front. The window reads the model each time you come back to
+it (F5 reads it again), and whatever it does there is one undo step in
+Revit, named `DCAutomate: PRoW Bridge - ...`. What the browser dashboard
+and the four buttons of earlier versions did is in it, and three things
+they could not do: it knows what is left, it lines AK's drawings up with
+the views of the model, and it builds the sections AK marked.
 
-Its Handover page lists what is worth checking before drawing up - where
-the redrawn details do not agree with each other or with another sheet
-among it - and has the *hatch patterns for Revit*: every hatch on the
-PDFs, those inside the pasted details included, as a Revit fill pattern at
-its size on paper. *Save the pattern file* saves the 25 of them as
-`PRoW hatches.pat` (also in `content\prow\revit`). In Revit: Manage >
-Additional Settings > Fill Patterns, pick Drafting and click New, then
-Custom and Browse (Import in some versions) to the file; Revit lists its
-patterns and takes one at a time - leave its scale at 1. A filled region
-type then picks the pattern by its name.
+*The window.*
+
+* *At the top:* how far the set is - `1,095 of 1,854 markups drawn · 756
+  to go · 3 Revit would not draw` - and under it **Needs you**: what only
+  you can do, most pressing first (`2 sheets to create`, `5 views to line
+  up`, `3 sections waiting for a height`, `4 markups Revit would not
+  draw`). On the right the three pages - *Sheets*, *Export*, *Hand-over
+  and checks* - then *Build what's missing* and *More*.
+* *On the left:* every sheet of the set with a small picture of it and
+  where it stands - `Not in the model yet`, `12 markups to go`, `All
+  drawn`, `Nothing to draw` - and drawn of wanted beside it. Click one to
+  bring it to the front of the window. Under the list, *Also draw*: the
+  three kinds of markup that are left out unless ticked (see *Leaving
+  things out*).
+* *In the middle:* the sheet, drawn from the markups themselves on the
+  PDF's page. The wheel zooms about the pointer, dragging moves the
+  sheet, *Fit* shows all of it and *Zoom to view* the view selected.
+  Every markup is in the colour of where it stands - to draw, waiting for
+  its view, refused by Revit, drawn, on the sheet already, left out - and
+  the line under the sheet counts each. Above the sheet: *PDF as marked
+  up* shows the page as it came instead, *Only what's left* hides what is
+  done, *Colour by state* off shows the markups as the PDF has them,
+  *View frames* the outline and name of each view, *Never drawn* what a
+  redrawn detail replaced and the arrows Revit draws as the leaders of
+  their notes. The pointer's place on the page, in millimetres, is at the
+  bottom right.
+* *On the right:* the sheet's number, title and progress with *Build
+  what's missing on this sheet* and *Open in Revit*; then a row for *The
+  sheet itself* - its notes, lists and tables outside every view - and a
+  row for each view. A row says where its view stands and what it needs
+  next, has that as its button, and everything else it can do under
+  *More*. Click a row, a view's frame or a markup and the panel at the
+  bottom says what it is.
+* *At the foot:* what the last job said. *Show the report* opens what was
+  made, what was left and why, line by line; *Copy* copies it. The window
+  writes nothing to the output window.
+
+While Revit is at work, or waiting for you to click there, a yellow bar
+says so (`Waiting for you in Revit: click the same point in the section -
+Esc there gives up`) and the buttons wait.
+
+*What a view needs.* A view of the markup set is drawn in one Revit view,
+its home:
+
+* A detail, a schedule, a key or a block of notes has nothing of the
+  model in it: its home is a drafting view, made for it and named in
+  capitals after its sheet and title (`S-0033 - DURBAR FIXING DETAIL -
+  PLAN`), at the scale AK drew at. *Make its drafting view* makes it,
+  draws its markups in it and places it on the sheet where it is on the
+  PDF.
+* A plan, a section or an elevation shows the model, so its home is a
+  view of the model, lined up with AK's drawing. AK's notes, lines,
+  hatches and dimensions are then drawn on top of the model, and AK's own
+  grid bubbles and section marks are left out - the model has its own.
+  *Draw it as a drafting view instead* is always under *More* for a view
+  you do not want cut from the model, and a drafting view made by an
+  earlier version counts as its home until a view of the model takes
+  over.
+
+A markup counts as drawn only in the home its view has now. When a view
+of the model takes over from a drafting view, the drafting view comes off
+the sheet and is kept in the model; nothing is drawn twice.
+
+*Lining a plan up.* Open your plan in Revit, or put it on the sheet, and
+its row offers *Line up '<its name>'*. The window tries, in this order:
+
+1. The grids AK drew. Where two of them cross on AK's drawing is where
+   the model's grids of the same names cross, so two crossings settle
+   place and turn, and one crossing settles the place with the turn taken
+   from the way the grids run. The scale stays AK's. Crossings that fall
+   outside what your plan shows mean it is the plan of the other
+   abutment: it is refused, and says so.
+2. Its place on the sheet, where the plan sits on the sheet as it does on
+   the PDF.
+3. Else *Line up '<its name>' by clicking…*: click two points on AK's
+   drawing in the window, well apart - two corners of the abutment, say -
+   and then the same two in Revit. A click in the window snaps to the
+   ends and corners of the markups. Two points that are more than 15 %
+   further apart or closer together in the model than on the drawing are
+   not the same two points, and are refused.
+
+Once it is lined up, in the same undo step, the plan is moved on its
+sheet to where AK drew it - never a pinned one - and AK's markups are
+drawn in it. Your plan's scale and crop region are never changed: where
+they differ from AK's drawing the row says so (`At 1:25; AK drew this at
+1:20`, `Turned 37° against AK's drawing`, `The grids are 40 mm from
+where AK drew them`). A plan turned a quarter turn is turned on the
+sheet; any other turn is reported and left to you. How a view was lined
+up is kept in the model, so it stays lined up for everybody who opens
+it. *Forget this view* takes away what was drawn there and frees the
+view; the view itself stays.
+
+A section or an elevation you cut yourself is lined up the same way: by
+its place on the sheet, or by one click on AK's drawing and the same
+point in Revit. It is moved, not cropped or rescaled.
+
+S-0040's pile layout is shown in two parts, one for each abutment. It is
+drawn whole in one drafting view until one of the parts is lined up with
+a plan of its own; from then on each part's markups go into its plan and
+the title, which lies in neither, goes on the sheet.
+
+*Sections from AK's marks.* A section whose mark (A-A, B-B, C-C) is on a
+view that is lined up says `Ready to build from the A-A mark on PLAN ON
+WEST ABUTMENT`. *Build section* cuts the model along AK's line, looking
+the way the arrows point, at the scale AK drew at - 1:20 for the abutment
+sections, whatever their titles say - and names it in capitals as its
+drafting view would be named. Two things about it:
+
+* Where AK's drawing of the section shows two grids the other way round
+  than the arrows would have them, AK drew it from the other side: the
+  section is built that way, to match the drawing, and the row says so.
+* It cannot know how high AK's drawing sits, so it stays off its sheet
+  with nothing drawn in it until you say. *Set height…* asks for one
+  point on AK's drawing in the window - the top of a wall, a corner of
+  the pile cap - and then for the same point in the section in Revit.
+  The section is then cropped to AK's view, placed on the sheet where AK
+  drew it, and everything AK drew is drawn on top: lines, hatches, notes
+  and dimensions. The drafting view that stood there before comes off
+  the sheet and is kept. The height is remembered when the section is
+  built anew.
+
+A section AK gave no mark for (Section A on S-0030) has *Pick the cut…*:
+with a plan in front in Revit you click the two ends of the cut and then
+the side it looks at. The same works on a section or an elevation, for an
+upright cut. A mark AK drew on a section is built from that section once
+it is lined up and has its height - sections off a section.
+
+*Build what's missing* - on a sheet's head for that sheet, at the top for
+everything - does all of the above that needs no click from you, as one
+undo step: the drafting views that are missing, the sections whose marks
+are on views that are lined up, the hatch patterns, every markup that is
+wanted and not drawn yet, and every view that is not on its sheet. What
+it could not do without you is in the report and in the line at the top.
+Sheets are made by *Create Sheets…* (the button of a sheet that is not in
+the model, and under *More*).
+
+A row's other buttons: *Draw N markups* draws what is missing in that
+view and *Try N again* what Revit refused; *Draw again* takes away what
+the panel drew there and draws it afresh; *Take away what was drawn*
+only takes away; *Place on the sheet* puts the view where AK drew it;
+*Open in Revit* brings the view or the sheet to the front there, and
+*Show in Revit*, on a markup that is drawn, selects what was drawn from
+it.
+
+*Leaving things out.* Click a markup on the sheet to see what it is - its
+kind, layer, view, author and date, where it stands and why - and untick
+*Draw this* to leave it out; *Back to the rules* forgets the tick. A
+view's row has *Draw this view* for the whole view. Three kinds are off
+or on as a whole, under the list of sheets: *Bridge and ground sketched
+to scale*, *Content copied from other drawings* and *The view titles AK
+wrote*. A markup ticked by hand is drawn whatever its kind; the fields of
+the title block stay out unless ticked on, since the sheet's parameters
+write those. What is left out does not count as left to do, is not built
+and is not exported. The ticks on markups and views are kept in the
+model, so they are the same for everybody who opens it; the three kinds
+are your own setting, the one the dialogs use. Something left out after
+it was drawn stays until *Draw again* or *Take away what was drawn*; its
+row says how many there are.
+
+*Hatches.* The first build makes the 25 PRoW fill patterns and a filled
+region type for each way AK used one (named after its pattern, black,
+with ` - Opaque` after it where AK had it hide what is behind), so every
+hatch comes out as AK drew it. A type the model has under the name
+already is used as it is. *More > Make the hatches* does only that.
+*More > Hatches* chooses between *Each hatch its own PRoW pattern and
+region type* and one type of the model's for all of them, as earlier
+versions drew them. *More > Text*, *White boxes* and *Solid fills* pick
+the types for those; the white boxes stay `White` where the model has
+it.
+
+*Export* - the second page. The sheet stays in the middle; on the right:
+
+* *What goes into the DXF file*: this sheet at the size it is on paper;
+  one view at its own scale with its base point at 0,0; an area you drag
+  on the sheet, with a base point you pick (it snaps to the markups) and
+  a scale you type; or every sheet, each into a file of its own in a
+  folder you choose.
+* *Text heights in the file*: the height of the capitals, which is what
+  CAD calls the text height, or the font size.
+* *Layers*: each with what it holds on this sheet, the filled regions
+  pattern by pattern; the sketch geometry and the snapshots start off.
+* What will be written is counted before you save, and *Save the DXF
+  file…* writes it. The files are the ones the dashboard of earlier
+  versions saved, byte for byte, for the same choices.
+* *Save the text list…* saves the words of every markup of every sheet
+  as a CSV file for a spreadsheet; *Save the hatch pattern file…* saves
+  `PRoW hatches.pat`.
+
+What is left out of the drawing is left out of the files.
+
+*Hand-over and checks* - the third page: where the design stands, the
+drawing register with what is edited and what is new, the hatch patterns
+drawn out with *Make the hatches* and *Save the pattern file…*, the
+construction sequence on S-0015, the checks worth doing before drawing
+up - where the redrawn details do not agree with each other or with
+another sheet among them - and the notes for the hand-over. To load the
+patterns by hand instead: Manage > Additional Settings > Fill Patterns,
+pick Drafting and click New, then Custom and Browse (Import in some
+versions) to the file; Revit lists its patterns and takes one at a time -
+leave its scale at 1.
+
+*The dialogs of before.* *More > Create Sheets…*, *Drafting Views…*,
+*Copy Markups…* and *Place Views…* open the four dialogs the panel had up
+to v1.9. They work as they did, on the same markups, with the same types
+and ticks, and report in the output window; the window waits while one
+is open and reads the model again when it closes. Should the window not
+open on a machine, the button offers these four instead and gives the
+reason.
 
 **Create Sheets** - brings the model's sheets in line with the register:
 it makes the sheets of the drawings the model does not have, and gives
@@ -1427,6 +1638,10 @@ the view's scale. Two options:
 * *Place each view on its sheet, where it is on the PDF* - as Place Views
   does it.
 
+It makes a drafting view for any view ticked, a plan or a section too:
+the window then counts that drafting view as the view's home until a
+view of the model takes over.
+
 A drafting view made before is used again - found by its name in any case,
 else by its name with spaces and punctuation set aside, else by the
 markups drawn in it - its scale stays, and what was drawn in it from the
@@ -1476,7 +1691,7 @@ same on a sheet, and the output counts them. A name that differs from
 Drafting Views' only in case goes into capitals. What was left unticked is
 remembered; a view found later starts ticked. One undo step.
 
-How the markups are drawn, by all three:
+How the markups are drawn, by the window and the dialogs alike:
 
 * Text is a text note per paragraph in the type chosen for all of them:
   `General Notes - (Opaque)` where the model has it, else - or with
@@ -1516,34 +1731,44 @@ How the markups are drawn, by all three:
   which.
 * Lines are detail lines in Thin, Medium or Wide Lines by their weight,
   Hidden or Centre lines where they are dashed; curves stay smooth.
-* Hatched regions keep their outline and the white boxes that hide things
-  on the PDF are drawn over them, both in `White` where the model has it;
-  small solid fills are solid black. Each has a list of the model's filled
-  region types; picking the first item gives the model's default type for
-  hatches, a white masking type for the boxes ("PRoW Mask") and a solid
-  black one for the fills.
-* The types picked are remembered by all three buttons.
+* Hatched regions keep their outline and are filled with AK's pattern,
+  as a PRoW fill pattern and region type of its own (*Hatches*, above);
+  with one type picked for all of them they are drawn in that - `White`
+  where the model has it, as earlier versions drew them. The white boxes
+  that hide things on the PDF are drawn over them in `White` where the
+  model has it; small solid fills are solid black. Each has a list of the
+  model's filled region types; PRoW's own gives the model's default type
+  for hatches, a white masking type for the boxes ("PRoW Mask") and a
+  solid black one for the fills.
+* The types picked are the same for the window and the dialogs, and are
+  remembered.
 * Left out: the pictures and marks the redrawn details replace, view
-  titles written on the markups when *View titles* is unticked, sketches
-  and snapshots unless ticked.
+  titles written on the markups unless *The view titles AK wrote* is
+  ticked, sketches and snapshots unless ticked, the fields of the title
+  block, what was ticked out by hand - and, in a view of the model, AK's
+  grid bubbles and section marks.
 * Everything drawn carries the markup it came from (Extensible Storage,
   schema `PRoWMarkup`); that is how drawing again replaces instead of
-  doubling.
+  doubling, and how the window knows what is drawn. A view of the model
+  carries how it was lined up (schema `PRoWView`), and the model carries
+  the ticks and what Revit refused (schema `PRoWBridge`).
 
-The output window lists what was made, what Revit refused and why, and
-the new types.
+The window's report, and the output window for the dialogs, list what was
+made, what Revit refused and why, and the new types. What Revit refused
+is marked on the sheet in the window until it is drawn.
 
 Scales: the sketches on five drawings were measured in Bluebeam at 1:20
 while their titles say 1:10, 1:25 or 1:50 (S-0031, S-0032, S-0033's V1
-and V3, S-0040's V1; the dashboard's notes say so). Their views are made
+and V3, S-0040's V1; the hand-over page says so). Their views are made
 at 1:20, the scale they are drawn at on the sheet, so every dimension
-reads as written; the tree and the dashboard show the title's scale
-beside it ("1:20 (titled 1:25)").
+reads as written; the window and the dialogs' trees show the title's
+scale beside it ("1:20 (titled 1:25)").
 
 Revit 2022 cannot say exactly where a view lands on its sheet: there a
 viewport is placed, and markups are copied through it, by the middle of
-the view's crop region or of what it shows, and the output says to check
-them against the PDF.
+the view's crop region or of what it shows, and the report says to check
+them against the PDF. Nor can it turn a viewport by a quarter turn: a
+plan that lies turned is reported there and left to you.
 
 ## Settings keys
 
@@ -1573,8 +1798,9 @@ Written by the Settings dialog to `%APPDATA%\pyRevit\pyMEP_settings.json`
 | `topfam_label` / `topfam_delete` | Family at Pipe Top: last family type used, and whether the original is deleted afterwards |
 | `lines_*` | Lines to Pipes dialog memory (style, workset, segment, dia, default gradient, invert, types) |
 | `prow_draft_views` / `prow_draft_markups` / `prow_draft_place` | DCAutomate's own: PRoW Bridge > Drafting Views - the views ticked, and whether to draw their markups and place them on their sheets |
-| `prow_titles` / `prow_sketch` / `prow_snapshots` / `prow_copy_replace` | DCAutomate's own: PRoW Bridge - the markup options Drafting Views and Copy Markups share, and Copy Markups' "replace what was copied before" |
+| `prow_titles` / `prow_sketch` / `prow_snapshots` / `prow_copy_replace` | DCAutomate's own: PRoW Bridge - the kinds of markup the window (*Also draw*), Drafting Views and Copy Markups draw or leave out, and Copy Markups' "replace what was copied before" |
 | `prow_text_type` / `prow_region_type` / `prow_mask_type` / `prow_fill_type` | DCAutomate's own: PRoW Bridge - the types picked for text, hatched regions, white boxes and solid fills, by name (blank: PRoW's own). Not set: `General Notes - (Opaque)` and `White` where the model has them |
+| `prow_own_hatches` | DCAutomate's own: PRoW Bridge - each hatch drawn in a PRoW fill pattern and region type of its own (on unless turned off); off, every hatch in the type picked for hatched regions |
 | `prow_sheet_split` / `prow_sheet_caps` / `prow_sheet_fill` | DCAutomate's own: PRoW Bridge > Create Sheets - Sheet Number takes only the last part of the number, names in capitals, the other parameters filled in (all on unless turned off) |
 | `prow_place_skip` | DCAutomate's own: PRoW Bridge > Place Views - the views and sheet notes left unticked |
 
@@ -1641,6 +1867,8 @@ in `src/DCAutomate/Lib/<Class>.Revit.cs`.
 | `pymep_ribbon.py` | `DCAutomate.Core.RibbonPanels` + `DCAutomate.Framework.RibbonBuilder` | hideable panels, panel visibility |
 | `pymep_update.py` | `Updater` | GitHub download + deploy for Install Update and Settings > Updates |
 | - | `Prow`, `ProwPlan`, `ProwRevit` | DCAutomate's own, for PRoW Bridge: the markup set, what each markup is drawn as, the drawing in Revit |
+| - | `ProwStatus`, `ProwFit`, `ProwChoices`, `ProwEngine`, `ProwStore`, `ProwHatches` | PRoW Bridge: where every sheet, view and markup stands and what it needs next; lining a view up and framing a section; what was ticked out; the window's jobs in Revit; what is kept in the model; AK's hatches as fill patterns and region types |
+| - | `ProwBoard`, `ProwView`, `ProwJobs`, `ProwDxf`, `ProwExport`, `ProwPreview` | PRoW Bridge: the sheets as the window shows them, the window's wording and counts, its queue of jobs, the DXF file and the text list, and the made-up model the window is pictured on |
 
 [`docs/PORTING.md`](PORTING.md) has the full module -> class table.
 

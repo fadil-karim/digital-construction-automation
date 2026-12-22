@@ -31,7 +31,7 @@ content/                                 shipped next to the DLLs
   ribbon.json                            the whole ribbon: panels, buttons, tooltips, classes
   icons/<PanelKey>/<Name>.png            button icons (+ .dark.png)
   dashboard/  bridge/  ProjectSetup/     bundled HTML / JSON
-  prow/                                  PRoW Bridge: the markup set (revit/) and its dashboard (dashboard/)
+  prow/                                  PRoW Bridge: the markup set (revit/) and what the window shows of it (dashboard/data, dashboard/img)
 src/DCAutomate.Core/                     PURE logic - no Revit, no WPF (netstandard2.0)
   Py.cs  Json.cs  Config.cs ...          Python semantics, JSON, settings
   Lib/<Class>.cs                         pure halves of the lib modules
@@ -690,8 +690,9 @@ the 61 button titles and authors, the order of panels and buttons (the
 order pyMEP's startup hook sorted the tab into), all 37 dialog layouts
 apart from the root line carrying `x:Class`, and all 118 icons (byte for
 byte). The three bundled HTML pages differ only where visible text names
-the product. The panel after them, PRoW Bridge, with its five buttons, its
-two dialogs, its ten icons and its bundled pages, is DCAutomate's own (13.2).
+the product. The panel after them, PRoW Bridge, with its one button, its
+window, its two dialogs, its two icons and its markup set, is DCAutomate's
+own (13.2).
 
 ### 13.1 Left behind on purpose
 
@@ -935,16 +936,102 @@ are the only ones without a C# counterpart.
 **PRoW Bridge**
 
 * The whole panel is DCAutomate's own: no pyMEP script stands behind it,
-  so its buttons have no `source` in `content/ribbon.json` and there is
+  so its button has no `source` in `content/ribbon.json` and there is
   nothing to port it back from. It is the last panel, hideable like the
   others ("PRoW Bridge" in `RibbonPanels.HIDEABLE_PANELS`). `Prow` reads
   the markup set, `ProwPlan` decides what each markup is drawn as (both
   pure, tested in `ProwTests`), `ProwRevit` draws it.
+* The panel has one button, `ProwBridgeCommand`, which opens
+  `UI/ProwBridgeWindow` and returns: the window stays open beside Revit.
+  A window that outlives its command may not touch the model, so it is
+  written against an interface, `IProwHost` (`ProwHost.cs`, in Core): it
+  hands over a `ProwJob` and is called back with a `ProwResult` that
+  holds a fresh `ProwScan`, the facts of the model - which sheets and
+  homes it has, which markups are drawn where. In Revit the host is
+  `ProwSession` (`Commands/ProwBridge`), which raises an external event
+  and does the job in it through `ProwEngine`; one job at a time
+  (`ProwJobs`, in Core, is the window's queue), and a job may take as
+  long as somebody takes to pick a point. A job is one transaction group,
+  so one undo step, of steps that are each kept or undone on their own.
+  Revit's `ViewActivated` and `DocumentClosed` are subscribed once and
+  kept (taking them back is only allowed from a command); they do
+  nothing while no window is open. `Wpf.CloseStrays` closes every
+  tracked window when a command ends, so this one is set up untracked.
+* What the facts mean is worked out in Core, `ProwStatus.Of`: where each
+  markup stands (`ProwMark`), what each view needs next (`ProwStep`) and
+  which buttons its row gets (`ProwAction`, each carrying the job it
+  asks for). So the window has no rules of its own, the rules are tested
+  without Revit (`ProwWindowTests`), and what the window counts as left
+  is what a build draws: both go by `ProwPlan.FateOf` with
+  `ProwStatus.KeyOf` and `ProwStatus.OptionsFor`.
+* The window opens without Revit. Core carries a made-up model for it,
+  `ProwPreview`, another `IProwHost` whose jobs change its own scan the
+  way Revit would change the model. The build server opens the real
+  window on it and pictures it (`tools\pictures.ps1`, the `window` job,
+  `tests/DCAutomate.UiSmoke/Pictures.cs`, the shots in `shots.txt`); the
+  window's `Go(step)` walks it to what a picture should show, and
+  `ProwShotsTests` holds every shot to steps the window has and things
+  the set holds. `tools/prow/window_pictures.sh` fetches the pictures
+  from the job's log. Nothing under `UI/Prow*` may use a type of
+  Revit's, or this stops working.
+* A view of the set is drawn in one Revit view, its home: a view of the
+  model that carries a record of how AK's drawing lies on it
+  (`ProwFit.Record`), else the drafting view of its name. A markup counts
+  as drawn only in the home its view has now. `ProwFit` (pure, tested in
+  `ProwFitTests`) makes the records: a plan by the crossings of the grids
+  AK drew against the model's grids of the same names (two crossings give
+  place and turn, one gives the place and takes the turn from the way the
+  grids run; crossings outside the view's crop are the other abutment and
+  are refused), by where the view sits on its sheet, or by two clicked
+  points (refused where they are more than 15 % further apart or closer
+  in the model than on the drawing); a section or elevation by its place
+  on the sheet or one clicked point. The scale is always AK's
+  (`DrawScale`). The user's own view is never rescaled or cropped, and a
+  pinned viewport is never moved.
+* Sections: `ProwFit` frames one from AK's mark on a view that is lined
+  up - the cut line through the host's record, the look from the mark's
+  arrows, turned round where AK's drawing of the section shows two grids
+  the other way (`Settle`) - or from two picked ends and a side.
+  `ViewSection.CreateSection` takes the box as Autodesk documents it
+  (`BasisX` = -right, `BasisY` = up, `BasisZ` = the look, the cut plane
+  at `Min.Z`); which way the new view faces is read back, and the other
+  box is tried once before it is refused. Nothing can say how high AK's
+  drawing sits, so a built section stays off its sheet with nothing
+  drawn until one point is clicked on the drawing and picked in the
+  section (`SetHeight`); the height is in its record and survives
+  building it anew. `Selection.PickPoint` needs a work plane: one is set
+  in a step of its own, committed, before the pick.
+* In a view of the model AK's own grid bubbles and section marks are not
+  drawn (`role` "grid" and "cut" in the set): the model has its own.
+* The four dialogs of v1.5-v1.9 are still there, as `ProwSheetsTool`,
+  `ProwDraftingViewsTool`, `ProwCopyMarkupsTool` and `ProwPlaceViewsTool`:
+  commands in all but the ribbon button (`DcaCommand.RunFrom` runs one
+  from the window's external event, with its own dialogs, alerts and
+  output window). The window's More menu opens them, and the button
+  offers them when the window itself cannot be opened. They draw as v1.9
+  drew: `ProwWindowTests` pins what they choose for every sheet and
+  option.
+* The exports are the files the browser page of v1.9 saved, byte for
+  byte, for the same choices: `ProwDxf` writes the DXF, `ProwExport` the
+  list of texts. The page formatted its numbers with JavaScript, so
+  `Js.cs` holds JavaScript's number-to-text rules, for these exports
+  only, and `ProwBoard` reads the sheets' numbers through it (the
+  runtime's own reader is one step off on .NET Framework for a few of
+  them). `ProwDxfTests` checks 119 DXF cases, "every sheet" and the text
+  list against what the page saves; `tools/prow/dxf_golden.js` makes
+  those from the page (Node and Playwright; the page is written by
+  `add_views.py --page <folder>` and is no part of DCAutomate any
+  more). `ProwExportPageTests` holds the count the window shows before
+  saving to what the file holds.
 * `content/prow` is generated, not edited: `tools/prow/add_views.py` takes
   the PRoW markups export (its `data/revit` and dashboard) and the views
-  defined in `tools/prow/views.json`, assigns every markup to the view it
-  lies in, and writes the set and the dashboard with the views outlined.
-  To take a new export, run it again
+  defined in `tools/prow/views.json` - with what each is (plan, section,
+  elevation), the grids AK drew on it, the sections AK marked on it and
+  the parts of a view that shows two places - assigns every markup to
+  the view it lies in, and writes the set (`revit/`) and what the window
+  draws from (`dashboard/data` as plain JSON, `dashboard/img` as PNG, the
+  hand-over page as data through `handover.py`). To take a new export,
+  run it again
   (`python3 -I tools/prow/add_views.py <export folder> content/prow`) and
   check `ProwTests`.
 * What the export has only as pasted pictures and copied snapshots is
@@ -972,6 +1059,17 @@ are the only ones without a C# counterpart.
   over, so a pattern may be added but not renamed; drafting views named `S-0031 - <TITLE>`, in capitals; the
   sheet parameters that hold parts of the drawing number, `SHEET_Number`
   and a number; the settings keys `prow_*` (GUIDE, Settings keys).
+  From v1.10 also: the schema `de12740c-a52d-4fd1-8f92-6fe08d1966c3`
+  (`PRoWView`, field `Record`) on a view of the model that is the home of
+  a PRoW view, and `c713a944-8fe0-4d9c-b19f-c441d1fe5d7f` (`PRoWBridge`,
+  fields `Choices` and `Failed`) on one data storage element named "PRoW
+  Bridge" - each field one text of JSON, so what is kept can grow without
+  a new schema; the fill patterns named as in the pattern file and the
+  filled region types named after them, with " - Opaque" where they hide
+  what is behind (found again by name, then left as the user styled
+  them); built sections named as their drafting views would be; the ids
+  of the set's views and parts (`S-0031-V2`, `S-0040-V1N`), which the
+  records and the choices are kept by.
 * Which markups are the sheet's own: `Prow.ZoneOf` - in no view, they are
   the title block's entries where they lie in the border's right-hand
   column (x from 697 mm) below its top at 272 mm, else the sheet's notes.

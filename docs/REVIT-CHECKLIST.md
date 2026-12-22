@@ -334,11 +334,72 @@ DCForge or DCAccelerate, whichever the machine has.
 ## PRoW Bridge
 
 DCAutomate's own panel, so there is no pyMEP to compare with: compare with
-the PDFs and the dashboard, in a copy of the PRoW bridge model.
+the PDFs, in a copy of the PRoW bridge model.
 
-### Dashboard
-- [ ] Opens in the browser from the installed copy with the network off: the sheets, their markups and the views' outlines and labels.
-- [ ] Handover > *Hatch patterns for Revit*: *Save the pattern file* saves `PRoW hatches.pat`. In Revit, Manage > Additional Settings > Fill Patterns, Drafting, New, Custom, Browse: Revit lists the 25 patterns and takes each without an error, at the size the dashboard shows (a filled region 40 x 24 mm on paper beside its swatch). The stipples ("PRoW Abutment Stipple", the concretes, the grout) show their dots, on screen and printed.
+The window of v1.10 has not been run in Revit at all. It builds for every
+Revit year, its rules are tested without Revit, and the window itself was
+opened and pictured on a made-up model on the build server. Everything
+under *The window* to *If the window does not open* is a first look, and
+each line names what to compare.
+
+### The window
+- [ ] The panel has one button. It opens the window, Revit stays usable beside it, and the button again brings the window to the front. The window stays in front of Revit, not behind it, and its head names the model and the view in front.
+- [ ] The head fills in by itself once the window is open (the first reading of the model comes after the command has ended); the model is read again each time the window comes to the front, and on F5.
+- [ ] With no project open, then with a family open: the window says to open a project in Revit first, and nothing that needs one can be pressed.
+- [ ] Before Create Sheets, and with a placeholder sheet for one drawing: those sheets say `Not in the model yet` and *Create Sheets…* is their button.
+- [ ] Speed: S-0015 (1,271 markups) in front, zoomed and moved about; the reading of a big model when the window comes forward. Say if either drags.
+- [ ] The sheet: the wheel zooms about the pointer, dragging moves, *Fit*, *Zoom to view*, the five ticks above it; the picture of the page sits exactly under the markups; hatches, text and line weights look like the PDF; a click picks the markup under the pointer.
+- [ ] *More* opens under its button. The four dialogs open in Revit while the window waits ("Waiting for you in Revit: Create Sheets is open there") and the model is read again when they close. Text, Hatches, White boxes and Solid fills list the model's types and keep the pick; the dialogs then open with the same picks.
+- [ ] While Revit is at work or waiting for a pick the yellow bar says so, the buttons wait and the pointer shows it; a job asked for while Revit has a dialog of its own open starts once that closes.
+- [ ] A read-only model: refused in words, nothing changed.
+
+### Build what's missing
+- [ ] On a sheet of details (S-0033): the drafting views are made, named in capitals, drawn and placed where they are on the PDF. One Undo takes it all back; a second run says nothing was missing.
+- [ ] At the top, for everything: what needs you stays in the line at the top and in the report; nothing of a plan or a section is drawn before it is lined up or built.
+- [ ] *Draw N markups* on *The sheet itself*: notes the sheet has already (the safety box) are not doubled.
+- [ ] Anything the report lists as not drawn is purple on the sheet, counts under `Would not draw`, has *Try N again*, and clears once drawn.
+- [ ] A model that has the drafting views of v1.9: they count as their views' homes, drawn as far as they were, with nothing drawn twice.
+
+### Lining up
+- [ ] S-0031's plan, open in Revit or on its sheet: *Line up '<name>'* goes by grids B1, B2 and BA. The markups land on the model, AK's grid bubbles and section marks are left out, the plan is moved on its sheet to where AK drew it, its crop and scale are untouched, and the drafting view that stood there comes off the sheet and is kept.
+- [ ] The other abutment's plan offered for it: refused ("... cross outside what this view shows. Is it the plan of the other abutment?").
+- [ ] A plan a quarter turn round: its viewport is turned so it reads as on the PDF (2023 and later). A plan at another angle: reported and left alone.
+- [ ] A plan at another scale than AK's: the row says `At 1:25; AK drew this at 1:20` and the markups still land on the model.
+- [ ] *Line up ... by clicking…*: two clicks in the window (they snap to line ends), the same two in Revit with no complaint about a work plane; Esc at the second pick leaves nothing in Undo; two points that do not match are refused with the two distances.
+- [ ] A pinned plan: lined up and drawn, not moved, and said.
+- [ ] Lined up again with another view, then with a duplicate of the first: the markups move with the home, nothing is drawn twice.
+- [ ] *Forget this view*: what was drawn goes, the view stays, the row needs lining up again.
+- [ ] S-0040: each part lined up with a plan of its own, the title on the sheet's own row, the whole view refused once it is in parts.
+- [ ] A section you cut yourself, lined up by its place on the sheet and by one click: moved, not cropped or rescaled.
+- [ ] After saving, closing and opening the model the views are still lined up; in a workshared model, for a second user too.
+
+### Sections
+- [ ] *Build section* for A-A on S-0031: where it cuts, which way it looks, its name in capitals, 1:20, off the sheet, nothing drawn in it yet. One Undo removes it.
+- [ ] C-C on S-0031 and its mirror on S-0032: which way they look, and the row's note where one was built from the other side to match AK's drawing.
+- [ ] *Set height…*: one click in the window, the same point in the section in Revit. The section is cropped to AK's view, placed where AK drew it and numbered A where that is free; everything AK drew is on top - lines, hatches, notes, dimensions - with B1 and B2 on the model's grids. The drafting view comes off the sheet and is kept.
+- [ ] *Set its height again…* moves the drawing; *Build the section anew*, with the section itself in front, keeps the height.
+- [ ] A mark AK drew on a section: built once that section is lined up and has its height.
+- [ ] *Pick the cut…* for Section A on S-0030, in a plan: two ends, then the side. In a section: an upright cut is built, a slanted one refused.
+- [ ] A view template that fixes a section's scale: reported.
+
+### Leaving out, hatches, the rest
+- [ ] *Draw this* unticked on a markup, then a build: it is not drawn. Unticked on one that is drawn: it stays, its row says so, *Draw again* removes it. *Draw this view* off: the view is grey and nothing of it is built. Close and open the model: the ticks are kept.
+- [ ] The three kinds under *Also draw* are the dialogs' ticks: changed in the window, the dialog opens with it, and the other way round.
+- [ ] Hatches: the first build makes the fill patterns and the region types, named after the patterns. Compare two or three with the PDF; an ` - Opaque` one hides what is behind it; the stipples ("PRoW Abutment Stipple", the concretes, the grout) show their dots, on screen and printed; a second *Make the hatches* finds nothing to make; a type restyled by hand stays as it is. With one type for all of them, hatches are drawn as v1.9 drew them.
+- [ ] *Place on the sheet*: a view off its sheet, a pinned one, one on another sheet.
+- [ ] *Open in Revit* on a sheet and on a view; *Show in Revit* on a markup, and on a leader's arrow (its note is selected).
+- [ ] *Take away what was drawn* on a view and on a sheet.
+
+### Export, hand-over
+- [ ] The save dialogs, the folder picker and the "replace?" question open in front of the window.
+- [ ] A sheet, a view, a dragged area with a picked base point and a scale, every sheet into a folder: the files open in CAD at the sizes said, text at the heights picked, layers as ticked, and hold what the page counted before saving.
+- [ ] *Save the text list…* opens in a spreadsheet with its accents right; *Save the hatch pattern file…* saves `PRoW hatches.pat`.
+- [ ] *Hand-over and checks*: the page reads from top to end and the swatches draw; *Make the hatches* there does what the one under *More* does. By hand, from the file: Manage > Additional Settings > Fill Patterns, Drafting, New, Custom, Browse - Revit lists the 25 patterns and takes each without an error, at the size the page shows (a filled region 40 x 24 mm on paper beside its swatch).
+
+### If the window does not open
+- [ ] The button says why and offers Create Sheets, Drafting Views, Copy Markups and Place Views; each opens and works as below. Please pass the reason on.
+
+The four dialogs of before, from *More* in the window:
 
 ### Create Sheets
 In the HTR model (title block writing Project Number, `SHEET_Number01`-`05` and Sheet Number; the model has `SHEET_Number01`-`12`):
@@ -356,10 +417,10 @@ In the HTR model (title block writing Project Number, `SHEET_Number01`-`05` and 
 ### Drafting Views
 - [ ] The tree: a sheet's box ticks its views, a second click unticks them, a partly ticked sheet shows the in-between box, the count follows; ticks and options are remembered.
 - [ ] Views are named in capitals `S-0031 - WEST ABUTMENT SECTION A-A`, at 1:20 where the tree says "1:20 (titled 1:25)". A second run uses them again, replaces their markups (nothing doubled) and keeps a scale changed by hand; a view v1.6 made ("S-0015 - 1 Ground preparation") is found, put into capitals and listed in the output, and so is one renamed with other spacing or punctuation.
-- [ ] Type lists: Text starts at `General Notes - (Opaque)`, Hatched regions and White boxes at `White`, Solid fills at "Solid black"; a model without them starts at PRoW's own; the picks are remembered by all three buttons.
+- [ ] Type lists: Text starts at `General Notes - (Opaque)`, Hatched regions and White boxes at `White`, Solid fills at "Solid black"; a model without them starts at PRoW's own; the picks are remembered, and are the window's too.
 - [ ] Every note takes the type picked and its capitals sit where the markup's do; with PRoW's own, the PRoW Arial types as before.
 - [ ] Lists: S-0015's NOTES (1.-3.) and its 1./2. with a)-e) are Revit lists, sub-points a level in; S-0040's 1.-4., a)/b), a paragraph, then 5. carries on from 5; an item's second line stays in its item. S-0015's a1)... stay plain text. Say whether the numbers line up with the PDF's.
-- [ ] The redrawn details - S-0033 V2, V4, V5 and V6, S-0040 V2, V3 and V4, S-0011 V5 - look as in the dashboard: hatches under the lines, notes with leaders ending on what they name (the straight ones straight), dashed and centre lines, the arcs at the plate's bends and the angle's root, all 43 dimensions with the figures the dashboard shows. In a view made with v1.8 or before, running Drafting Views again replaces the old marks.
+- [ ] The redrawn details - S-0033 V2, V4, V5 and V6, S-0040 V2, V3 and V4, S-0011 V5 - look as in the window: hatches under the lines, notes with leaders ending on what they name (the straight ones straight), dashed and centre lines, the arcs at the plate's bends and the angle's root, all 43 dimensions with the figures the window shows. In a view made with v1.8 or before, running Drafting Views again replaces the old marks.
 - [ ] The two redrawn tables: the cells' text is centred in its cell (the pile loads' starts at its left), and the type's opaque background hides none of the table's lines.
 - [ ] Underlined words are underlined text and no line is left under them: S-0015's NOTES, S-0011's TYPE 1.1, 1.2 and 1.6, the redrawn details' titles, S-0040's NOTES, FOUNDATIONS and PILING.
 - [ ] Text: Revit's Text Size is taken to be the capitals' height and the note is set 0.26 of it above them (`ProwRevit.TEXT_TOP_GAP`). Check that a note's capitals sit on the markup's, in a drafting view and copied onto a sheet. Multi-line notes keep Revit's own line spacing: say how far it is from the PDF's.
