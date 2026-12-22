@@ -36,7 +36,7 @@
             <Setter Property="Padding" Value="10,4"/>
         </Style>
         <Style x:Key="ToolTick" TargetType="CheckBox">
-            <Setter Property="Margin" Value="14,3,0,3"/>
+            <Setter Property="Margin" Value="12,3,0,3"/>
             <Setter Property="VerticalAlignment" Value="Center"/>
         </Style>
     </Window.Resources>
@@ -62,7 +62,7 @@
                         <TextBlock x:Name="TxtModel" Margin="12,0,0,1" VerticalAlignment="Bottom" Foreground="#666666" Text=""/>
                     </StackPanel>
                     <TextBlock x:Name="TxtTotals" Margin="0,4,0,0" TextWrapping="Wrap" Text=""/>
-                    <TextBlock x:Name="TxtNeeds" Style="{StaticResource Note}" Margin="0,2,0,0" Text=""/>
+                    <TextBlock x:Name="TxtNeeds" Margin="0,3,0,0" Foreground="#333333" TextWrapping="Wrap" Text=""/>
                 </StackPanel>
                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top">
                     <ToggleButton x:Name="BtnPageSheets" Style="{StaticResource PageButton}" Content="Sheets" IsChecked="True" Click="on_page"
@@ -128,19 +128,16 @@
                         <RowDefinition Height="Auto"/>
                     </Grid.RowDefinitions>
                     <Border Grid.Row="0" Padding="10,6" BorderBrush="#DDDDDD" BorderThickness="0,0,0,1">
-                        <WrapPanel>
-                            <Button x:Name="BtnFit" Style="{StaticResource SmallButton}" Margin="0,1,0,1" Content="Fit" Click="on_fit"
-                                    ToolTip="The whole sheet."/>
-                            <Button x:Name="BtnZoomView" Style="{StaticResource SmallButton}" Margin="6,1,0,1" Content="Zoom to view" Click="on_zoom_view"
-                                    ToolTip="The view that is selected, as large as it fits."/>
+                        <WrapPanel Margin="-12,0,0,0">
                             <CheckBox x:Name="ChkMarked" Style="{StaticResource ToolTick}" Content="PDF as marked up" Click="on_look"
                                       ToolTip="The page as AK marked it up, instead of the markups drawn from the data."/>
                             <CheckBox x:Name="ChkLeft" Style="{StaticResource ToolTick}" Content="Only what's left" Click="on_look"
                                       ToolTip="Only the markups still to be drawn."/>
                             <CheckBox x:Name="ChkState" Style="{StaticResource ToolTick}" Content="Colour by state" IsChecked="True" Click="on_look"
                                       ToolTip="Each markup in the colour of how it stands; off: as the PDF has them."/>
-                            <CheckBox x:Name="ChkFrames" Style="{StaticResource ToolTick}" Content="View frames" IsChecked="True" Click="on_look"/>
-                            <CheckBox x:Name="ChkNotDrawn" Style="{StaticResource ToolTick}" Content="What is never drawn" Click="on_look"
+                            <CheckBox x:Name="ChkFrames" Style="{StaticResource ToolTick}" Content="View frames" IsChecked="True" Click="on_look"
+                                      ToolTip="The outline and the name of each view of the sheet."/>
+                            <CheckBox x:Name="ChkNotDrawn" Style="{StaticResource ToolTick}" Content="Never drawn" Click="on_look"
                                       ToolTip="In grey dashes: what a detail drawn again replaced, and arrows Revit draws as the leaders of their notes."/>
                         </WrapPanel>
                     </Border>
@@ -158,6 +155,12 @@
                         </DockPanel>
                     </Border>
                     <Border x:Name="CanvasHost" Grid.Row="2" Background="#E9EBEF"/>
+                    <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,8,8,0">
+                        <Button x:Name="BtnFit" Style="{StaticResource SmallButton}" MinWidth="44" Content="Fit" Click="on_fit"
+                                ToolTip="The whole sheet."/>
+                        <Button x:Name="BtnZoomView" Style="{StaticResource SmallButton}" Content="Zoom to view" Click="on_zoom_view"
+                                ToolTip="The view that is selected, as large as it fits."/>
+                    </StackPanel>
                     <Border x:Name="BoxCanvasNote" Grid.Row="2" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="10" Padding="8,4"
                             Background="#F2FFFFFF" BorderBrush="#DDDDDD" BorderThickness="1" Visibility="Collapsed">
                         <TextBlock x:Name="TxtCanvasNote" Style="{StaticResource Note}" MaxWidth="460" Text=""/>

@@ -444,9 +444,15 @@ namespace DCAutomate.UI
             }
             if (model && row != null && !string.IsNullOrEmpty(row.Say))
             {
-                TextBlock say = ProwUi.Text(row.Say, 12, ProwView.StepColour(row.Step));
-                say.Margin = new Thickness(0, 6, 0, 0);
-                PanelSelection.Children.Add(say);
+                // where it stands, as its row says it: the dot carries the colour, the words stay to be read
+                var stands = new DockPanel { Margin = new Thickness(0, 7, 0, 0) };
+                Ellipse dot = ProwUi.Dot(ProwView.StepColour(row.Step));
+                dot.VerticalAlignment = VerticalAlignment.Top;
+                dot.Margin = new Thickness(0, 4, 7, 0);
+                DockPanel.SetDock(dot, Dock.Left);
+                stands.Children.Add(dot);
+                stands.Children.Add(ProwUi.Text(row.Say, 12));
+                PanelSelection.Children.Add(stands);
             }
             var buttons = new WrapPanel { Margin = new Thickness(0, 9, 0, 0) };
             Button zoom = ProwUi.Btn("Zoom to it");
@@ -703,7 +709,10 @@ namespace DCAutomate.UI
         {
             Button b = ProwUi.Btn(a.Label, strong);
             b.IsEnabled = a.Disabled == null && _scan.HasModel && !busy;
-            ProwUi.Tip(b, a.Disabled != null ? ((a.Tip ?? "") + "\n\n" + a.Disabled).Trim() : a.Tip);
+            // a long label - the name of a view is in it - is cut short on the button and whole in its tip
+            string tip = a.Disabled != null ? ((a.Tip ?? "") + "\n\n" + a.Disabled).Trim() : a.Tip;
+            if ((a.Label ?? "").Length > 34) tip = (a.Label + "\n\n" + (tip ?? "")).Trim();
+            ProwUi.Tip(b, tip);
             string actionId = a.Id;
             b.Click += (s, e) => Guard(() => RunAt(rowId, index, actionId));
             return b;

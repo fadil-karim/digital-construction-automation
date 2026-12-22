@@ -273,13 +273,20 @@ namespace DCAutomate.UI
                            : _host == null ? "This window has no link to Revit: the sheets can be read, and the exports and the hand-over page work."
                            : Scanning ? "Reading the model\u2026"
                            : "The model has not been read yet: F5 tries again.";
-            string needs;
+            string lead = "", needs;
             if (!_scanned) needs = "";
             else if (!_scan.HasModel) needs = NoModelLine;
-            else if (_status.NeedsYou.Count > 0) needs = "Needs you: " + string.Join("  \u00b7  ", _status.NeedsYou);
+            else if (_status.NeedsYou.Count > 0)
+            {
+                lead = "Needs you:  ";
+                needs = string.Join("  \u00b7  ", _status.NeedsYou);
+            }
             else if (_status.Left + _status.Failed > 0) needs = "Nothing needs a click from you: Build what's missing does the rest.";
             else needs = "";
-            TxtNeeds.Text = needs;
+            TxtNeeds.Inlines.Clear();
+            if (lead.Length > 0) TxtNeeds.Inlines.Add(new System.Windows.Documents.Run(lead) { FontWeight = FontWeights.SemiBold });
+            TxtNeeds.Inlines.Add(new System.Windows.Documents.Run(needs));
+            TxtNeeds.Visibility = needs.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
         }
 
         // ---------------------------------------------------------------- the sheets on the left

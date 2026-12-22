@@ -57,9 +57,19 @@ namespace DCAutomate.UI
 
         public static TextBlock Hint(string s) { return Text(s, 11, Faint); }
 
+        /// <summary>
+        /// A button. Its label is a text block: a label can hold the name of
+        /// a view of the model, where an underscore is a letter and not the
+        /// mark of a key to press, and one too long for the column it stands
+        /// in ends in an ellipsis instead of running out of the button.
+        /// </summary>
         public static Button Btn(string label, bool strong = false)
         {
-            var b = new Button { Content = label ?? "", Padding = new Thickness(10, 3, 10, 3), Margin = new Thickness(0, 0, 6, 4), MinWidth = 60 };
+            var b = new Button
+            {
+                Content = new TextBlock { Text = label ?? "", TextTrimming = TextTrimming.CharacterEllipsis, MaxWidth = 280 },
+                Padding = new Thickness(10, 3, 10, 3), Margin = new Thickness(0, 0, 6, 4), MinWidth = 60,
+            };
             if (strong) b.FontWeight = FontWeights.SemiBold;
             return b;
         }
