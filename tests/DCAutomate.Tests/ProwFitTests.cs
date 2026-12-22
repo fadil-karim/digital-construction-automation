@@ -476,7 +476,7 @@ namespace DCAutomate.Tests
             var flat = new Prow.CutDef { Letter = "E", A = new P(400, 400), B = new P(500, 400), Look = new P(0, 1) };
             ProwFit.SectionFrame no = ProwFit.FromCut(host, flat, "elevation", 10.0);
             Assert.False(no.Ok);
-            Assert.Contains("only an upright section mark", no.Why);
+            Assert.Contains("only an upright cut", no.Why);
 
             var upward = new Prow.CutDef { Letter = "F", A = new P(450, 500), B = new P(450, 350), Look = new P(0, 1) };
             Assert.Contains("sideways", ProwFit.FromCut(host, upward, "section", 10.0).Why);
@@ -500,23 +500,32 @@ namespace DCAutomate.Tests
             ProwFit.BoxSpec bare = ProwFit.BoxOf(f, -30, 45, Ft(1000));
             Same(f.Origin, bare.Origin);
             Same(bare.BasisZ, bare.BasisX.Cross(bare.BasisY));               // right-handed, as Revit wants it
-            Same(-f.Look, bare.BasisZ);                                      // towards the viewer
+            Same(f.Look, bare.BasisZ);                                       // Revit looks along BasisZ ...
+            Same(-f.Right, bare.BasisX);                                     // ... and takes the other way from BasisX for its right
             Assert.Equal(-f.Width / 2, bare.Min.X, 9);
             Assert.Equal(f.Width / 2, bare.Max.X, 9);
             Assert.Equal(-30 - f.Origin.Z, bare.Min.Y, 9);
             Assert.Equal(45 - f.Origin.Z, bare.Max.Y, 9);
-            Near(-1000, bare.Min.Z);
-            Assert.Equal(0.0, bare.Max.Z);
+            Assert.Equal(0.0, bare.Min.Z);                                   // it cuts at its plane
+            Near(1000, bare.Max.Z);                                          // and sees a metre behind it
 
             // once AK's drawing is laid along the cut the box is as wide as that too
             ProwFit.Record rec = ProwFit.Settle(f, drawing, Bridge());
             ProwFit.BoxSpec box = ProwFit.BoxOf(f, -30, 45, Ft(1000), rec, drawing.Rect);
-            Same(f.Right, box.BasisX);                                       // turned round with the frame
+            Same(-f.Right, box.BasisX);                                      // turned round with the frame
             Same(box.BasisZ, box.BasisX.Cross(box.BasisY));
             double left = (rec.At(new P(drawing.Rect.X0, 0)) - f.Origin).Dot(f.Right), right = (rec.At(new P(drawing.Rect.X1, 0)) - f.Origin).Dot(f.Right);
             Assert.True(left < -f.Width / 2);                                // AK's view runs past the end of the cut on the left
-            Assert.Equal(left, box.Min.X, 9);
-            Assert.Equal(Math.Max(right, f.Width / 2), box.Max.X, 9);
+            Assert.Equal(-left, box.Max.X, 9);                               // the section's left end is the box's far one along BasisX
+            Assert.Equal(-Math.Max(right, f.Width / 2), box.Min.X, 9);
+            // every corner of the box is the same model point whichever way round it is written
+            ProwFit.BoxSpec way = ProwFit.BoxOf(f, -30, 45, Ft(1000), rec, drawing.Rect, other: true);
+            Same(f.Right, way.BasisX);
+            Same(-f.Look, way.BasisZ);
+            Same(way.BasisZ, way.BasisX.Cross(way.BasisY));
+            Func<ProwFit.BoxSpec, V3, V3> at = (s, q) => s.Origin + s.BasisX * q.X + s.BasisY * q.Y + s.BasisZ * q.Z;
+            Same(at(box, box.Min), at(way, new V3(way.Max.X, way.Min.Y, way.Max.Z)), 1e-9);
+            Same(at(box, box.Max), at(way, new V3(way.Min.X, way.Max.Y, way.Min.Z)), 1e-9);
 
             Assert.Equal(1, ProwFit.Facing(f, -f.Look, f.Right));
             Assert.Equal(-1, ProwFit.Facing(f, f.Look, -f.Right));

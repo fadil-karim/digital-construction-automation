@@ -521,14 +521,14 @@ namespace DCAutomate.Lib
             {
                 if (!onPlan)
                 {
-                    f.Why = "Its line lies flat on the section: only an upright section mark can be built from a section.";
+                    f.Why = "The cut lies flat on that section: only an upright cut can be built from a section or an elevation.";
                     return f;
                 }
                 V3 side = V3.Up.Cross(flatWay.Unit);
                 double s = lookFlat.Dot(side);
                 if (lookFlat.Length < 1e-9 || Math.Abs(s) < 0.2 * lookFlat.Length)
                 {
-                    f.Why = "Its arrows do not say which side of the line it looks at.";
+                    f.Why = "Nothing says which side of the cut it looks at.";
                     return f;
                 }
                 f.Look = s > 0 ? side : -side;
@@ -539,12 +539,12 @@ namespace DCAutomate.Lib
             {
                 if (onPlan)
                 {
-                    f.Why = "Its line stands upright: there is nothing to cut on a plan.";
+                    f.Why = "The cut stands upright: that is no cut on a plan.";
                     return f;
                 }
                 if (lookFlat.Length < 1e-9 || lookFlat.Length < 0.2 * look.Length)
                 {
-                    f.Why = "Its arrows point up or down: only a section that looks sideways can be built.";
+                    f.Why = "It would look up or down: only a section that looks sideways can be built.";
                     return f;
                 }
                 f.Look = lookFlat.Unit;
@@ -635,7 +635,7 @@ namespace DCAutomate.Lib
             return rec;
         }
 
-        /// <summary>The box Revit builds a section from: where its plane is, right, up and towards the viewer, and how far it reaches.</summary>
+        /// <summary>The box Revit builds a section from (ViewSection.CreateSection): a frame, and two corners in it.</summary>
         public sealed class BoxSpec
         {
             public V3 Origin, BasisX, BasisY, BasisZ, Min, Max;
@@ -644,14 +644,22 @@ namespace DCAutomate.Lib
         /// <summary>
         /// The box of a section: as wide as its cut - and as AK's view of it,
         /// where a record says where that lies along the cut - from
-        /// <paramref name="zLo"/> to <paramref name="zHi"/>, and
-        /// <paramref name="far"/> deep behind the plane. BasisZ points at the
-        /// viewer, so the section looks along -BasisZ and what it shows lies
-        /// between Min.Z = -far and Max.Z = 0.
+        /// <paramref name="zLo"/> to <paramref name="zHi"/>, and seeing
+        /// <paramref name="far"/> behind its plane.
+        ///
+        /// Revit looks along BasisZ with BasisY up, cuts at Min.Z and sees as
+        /// far as Max.Z; the right of the section it works out for itself,
+        /// and that is the other way from BasisX, which has to make a
+        /// right-handed frame with the other two. So BasisX is the section's
+        /// left, and the box runs from minus its right end to minus its left.
+        /// <paramref name="other"/>: the frame the other way round - BasisZ
+        /// at the viewer, BasisX the section's right, the cut at Max.Z - for
+        /// a Revit that turns out to read the box that way.
         /// </summary>
-        public static BoxSpec BoxOf(SectionFrame f, double zLo, double zHi, double far, Record rec = null, Prow.Box? rect = null)
+        public static BoxSpec BoxOf(SectionFrame f, double zLo, double zHi, double far, Record rec = null, Prow.Box? rect = null,
+                                    bool other = false)
         {
-            double x0 = -f.Width / 2, x1 = f.Width / 2;
+            double x0 = -f.Width / 2, x1 = f.Width / 2;               // along the section's right
             if (rec != null && rect.HasValue)
             {
                 double a = (rec.At(new P(rect.Value.X0, rec.P0.Y)) - f.Origin).Dot(f.Right);
@@ -659,10 +667,17 @@ namespace DCAutomate.Lib
                 x0 = Math.Min(x0, Math.Min(a, b));
                 x1 = Math.Max(x1, Math.Max(a, b));
             }
+            double y0 = zLo - f.Origin.Z, y1 = zHi - f.Origin.Z, deep = Math.Abs(far);
+            if (other)
+                return new BoxSpec
+                {
+                    Origin = f.Origin, BasisX = f.Right, BasisY = f.Up, BasisZ = -f.Look,
+                    Min = new V3(x0, y0, -deep), Max = new V3(x1, y1, 0),
+                };
             return new BoxSpec
             {
-                Origin = f.Origin, BasisX = f.Right, BasisY = f.Up, BasisZ = -f.Look,
-                Min = new V3(x0, zLo - f.Origin.Z, -Math.Abs(far)), Max = new V3(x1, zHi - f.Origin.Z, 0),
+                Origin = f.Origin, BasisX = -f.Right, BasisY = f.Up, BasisZ = f.Look,
+                Min = new V3(-x1, y0, 0), Max = new V3(-x0, y1, deep),
             };
         }
 
