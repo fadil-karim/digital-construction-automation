@@ -551,13 +551,15 @@ namespace DCAutomate.UI
                     problem = ProwView.AreaText(null);
                     return null;
                 }
+                // a box and a point given by hand are kept as the dashboard kept them: to two and three decimals
                 o = ProwDxf.ForSheet(_sheet);
-                o.Area = new[] { _exArea[0], _exArea[1], _exArea[2], _exArea[3] };
-                o.Scale = Math.Max(1, _exScale);
+                o.Area = ProwDxf.Area(_exArea[0], _exArea[1], _exArea[2], _exArea[3]);
+                o.Scale = ProwDxf.Scale(_exScale);
                 if (_exBase != null)
                 {
-                    o.BaseX = _exBase[0];
-                    o.BaseY = _exBase[1];
+                    double[] at = ProwDxf.BasePoint(_sheet, _exBase[0], _exBase[1], 0, null);       // the window has snapped it already
+                    o.BaseX = at[0];
+                    o.BaseY = at[1];
                 }
             }
             else o = ProwDxf.ForSheet(_sheet);
