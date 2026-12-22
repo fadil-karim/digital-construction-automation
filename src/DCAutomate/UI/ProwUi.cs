@@ -44,6 +44,38 @@ namespace DCAutomate.UI
             return b;
         }
 
+        /// <summary>
+        /// Put a text on the clipboard; whether it is there. Another program
+        /// can be holding the clipboard just then (a clipboard manager, a
+        /// remote session): Windows is asked again another way, and where it
+        /// complains although the text did get there, the text is there.
+        /// </summary>
+        public static bool Copy(string text)
+        {
+            if (string.IsNullOrEmpty(text)) return false;
+            try
+            {
+                Clipboard.SetText(text);
+                return true;
+            }
+            catch (Exception) { }
+            if (Holds(text)) return true;
+            try
+            {
+                System.Windows.Forms.Clipboard.SetDataObject(text, true, 5, 50);
+                return true;
+            }
+            catch (Exception) { }
+            return Holds(text);
+        }
+
+        /// <summary>Whether the clipboard holds just this text.</summary>
+        public static bool Holds(string text)
+        {
+            try { return Clipboard.ContainsText() && Clipboard.GetText() == text; }
+            catch (Exception) { return false; }
+        }
+
         public static TextBlock Text(string s, double size = 12, string colour = null, bool bold = false)
         {
             var t = new TextBlock { Text = s ?? "", FontSize = size, TextWrapping = TextWrapping.Wrap };

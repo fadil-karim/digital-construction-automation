@@ -141,6 +141,8 @@
                                       ToolTip="The outline and the name of each view of the sheet."/>
                             <CheckBox x:Name="ChkNotDrawn" Style="{StaticResource ToolTick}" Content="Never drawn" Click="on_look"
                                       ToolTip="In grey dashes: what a detail drawn again replaced, and arrows Revit draws as the leaders of their notes."/>
+                            <CheckBox x:Name="ChkCopy" Style="{StaticResource ToolTick}" Content="Click copies text" Click="on_copy"
+                                      ToolTip="A click on a note, a callout, a title or a dimension copies its words, ready to paste in Revit. It is off each time this window opens, so that a click never takes the clipboard over unasked."/>
                         </WrapPanel>
                     </Border>
                     <Border x:Name="BarClicks" Grid.Row="1" Background="#E7F0FF" BorderBrush="#B6CCF5" BorderThickness="0,0,0,1" Padding="10,7" Visibility="Collapsed">

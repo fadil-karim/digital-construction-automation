@@ -98,9 +98,10 @@ namespace DCAutomate.UI
 
             _canvas = new ProwCanvas();
             CanvasHost.Child = _canvas;
-            _canvas.ItemClicked += it => Guard(() => SelectItem(it, true));
+            _canvas.ItemClicked += (it, at, line) => Guard(() => ItemClicked(it, at, line));
             _canvas.ViewClicked += id => Guard(() => ViewClicked(id));
             _canvas.NothingClicked += () => Guard(ClearSelection);
+            _canvas.NoMarkupClicked += at => Guard(() => NoWordsAt(at));
             _canvas.PointsChanged += points => Guard(() => PointsClicked(points));
             _canvas.AreaDragged += rect => Guard(() => AreaDragged(rect));
             _canvas.BaseClicked += point => Guard(() => BaseClicked(point));
@@ -693,15 +694,8 @@ namespace DCAutomate.UI
                 // the lines selected, in the order of the report; all of it where none is
                 if (lines.Count == 0) lines = _report;
                 else lines = _report.Where(lines.Contains).ToList();
-                try
-                {
-                    Clipboard.SetText((string.IsNullOrEmpty(_reportSaid) ? "" : _reportSaid + "\r\n") + string.Join("\r\n", lines));
-                    BtnReportCopy.Content = "Copied";
-                }
-                catch (Exception)
-                {
-                    BtnReportCopy.Content = "Not copied";
-                }
+                bool there = ProwUi.Copy((string.IsNullOrEmpty(_reportSaid) ? "" : _reportSaid + "\r\n") + string.Join("\r\n", lines));
+                BtnReportCopy.Content = there ? "Copied" : "Not copied";
             });
         }
 
@@ -723,10 +717,12 @@ namespace DCAutomate.UI
         ///   look:state | look:drawn        colour by state, or as the PDF has them
         ///   frames:on | frames:off         the views' frames
         ///   notdrawn:on | notdrawn:off     what is never drawn, in grey dashes
+        ///   copy:on | copy:off             "Click copies text"
         ///   menu:more | menu:S-0031-V2 | menu:close      the More menu, a row's menu (they stay open)
         ///   action:S-0031-V2/height        a row's action by its id (ProwAction.Id); the sheet's with its
         ///                                  id (action:S-0031/build), the whole set's with action:all/build
-        ///   click:412.5,118            a point for the action that asks for points, in page millimetres, y up
+        ///   click:412.5,118            a click on the sheet at a point, in page millimetres, y up: a point for
+        ///                              the action that asks for points, else what a click there does
         ///   go:ahead | go:cancel       answer what the window is asking, or give it up (as Esc does)
         ///   tick:on | tick:off | tick:rules      "Draw this" for the markup that is selected
         ///   kind:sketch=on | kind:snapshots=off | kind:titles=on
@@ -829,6 +825,10 @@ namespace DCAutomate.UI
                     if (!OnOff(low, ChkNotDrawn)) return;
                     ApplyLook();
                     break;
+                case "copy":
+                    if (!OnOff(low, ChkCopy)) return;
+                    ApplyCopy();
+                    break;
                 case "menu":
                     if (_openMenu != null)
                     {
@@ -844,9 +844,10 @@ namespace DCAutomate.UI
                 case "click":
                 {
                     double[] xy = Numbers(arg, 2);
-                    if (xy == null || _info == null || _mode != "points") return;
+                    if (xy == null || _info == null || _page == "handover") return;
                     double[] pt = ProwBoard.FromPage(_info, new Prow.P(xy[0], xy[1]));
-                    _canvas.AddPoint(pt[0], pt[1]);
+                    if (_mode == "points") _canvas.AddPoint(pt[0], pt[1]);
+                    else if (_mode == "") _canvas.Click(pt[0], pt[1]);
                     break;
                 }
                 case "go":

@@ -7,6 +7,7 @@ using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Threading;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
@@ -190,6 +191,26 @@ namespace DCAutomate.UiSmoke
                 string wrong = mistake != null ? mistake.GetValue(window, null) as string : null;
                 if (!string.IsNullOrEmpty(wrong))
                     throw new InvalidOperationException("the window says something went wrong in it: " + wrong);
+
+                // what a click copied is asked of the clipboard itself, not only of the window: the same
+                // words have to be there. Nothing else holds the clipboard here, so a click that could
+                // not copy is one that would not have in Revit either.
+                var foot = window.FindName("TxtFoot") as TextBlock;
+                string said = foot != null ? foot.Text ?? "" : "";
+                if (said.Length > 0) Console.WriteLine("  " + name + ": the foot says: " + OneLine(said, 200));
+                PropertyInfo copied = windowType.GetProperty("Copied");
+                string words = copied != null ? copied.GetValue(window, null) as string : null;
+                if (words != null)
+                {
+                    string held;
+                    try { held = Clipboard.ContainsText() ? Clipboard.GetText() : null; }
+                    catch (Exception ex) { throw new InvalidOperationException("the clipboard could not be read back: " + Chain(ex)); }
+                    Console.WriteLine("  " + name + ": the clipboard holds " + (held == null ? "no text" : held.Length + " characters: " + OneLine(held, 200)));
+                    if (held != words)
+                        throw new InvalidOperationException("the window says it copied " + words.Length + " characters, and the clipboard does not hold them");
+                }
+                else if (said.StartsWith("Not copied", StringComparison.Ordinal))
+                    throw new InvalidOperationException("a click could not copy: " + said);
             }
             finally
             {
@@ -255,6 +276,13 @@ namespace DCAutomate.UiSmoke
                 Dispatcher.PushFrame(frame);
                 Thread.Sleep(15);
             } while (DateTime.UtcNow < until);
+        }
+
+        /// <summary>A text on one line, a stroke where its lines ended, and cut where it gets long.</summary>
+        private static string OneLine(string text, int most)
+        {
+            string one = (text ?? "").Replace("\r\n", " / ").Replace('\r', ' ').Replace('\n', ' ');
+            return one.Length > most ? one.Substring(0, most) + "..." : one;
         }
 
         private static string Chain(Exception ex)

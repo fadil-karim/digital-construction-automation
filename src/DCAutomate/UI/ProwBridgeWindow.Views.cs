@@ -227,6 +227,73 @@ namespace DCAutomate.UI
             RefreshSelection();
         }
 
+        // ---------------------------------------------------------------- a click that copies
+
+        /// <summary>
+        /// What the last click put on the clipboard; null where it put
+        /// nothing there. The pictures of the window ask the clipboard for
+        /// just that (tests/DCAutomate.UiSmoke).
+        /// </summary>
+        public string Copied { get; private set; }
+
+        /// <summary>
+        /// A click on a markup of the sheet: it is selected, and with "Click
+        /// copies text" ticked its words go to the clipboard - of a markup
+        /// that holds several notes, the one clicked (ProwView.WordsOf).
+        /// <paramref name="at"/> is where the click was, page points;
+        /// <paramref name="line"/> the line of its text the click was on,
+        /// -1 where it hit the markup and not its words.
+        /// </summary>
+        private void ItemClicked(ProwBoard.Item it, double[] at, int line)
+        {
+            SelectItem(it, true);
+            if (ChkCopy.IsChecked != true || _selItem == null) return;
+            // a leader stands for its note: the line clicked is none of the note's
+            ProwView.Words w = ProwView.WordsOf(_data, _info, _selItem, at, _canvas.Reach, _selItem == it ? line : -1);
+            Copied = null;
+            if (w.Text == null)
+            {
+                Say(w.Say);
+                _canvas.SayAt(at, w.Tag, false);
+            }
+            else if (ProwUi.Copy(w.Text))
+            {
+                Copied = w.Text;
+                Say(w.Say);
+                _canvas.SayAt(at, w.Tag, true);
+            }
+            else
+            {
+                // not this window's doing, and nothing to mend in it: said in red, and not kept as a mistake of its own
+                Say("Not copied: another program is holding the clipboard just now. Click the words again.", false);
+                _canvas.SayAt(at, "Not copied", false);
+            }
+        }
+
+        /// <summary>A click on the sheet that hit no markup: with "Click copies text" ticked, that is said too, so that no click leaves it open whether it copied.</summary>
+        private void NoWordsAt(double[] at)
+        {
+            if (ChkCopy.IsChecked != true) return;
+            Copied = null;
+            Say("Nothing copied: there are no words where you clicked.");
+            _canvas.SayAt(at, "No words here", false);
+        }
+
+        private void ApplyCopy()
+        {
+            bool on = ChkCopy.IsChecked == true;
+            _canvas.WordsFirst = on;
+            _canvas.SayAt(null, null, true);
+            Copied = null;
+            Say(on ? "Click copies text: click a note, a callout, a title or a dimension on the sheet, then paste it in Revit."
+                   : "Click copies text is off: a click selects, as before.");
+        }
+
+        private void on_copy(object sender, RoutedEventArgs e)
+        {
+            Guard(ApplyCopy);
+        }
+
         /// <summary>A click in a view's frame on the sheet: that view selected - or, where a view is being chosen for an export, chosen.</summary>
         private void ViewClicked(string viewId)
         {

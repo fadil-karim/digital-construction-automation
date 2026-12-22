@@ -8,8 +8,9 @@ namespace DCAutomate.Lib
     /// <summary>
     /// PRoW Bridge - what the window (UI/ProwBridgeWindow) works out that
     /// needs no window: what a markup's state is called and why it stands as
-    /// it does, what a tick by hand changes, where the sheet is under the
-    /// pointer, which markup a click hits and which corner it snaps to, what
+    /// it does, what a tick by hand changes, which of its words a click
+    /// copies, where the sheet is under the pointer, which markup a click
+    /// hits and which corner it snaps to, what
     /// an export would hold, the rows of the register and the lines of a hatch
     /// swatch. Kept here so that it can be tested where no window can be
     /// opened.
@@ -357,6 +358,181 @@ namespace DCAutomate.Lib
             return plain.Choices;
         }
 
+        // ---------------------------------------------------------------- a markup's words
+
+        /// <summary>What a click that copies takes from a markup.</summary>
+        public sealed class Words
+        {
+            /// <summary>The words, CR LF between their lines; null where there are none to take.</summary>
+            public string Text;
+            /// <summary>What the foot of the window says of it: "Copied: 950 mm", or why nothing was copied.</summary>
+            public string Say = "";
+            /// <summary>The same in a word or two, for by the pointer.</summary>
+            public string Tag = "";
+        }
+
+        /// <summary>
+        /// The words of a markup, for the clipboard.
+        ///
+        /// A note, a callout or a title gives all of its words as its writer
+        /// typed them: a line ends where the writer ended it, not where the
+        /// PDF wrapped it in its box, so the text wraps anew wherever it is
+        /// pasted. A dimension gives its figure. Where the PDF has no such
+        /// words for a markup, or other ones than the sheet shows (a title
+        /// drawn again, with its scale under it), it gives its lines as the
+        /// sheet shows them.
+        ///
+        /// A markup that holds several notes - the safety box, a drawing
+        /// copied in with its labels - gives the one that was clicked:
+        /// <paramref name="line"/> is the line of its text the click was on
+        /// (PickWords), or -1 where the click hit the markup and not its
+        /// words; the note at the pointer is taken then
+        /// (<paramref name="at"/>: page points, y down;
+        /// <paramref name="reach"/>: how far off it may be, page points),
+        /// and nothing where the pointer is on none of them. With neither a
+        /// line nor a pointer it gives them all, an empty line between
+        /// them. The items of a list have their numbers typed in front of
+        /// them.
+        ///
+        /// A markup that shows no words gives none: what the PDF has as its
+        /// comment is then a measured area or the name of a part, not
+        /// writing on the sheet.
+        /// </summary>
+        public static Words WordsOf(Prow.DataSet data, ProwBoard.SheetInfo sheet, ProwBoard.Item item, double[] at, double reach, int line = -1)
+        {
+            var w = new Words();
+            if (item == null)
+            {
+                w.Say = "Nothing copied: no markup was clicked.";
+                w.Tag = "No words here";
+                return w;
+            }
+            string name = (string.IsNullOrEmpty(item.Kind) ? "Markup" : item.Kind) + " " + item.Id;
+            string typed = Lines(item.Comment);
+            string shown = string.Concat(item.Texts.Select(t => t.S ?? ""));
+            if (Letters(shown).Length == 0)
+            {
+                if (item.Category == "dim" && typed != null) return Copied(w, typed);
+                w.Say = "Nothing copied: " + name + " has no words on the sheet.";
+                w.Tag = "No words here";
+                return w;
+            }
+            if (typed != null && Letters(typed) == Letters(shown)) return Copied(w, typed);
+
+            Prow.SheetDef def = data != null ? data.Sheet(item.SheetId) : null;
+            Prow.Element e = def != null ? def.Elements.FirstOrDefault(x => x.Id == item.Id) : null;
+            List<NoteAt> notes = NotesOf(e, data != null ? data.Styles : null);
+            // nothing more is known of it than its lines
+            if (notes.Count == 0) return Copied(w, Lines(string.Join("\n", item.Texts.Select(t => t.S ?? ""))));
+            if (notes.Count == 1) return Copied(w, notes[0].Text);
+
+            bool onLine = line >= 0 && line < item.Texts.Count && !string.IsNullOrWhiteSpace(item.Texts[line].S);
+            if (!onLine && (at == null || at.Length < 2 || sheet == null))
+                return Copied(w, string.Join("\r\n\r\n", notes.Select(n => n.Text)));
+
+            NoteAt best = null;
+            if (onLine)
+            {
+                // the note that line is in: the one it was put into, where the lines were; else, of the ones that have its letters, the nearest
+                ProwBoard.Text t = item.Texts[line];
+                Prow.TextLine same = e.Texts.Count == item.Texts.Count ? e.Texts[line] : null;
+                if (same != null) best = notes.FirstOrDefault(n => n.Lines != null && n.Lines.Contains(same));
+                if (best == null && sheet != null)
+                {
+                    double[] mid = Middle(t);
+                    Prow.P p = ProwBoard.ToPage(sheet, mid[0], mid[1]);
+                    string letters = Letters(t.S);
+                    List<NoteAt> among = notes.Where(n => Letters(n.Text).Contains(letters)).ToList();
+                    best = Nearest(among.Count > 0 ? among : notes, p);
+                }
+                best = best ?? notes[0];
+            }
+            else
+            {
+                Prow.P p = ProwBoard.ToPage(sheet, at[0], at[1]);
+                best = Nearest(notes, p);
+                if (best.Box.Distance(p) > Math.Max(reach, 0) * ProwBoard.PT)
+                {
+                    w.Say = "Nothing copied: " + name + " holds " + N(notes.Count) + " notes. Click on the words you want.";
+                    w.Tag = "Click on the words";
+                    return w;
+                }
+            }
+            return Copied(w, best.Text);
+        }
+
+        /// <summary>One of the notes a markup's lines make up: the place it takes on the page (mm, y up), its words, and its lines where it was put together from lines.</summary>
+        private sealed class NoteAt
+        {
+            public Prow.Box Box;
+            public string Text;
+            public List<Prow.TextLine> Lines;
+        }
+
+        private static NoteAt Nearest(List<NoteAt> notes, Prow.P p)
+        {
+            return notes.OrderBy(n => n.Box.Distance(p)).ThenBy(n => n.Box.Width * n.Box.Height).First();
+        }
+
+        /// <summary>
+        /// The notes a markup's lines make up: the ones the data gives
+        /// paragraph by paragraph, else the ones its lines fall into
+        /// (ProwPlan.GroupLines), written as they are on the sheet.
+        /// </summary>
+        private static List<NoteAt> NotesOf(Prow.Element e, Prow.Styles styles)
+        {
+            var res = new List<NoteAt>();
+            if (e == null) return res;
+            foreach (Prow.Note n in e.Notes)
+            {
+                string text = Lines(ProwPlan.PlainText(n.Paras));
+                if (text == null) continue;
+                double left = n.Centred ? n.At.X - n.WidthMm / 2 : n.At.X;
+                res.Add(new NoteAt { Box = new Prow.Box(left, n.At.Y - n.RoomMm, left + n.WidthMm, n.At.Y), Text = text });
+            }
+            if (e.Notes.Count > 0) return res;
+            foreach (List<Prow.TextLine> g in ProwPlan.GroupLines(e.Texts, styles ?? new Prow.Styles()))
+            {
+                string text = Lines(string.Join("\n", g.Select(t => t.Text ?? "")));
+                if (text != null) res.Add(new NoteAt { Box = Prow.Box.Around(g.SelectMany(t => t.Corners())), Text = text, Lines = g });
+            }
+            return res;
+        }
+
+        private static Words Copied(Words w, string text)
+        {
+            w.Text = text;
+            string[] lines = text.Split(new[] { "\r\n" }, StringSplitOptions.None).Where(l => l.Trim().Length > 0).ToArray();
+            string first = lines.Length > 0 ? lines[0].Trim() : "";
+            if (first.Length > 80) first = first.Substring(0, 78).TrimEnd() + "\u2026";
+            else if (lines.Length > 1) first += " \u2026";
+            w.Say = (lines.Length > 1 ? "Copied " + N(lines.Length) + " lines: " : "Copied: ") + first;
+            w.Tag = w.Say;
+            return w;
+        }
+
+        /// <summary>
+        /// A text with CR LF between its lines, nothing after the last word
+        /// of a line, and no empty line before its first or after its last;
+        /// null where it has no words. A line alone has nothing before its
+        /// first word either.
+        /// </summary>
+        private static string Lines(string text)
+        {
+            if (string.IsNullOrWhiteSpace(text)) return null;
+            List<string> lines = text.Replace("\r\n", "\n").Replace('\r', '\n').Replace('\v', '\n').Split('\n').Select(l => l.TrimEnd()).ToList();
+            while (lines.Count > 0 && lines[0].Trim().Length == 0) lines.RemoveAt(0);
+            while (lines.Count > 0 && lines[lines.Count - 1].Trim().Length == 0) lines.RemoveAt(lines.Count - 1);
+            if (lines.Count == 0) return null;
+            return lines.Count == 1 ? lines[0].Trim() : string.Join("\r\n", lines);
+        }
+
+        /// <summary>A text without its white space: what is the same of words however they are wrapped.</summary>
+        private static string Letters(string text)
+        {
+            return new string((text ?? "").Where(c => !char.IsWhiteSpace(c)).ToArray());
+        }
+
         // ---------------------------------------------------------------- where the sheet is in the window
 
         /// <summary>
@@ -446,6 +622,84 @@ namespace DCAutomate.Lib
                 if (area < bestArea) { best = it; bestArea = area; }
             }
             return best;
+        }
+
+        /// <summary>
+        /// Whether a markup has words a click can copy: it shows some, or it
+        /// is a dimension whose figure the PDF has.
+        /// </summary>
+        public static bool HasWords(ProwBoard.Item it)
+        {
+            if (it == null) return false;
+            return it.Texts.Any(t => !string.IsNullOrWhiteSpace(t.S)) || (it.Category == "dim" && !string.IsNullOrWhiteSpace(it.Comment));
+        }
+
+        /// <summary>
+        /// The markup whose words are at a point: the one with a line of
+        /// text within the tolerance of it - the nearest, of several the
+        /// point lies on the smallest markup, and of that the shortest
+        /// line. A line or a shape that crosses the words is not in the
+        /// way, as it is for Pick. <paramref name="line"/> is then which of
+        /// its lines of text that is. Null, and -1, where no words are that
+        /// near.
+        /// </summary>
+        public static ProwBoard.Item PickWords(ProwBoard.Sheet sheet, double x, double y, double tol, Func<ProwBoard.Item, bool> shown, out int line)
+        {
+            line = -1;
+            if (sheet == null) return null;
+            tol = Math.Max(tol, 0);
+            ProwBoard.Item best = null;
+            double bestOff = double.MaxValue, bestArea = double.MaxValue, bestLine = double.MaxValue;
+            foreach (ProwBoard.Item it in sheet.Items)
+            {
+                double[] b = it.Box;
+                if (it.Texts.Count == 0 || b == null || b.Length < 4) continue;
+                double area = Math.Max(b[2] - b[0], tol) * Math.Max(b[3] - b[1], tol);
+                bool asked = false;
+                for (int i = 0; i < it.Texts.Count; i++)
+                {
+                    ProwBoard.Text t = it.Texts[i];
+                    if (string.IsNullOrWhiteSpace(t.S) || !(t.Size > 0)) continue;
+                    double off = Off(t, x, y), length = LengthOf(t) * t.Size;
+                    if (off > tol || off > bestOff) continue;
+                    if (off == bestOff && (area > bestArea || (area == bestArea && length >= bestLine))) continue;
+                    if (!asked)
+                    {
+                        if (shown != null && !shown(it)) break;
+                        asked = true;
+                    }
+                    best = it;
+                    bestOff = off;
+                    bestArea = area;
+                    bestLine = length;
+                    line = i;
+                }
+            }
+            return best;
+        }
+
+        /// <summary>How long a line of text is on the page, points: as the PDF has it, else as its letters make likely.</summary>
+        private static double LengthOf(ProwBoard.Text t)
+        {
+            return t.Width > 0 ? t.Width : t.Size * 0.55 * (t.S ?? "").Length;
+        }
+
+        /// <summary>How far a point is from a line of text, points: 0 on it, from its baseline's start to its end and from the top of its letters to the foot of them.</summary>
+        private static double Off(ProwBoard.Text t, double x, double y)
+        {
+            double rx = x - t.X, ry = y - t.Y;
+            double along = rx * t.Dx + ry * t.Dy, below = ry * t.Dx - rx * t.Dy;
+            double top = -(t.Ascent > 0 ? t.Ascent : 0.9) * t.Size, foot = (t.Descent < 0 ? -t.Descent : 0.2) * t.Size;
+            double da = along < 0 ? -along : Math.Max(along - LengthOf(t), 0);
+            double db = below < top ? top - below : Math.Max(below - foot, 0);
+            return Math.Sqrt(da * da + db * db);
+        }
+
+        /// <summary>The middle of a line of text: half way along it, a third of its size above its baseline.</summary>
+        private static double[] Middle(ProwBoard.Text t)
+        {
+            double half = LengthOf(t) / 2, up = t.Size / 3;
+            return new[] { t.X + t.Dx * half + t.Dy * up, t.Y + t.Dy * half - t.Dx * up };
         }
 
         /// <summary>The view whose frame holds a point: the smallest, where frames overlap. Null for none.</summary>

@@ -16,6 +16,8 @@ outline     | midway | 1320x860     | view:S-0021-V4; zoom:view
 markup      | midway | 1320x860     | markup:S-0031/17; zoom:markup
 failed      | midway | 1320x860     | markup:S-0015/6; zoom:markup
 ticked      | midway | 1320x860     | markup:S-0011/16; zoom:markup
+copy        | midway | 1320x860     | markup:S-0031/9; zoom:markup; copy:on; click:755.4,354.5
+copynone    | midway | 1320x860     | view:S-0031-V4; zoom:view; copy:on; click:543.0,81.3
 left        | midway | 1320x860     | sheet:S-0015; filter:left
 off         | midway | 1320x860     | view:S-0033-V6
 marked      | midway | 1320x860     | sheet:S-0031; marked:on

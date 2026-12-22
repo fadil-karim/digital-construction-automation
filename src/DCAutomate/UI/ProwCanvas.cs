@@ -46,7 +46,19 @@ namespace DCAutomate.UI
 
         // ---------------------------------------------------------------- what it tells the window
 
-        public event Action<ProwBoard.Item> ItemClicked;
+        /// <summary>
+        /// A markup was clicked: which, where on the page (page points), and -
+        /// where the click went for words (WordsFirst) and found some - which
+        /// of its lines of text it was on; -1 where it was the markup that was
+        /// hit.
+        /// </summary>
+        public event Action<ProwBoard.Item, double[], int> ItemClicked;
+        /// <summary>
+        /// A click hit no markup - it was in a view's frame, or on nothing at
+        /// all, as ViewClicked or NothingClicked said just before: where on
+        /// the page it was (page points).
+        /// </summary>
+        public event Action<double[]> NoMarkupClicked;
         public event Action<string> ViewClicked;
         public event Action NothingClicked;
         /// <summary>A point was clicked for a job (Tool.Points): all of them so far, in page points.</summary>
@@ -62,6 +74,8 @@ namespace DCAutomate.UI
 
         /// <summary>No line is thinner than this on screen, pixels; and how near a click has to be, how far a drag.</summary>
         private const double MinPx = 0.6, PickPx = 6, SnapPx = 12, DragPx = 4;
+        /// <summary>How wide a tag by the pointer may get, and how far the pointer may go before the tag does, pixels.</summary>
+        private const double TagWidth = 340, TagPx = 90;
         /// <summary>Pixels to a point above which the picture is read at its full size.</summary>
         private const double FullAbove = 1.05;
 
@@ -132,6 +146,10 @@ namespace DCAutomate.UI
         private readonly Dictionary<string, Pen> _pens = new Dictionary<string, Pen>(StringComparer.Ordinal);
         private readonly Dictionary<string, SolidColorBrush> _brushes = new Dictionary<string, SolidColorBrush>(StringComparer.Ordinal);
         private readonly List<KeyValuePair<Rect, string>> _labels = new List<KeyValuePair<Rect, string>>();
+        /// <summary>What the last click said for itself ("Copied: 950 mm"), where it was made (page points), and whether it went well.</summary>
+        private double[] _tagAt;
+        private string _tagText;
+        private bool _tagOk;
 
         private readonly ProwView.Camera _cam = new ProwView.Camera();
         private bool _fitted = true;
@@ -254,6 +272,8 @@ namespace DCAutomate.UI
             _frames = new List<Frame>();
             _points.Clear();
             _area = _base = _live = _snap = null;
+            _tagAt = null;
+            _tagText = null;
             _tool = Tool.Browse;
             Cursor = null;
             _parts.Clear();
@@ -1089,11 +1109,26 @@ namespace DCAutomate.UI
                     Point c = ScreenPoint(_snap);
                     dc.DrawRectangle(BrushOf(Colors.White, 0.7), PenPx(_tool == Tool.Points ? Blue : Orange, 1.6, null, 1), new Rect(c.X - 4.5, c.Y - 4.5, 9, 9));
                 }
+
+                // what the last click said for itself, by the place it was made at: within the window, and not
+                // where that place has been moved out of sight
+                if (_tagAt != null && !string.IsNullOrEmpty(_tagText))
+                {
+                    Point c = ScreenPoint(_tagAt);
+                    if (c.X >= 0 && c.Y >= 0 && c.X <= ActualWidth && c.Y <= ActualHeight)
+                    {
+                        Color colour = _tagOk ? Blue : Orange;
+                        Label(dc, _tagText, c.X + 12, c.Y - 30 < 6 ? c.Y + 16 : c.Y - 30, Math.Min(TagWidth, Math.Max(60, ActualWidth - 12)), colour, null, colour, ActualWidth);
+                    }
+                }
             }
         }
 
-        /// <summary>A short text on a white tag; where it was drawn. <paramref name="dot"/>: a spot of that colour before it.</summary>
-        private Rect Label(DrawingContext dc, string text, double x, double y, double maxWidth, Color colour, string dot, Color? edge)
+        /// <summary>
+        /// A short text on a white tag; where it was drawn. <paramref name="dot"/>: a spot of that colour before it.
+        /// <paramref name="within"/>: the width it is kept within, moved left as far as that takes (0: where it is put).
+        /// </summary>
+        private Rect Label(DrawingContext dc, string text, double x, double y, double maxWidth, Color colour, string dot, Color? edge, double within = 0)
         {
             double lead = dot != null ? 13 : 0;
             var ft = new FormattedText(text, CultureInfo.CurrentUICulture, FlowDirection.LeftToRight, Ui, 11.5, BrushOf(colour, 1), _dpi)
@@ -1102,7 +1137,9 @@ namespace DCAutomate.UI
                 MaxLineCount = 1,
                 Trimming = TextTrimming.CharacterEllipsis,
             };
-            var box = new Rect(x, y, Math.Min(ft.WidthIncludingTrailingWhitespace, ft.MaxTextWidth) + 10 + lead, ft.Height + 4);
+            double wide = Math.Min(ft.WidthIncludingTrailingWhitespace, ft.MaxTextWidth) + 10 + lead;
+            if (within > 0) x = Math.Max(6, Math.Min(x, within - wide - 6));
+            var box = new Rect(x, y, wide, ft.Height + 4);
             dc.DrawRoundedRectangle(BrushOf(Colors.White, 0.9), edge.HasValue ? PenPx(edge.Value, 1, null, 1) : null, box, 3, 3);
             if (dot != null) dc.DrawEllipse(BrushOf(Parse(dot), 1), null, new Point(x + 9, y + box.Height / 2), 4, 4);
             dc.DrawText(ft, new Point(x + 5 + lead, y + 2));
@@ -1166,6 +1203,42 @@ namespace DCAutomate.UI
             RenderOver();
             Action<List<double[]>> changed = PointsChanged;
             if (changed != null) changed(new List<double[]>(_points));
+        }
+
+        /// <summary>How far from a markup a click still hits it, in page points: less the closer the sheet is looked at.</summary>
+        public double Reach { get { return PickPx / Math.Max(_cam.Scale, 1e-9); } }
+
+        /// <summary>
+        /// A click is for words: where it is on a line of text, the markup
+        /// that line is of is hit, whatever else lies there - a line through
+        /// the words, a shape around them (ProwView.PickWords).
+        /// </summary>
+        public bool WordsFirst { get; set; }
+
+        /// <summary>
+        /// A word or two by a place on the page (page points), on a white
+        /// tag: what a click there did. It stays until the next click, or
+        /// until the pointer has left the place. A null text takes it away.
+        /// </summary>
+        public void SayAt(double[] at, string text, bool ok)
+        {
+            bool none = at == null || at.Length < 2 || string.IsNullOrEmpty(text);
+            if (none && _tagAt == null) return;
+            _tagAt = none ? null : new[] { at[0], at[1] };
+            _tagText = none ? null : text;
+            _tagOk = ok;
+            RenderOver();
+        }
+
+        /// <summary>What a click on the sheet at a page point does, without a mouse - a step of a picture taken with nobody clicking.</summary>
+        public void Click(double x, double y)
+        {
+            Safely(() =>
+            {
+                if (_info == null) return;
+                double[] s = _cam.ToScreen(x, y);
+                Clicked(new Point(s[0], s[1]));
+            });
         }
 
         // ---------------------------------------------------------------- the mouse
@@ -1240,6 +1313,12 @@ namespace DCAutomate.UI
                     if (changed) RenderOver();
                 }
 
+                if (_tagAt != null && !_down)
+                {
+                    Point tag = ScreenPoint(_tagAt);
+                    if (Math.Abs(p.X - tag.X) > TagPx || Math.Abs(p.Y - tag.Y) > TagPx) SayAt(null, null, true);
+                }
+
                 Action<string> pointer = PointerAt;
                 if (pointer != null)
                 {
@@ -1301,6 +1380,7 @@ namespace DCAutomate.UI
                     _snap = null;
                     RenderOver();
                 }
+                SayAt(null, null, true);
                 Action<string> pointer = PointerAt;
                 if (pointer != null) pointer("");
             });
@@ -1309,6 +1389,7 @@ namespace DCAutomate.UI
         private void Clicked(Point p)
         {
             double[] at = _cam.ToPage(p.X, p.Y);
+            SayAt(null, null, true);
             if (_tool == Tool.Area) return;
             if (_tool == Tool.Points || _tool == Tool.BasePoint)
             {
@@ -1323,7 +1404,8 @@ namespace DCAutomate.UI
                 return;
             }
 
-            // a view's name; else the markup under the pointer; else the view whose frame it is in
+            // a view's name; else the markup under the pointer - its words first, where the click is for them;
+            // else the view whose frame it is in
             foreach (KeyValuePair<Rect, string> label in _labels)
             {
                 if (!label.Key.Contains(p)) continue;
@@ -1331,11 +1413,14 @@ namespace DCAutomate.UI
                 if (view != null) view(label.Value);
                 return;
             }
-            ProwBoard.Item it = _sheet != null ? ProwView.Pick(_sheet, at[0], at[1], PickPx / _cam.Scale, IsShown) : null;
+            ProwBoard.Item it = null;
+            int line = -1;
+            if (_sheet != null && WordsFirst) it = ProwView.PickWords(_sheet, at[0], at[1], Reach, IsShown, out line);
+            if (it == null && _sheet != null) it = ProwView.Pick(_sheet, at[0], at[1], Reach, IsShown);
             if (it != null)
             {
-                Action<ProwBoard.Item> item = ItemClicked;
-                if (item != null) item(it);
+                Action<ProwBoard.Item, double[], int> item = ItemClicked;
+                if (item != null) item(it, at, line);
                 return;
             }
             Frame best = null;
@@ -1355,10 +1440,14 @@ namespace DCAutomate.UI
             {
                 Action<string> view = ViewClicked;
                 if (view != null) view(best.Id);
-                return;
             }
-            Action nothing = NothingClicked;
-            if (nothing != null) nothing();
+            else
+            {
+                Action nothing = NothingClicked;
+                if (nothing != null) nothing();
+            }
+            Action<double[]> none = NoMarkupClicked;
+            if (none != null) none(at);
         }
     }
 }

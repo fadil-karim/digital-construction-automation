@@ -61,6 +61,60 @@ namespace DCAutomate.Tests
 
         private static bool IsSheet(string id) { return Board.Value.Info(id) != null && Data.Value.Sheets.Any(s => s.Id == id); }
 
+        /// <summary>"412.5,118" - page millimetres, y up - as the window's own page points.</summary>
+        private static double[] PagePoint(string sheet, string arg)
+        {
+            double[] xy = arg.Split(',').Select(p => double.Parse(p.Trim(), CultureInfo.InvariantCulture)).ToArray();
+            return ProwBoard.FromPage(Board.Value.Info(sheet), new Prow.P(xy[0], xy[1]));
+        }
+
+        [Fact]
+        public void The_pictures_of_a_click_that_copies_show_words_copied_and_a_markup_that_has_none()
+        {
+            int seen = 0;
+            foreach (Shot shot in Shots())
+            {
+                if (!shot.Steps.Contains("copy:on")) continue;
+                seen++;
+                string sheet = null, click = null;
+                foreach (string step in shot.Steps)
+                {
+                    string what, arg;
+                    Assert.True(ProwView.Step(step, out what, out arg), step);
+                    if (what == "markup") sheet = arg.Substring(0, arg.IndexOf('/'));
+                    else if (what == "sheet") sheet = arg;
+                    else if (what == "view") sheet = Data.Value.Sheets.First(s => s.ViewOrPart(arg) != null).Id;
+                    else if (what == "click") click = arg;
+                }
+                Assert.True(sheet != null && click != null, shot.Name + " clicks on a sheet");
+                Assert.True(shot.Steps.IndexOf("copy:on") < shot.Steps.FindIndex(s => s.StartsWith("click:", StringComparison.Ordinal)), shot.Name + ": the tick, then the click");
+                double[] pt = PagePoint(sheet, click);
+                // however far the window is zoomed in for the picture: what the click reaches is the same
+                foreach (double reach in new[] { 1.5, 12.0 })
+                {
+                    int line;
+                    ProwBoard.Item words = ProwView.PickWords(Board.Value.Sheet(sheet), pt[0], pt[1], reach, null, out line);
+                    ProwBoard.Item hit = words ?? ProwView.Pick(Board.Value.Sheet(sheet), pt[0], pt[1], reach, null);
+                    Assert.True(hit != null, shot.Name);
+                    ProwView.Words w = ProwView.WordsOf(Data.Value, Board.Value.Info(sheet), hit, pt, reach, line);
+                    if (shot.Name == "copy")
+                    {
+                        Assert.Equal("S-0031/9", hit.Id);
+                        Assert.StartsWith("CONSTRUCTION\r\n1. WORKING IN OR NEAR TO WATER", w.Text);
+                        Assert.Equal("Copied 4 lines: CONSTRUCTION \u2026", w.Say);
+                    }
+                    else
+                    {
+                        Assert.Equal("copynone", shot.Name);
+                        Assert.Null(words);
+                        Assert.Null(w.Text);
+                        Assert.Equal("Nothing copied: Polygon S-0031/101 has no words on the sheet.", w.Say);
+                    }
+                }
+            }
+            Assert.Equal(2, seen);
+        }
+
         [Fact]
         public void Every_picture_has_a_name_a_stage_and_a_size_the_window_can_take()
         {
@@ -93,6 +147,7 @@ namespace DCAutomate.Tests
                 var preview = new ProwPreview(Data.Value, shot.Stage);
                 ProwStatus status = ProwStatus.Of(Data.Value, preview.Scan);
                 bool changed = false;                                        // a job ran: what is offered after it is not looked up here
+                string front = null;                                         // the sheet a step brought to the front
                 foreach (string step in shot.Steps)
                 {
                     string at = shot.Name + ": " + step, what, arg;
@@ -103,10 +158,12 @@ namespace DCAutomate.Tests
                     {
                         case "sheet":
                             Assert.True(IsSheet(arg), at);
+                            front = arg;
                             break;
                         case "view":
                         case "exportview":
                             Assert.True(IsView(arg), at);
+                            front = Data.Value.Sheets.First(s => s.ViewOrPart(arg) != null).Id;
                             break;
                         case "markup":
                         {
@@ -117,6 +174,7 @@ namespace DCAutomate.Tests
                             int n;
                             Assert.True(int.TryParse(arg.Substring(slash + 1), out n), at);
                             Assert.True(Board.Value.Sheet(sheet).ItemOf(n) != null, at);
+                            front = sheet;
                             break;
                         }
                         case "page": Assert.True(OneOf(low, "sheets", "export", "handover"), at); break;
@@ -126,6 +184,7 @@ namespace DCAutomate.Tests
                         case "marked":
                         case "frames":
                         case "notdrawn":
+                        case "copy":
                         case "hold":
                             Assert.True(OneOf(low, "on", "off"), at);
                             break;
@@ -151,7 +210,16 @@ namespace DCAutomate.Tests
                             changed = true;
                             break;
                         }
-                        case "click": Assert.True(Numbers(arg, 2), at); break;
+                        case "click":
+                            Assert.True(Numbers(arg, 2), at);
+                            if (!changed)
+                            {
+                                // no action is asking for points: a click on the sheet itself, and a markup is there to be hit
+                                Assert.True(front != null, at + " - no step before it says which sheet");
+                                double[] pt = PagePoint(front, arg);
+                                Assert.True(ProwView.Pick(Board.Value.Sheet(front), pt[0], pt[1], 1.5, null) != null, at + " - no markup is there");
+                            }
+                            break;
                         case "go": Assert.True(OneOf(low, "ahead", "cancel"), at); break;
                         case "tick": Assert.True(OneOf(low, "on", "off", "rules"), at); break;
                         case "kind":
