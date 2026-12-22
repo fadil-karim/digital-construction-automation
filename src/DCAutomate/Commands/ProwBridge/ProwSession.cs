@@ -217,6 +217,13 @@ namespace DCAutomate.Commands
 
         private void Work(UIApplication app)
         {
+            // what the code of the add-in reads the model through (Session.Doc), as a command sets it
+            try
+            {
+                Session.EnsureInitialized();
+                Session.UiApp = app;
+            }
+            catch (Exception) { }
             ProwJob job = _job;
             Action<ProwResult> done = _done;
             if (job == null)
