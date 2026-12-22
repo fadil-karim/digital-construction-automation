@@ -1,0 +1,40 @@
+v1.12 is out with its four files. The PRoW Bridge window has a new tick above the sheet: *Click copies text*.
+
+**What it does**
+
+Tick it, click a note, a callout, a title or a dimension, and its words are on the clipboard. Ctrl+V in Revit. The markup is still selected like before, and nothing in the model changes.
+
+- A note comes as AK typed it, not as the PDF wrapped it. A sentence that runs over three lines on the sheet pastes as one and wraps to your text box. The line breaks AK typed are kept.
+- A box with several notes in it, like the safety box, gives the one you clicked. Lists come with their heading and numbers.
+- A dimension gives its figure, like `950 mm`.
+- The click goes for the words under the pointer, so a line or a hatch across them isn't in the way.
+- A tag by the pointer and the foot of the window say what was copied, like `Copied 4 lines: CONSTRUCTION …`. On a line, a hatch or blank paper it says `No words here`.
+
+**It's off each time the window opens**
+
+A click that copies replaces whatever was on the clipboard, including an element you copied in Revit. So it only does that while you've ticked it. If you'd rather it stayed on, say so and I'll make it remember.
+
+**To get it**
+
+*DCAutomate > Install Update*, restart Revit, open *PRoW Bridge*.
+
+**Not tested in Revit**
+
+It's checked by build for all six Revit years and by 2,890 tests. One clicks all 1,531 lines of text in the set and checks each gives words that hold that line. The build server also opened the real window, clicked a note and read the clipboard back. Please look at these in Revit:
+
+1. Click a note, then paste into a text note. Does it arrive, and wrap the way you'd expect?
+2. Paste a note of several lines into a one-line field, like a view name. Windows usually keeps only the first line there.
+3. If the foot says `Not copied` in red, another program was holding the clipboard. A second click should do it.
+
+I read "1click copy" as copy to the clipboard. If you meant one click that places the text in the active Revit view, say so and I'll build that.
+
+**The bearing schedule**
+
+Got it. S-0011 has an empty crossed box marked BEARING SCHEDULE, so that's where it goes. I'm building it now, and it'll come as v1.13.
+
+The release text:
+
+```
+Tag: v1.12  —  Title: One click copies a markup's words, ready to paste
+Description: The PRoW Bridge window has a new tick above the sheet, Click copies text. With it on, one click on a note, a callout, a title or a dimension puts its words on the clipboard as they were typed, not as the page wrapped them, ready to paste into Revit. It is off each time the window opens, so a click never takes the clipboard over unasked.
+```

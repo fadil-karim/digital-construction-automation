@@ -1,7 +1,6 @@
-Tag: v1.11  —  Title: Drafting views draw every line, the bridge included
-Description: A drafting view now gets every line the engineer shows in it. The
-bridge and ground sketched to scale, and the pieces copied in from other
-drawings, used to be held back there just as they are in a plan or section cut
-from the model, which left some details as dimensions and notes standing around
-nothing. Views drawn before count their missing outlines as still to draw, so
-one press of Build what's missing puts them in.
+Tag: v1.12  —  Title: One click copies a markup's words, ready to paste
+Description: The PRoW Bridge window has a new tick above the sheet, Click
+copies text. With it on, one click on a note, a callout, a title or a dimension
+puts its words on the clipboard as they were typed, not as the page wrapped
+them, ready to paste into Revit. It is off each time the window opens, so a
+click never takes the clipboard over unasked.

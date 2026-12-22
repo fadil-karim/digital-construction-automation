@@ -225,3 +225,4 @@ One line per push to `main`, newest last: tag, prompt number, title.
 - v1.9 - prompt 10 - Pasted details become real drawings, hatches become Revit patterns
 - v1.10 - prompt 11 - PRoW Bridge becomes one window that builds real sections
 - v1.11 - prompt 12 - Drafting views draw every line, the bridge included
+- v1.12 - prompt 13 - One click copies a markup's words, ready to paste
