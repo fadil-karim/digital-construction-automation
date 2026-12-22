@@ -47,6 +47,16 @@ Needs the .NET SDK 8 and 10; Revit is not needed (NuGet reference packages).
 Nobody can run Revit on the build machines: say plainly in the reply what
 was verified by build and tests and what still needs a look in Revit.
 
+The PRoW Bridge window can be looked at all the same. It reaches the model
+only through `IProwHost`, and the add-in carries a made-up model for it
+(`ProwPreview`), so on every branch but `main` the build server's `window`
+job opens the real window and pictures it (`tools\pictures.ps1`, the shots
+in `tests/DCAutomate.UiSmoke/shots.txt`). The pictures are an artifact of
+the run and are in the job's log too: `tools/prow/window_pictures.sh
+<folder>` fetches them from there. Look at them after a change to the
+window, and keep the window free of Revit's own types so that it goes on
+opening without Revit.
+
 ## Git
 
 - Identity first, in every fresh checkout:

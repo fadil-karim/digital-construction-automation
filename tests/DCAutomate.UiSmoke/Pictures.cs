@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Reflection;
@@ -29,9 +30,13 @@ namespace DCAutomate.UiSmoke
     ///
     ///   name | stage | 1320x860 | step; step; step
     ///
-    /// Lines that are empty or start with # are skipped. Every picture is
-    /// written twice: name.png, and name.jpg, which is small enough to go
-    /// into the build log (tools\pictures.ps1).
+    /// Lines that are empty or start with # are skipped. A size may end in
+    /// a factor (1320x860@1.5): the window is as large as it says and the
+    /// picture that much finer. Every picture is written twice: name.png,
+    /// and name.jpg, which is small enough to go into the build log
+    /// (tools\pictures.ps1). A menu or list that is open when the picture
+    /// is taken is a window of its own and gets a picture of its own,
+    /// name.popup1 and so on.
     ///
     ///   DCAutomate.UiSmoke.exe DCAutomate.1.0.dll --pictures content\prow shots.txt outFolder
     ///
@@ -73,12 +78,18 @@ namespace DCAutomate.UiSmoke
                 string name = parts[0];
                 string stage = parts.Length > 1 ? parts[1] : "";
                 int width = 1320, height = 860;
+                double finer = 1.0;
                 if (parts.Length > 2 && parts[2].Length > 0)
                 {
-                    string[] wh = parts[2].ToLowerInvariant().Split('x');
-                    if (wh.Length != 2 || !int.TryParse(wh[0], out width) || !int.TryParse(wh[1], out height))
+                    string[] sized = parts[2].ToLowerInvariant().Split('@');
+                    string[] wh = sized[0].Split('x');
+                    bool ok = wh.Length == 2 && int.TryParse(wh[0], out width) && int.TryParse(wh[1], out height);
+                    if (ok && sized.Length > 1)
+                        ok = sized.Length == 2 && double.TryParse(sized[1], NumberStyles.Float, CultureInfo.InvariantCulture, out finer)
+                             && finer >= 0.5 && finer <= 4;
+                    if (!ok)
                     {
-                        Console.Error.WriteLine("  " + name + ": '" + parts[2] + "' is not a size like 1320x860");
+                        Console.Error.WriteLine("  " + name + ": '" + parts[2] + "' is not a size like 1320x860 or 1320x860@1.5");
                         failed++;
                         continue;
                     }
@@ -88,7 +99,7 @@ namespace DCAutomate.UiSmoke
                     : new string[0];
                 try
                 {
-                    Shoot(windowType, previewType, data, board, name, stage, width, height, steps, outDir);
+                    Shoot(windowType, previewType, data, board, name, stage, width, height, finer, steps, outDir);
                     made++;
                 }
                 catch (Exception ex)
@@ -105,7 +116,7 @@ namespace DCAutomate.UiSmoke
         }
 
         private static void Shoot(Type windowType, Type previewType, object data, object board,
-                                  string name, string stage, int width, int height, string[] steps, string outDir)
+                                  string name, string stage, int width, int height, double finer, string[] steps, string outDir)
         {
             // the stand-in for Revit; an add-in without one still shows its window, with no model behind it
             object host = null;
@@ -156,41 +167,56 @@ namespace DCAutomate.UiSmoke
                 if (w < width - 60 || h < height - 80)
                     Console.WriteLine("  " + name + ": asked for " + width + " x " + height + " and the screen gave less");
 
-                // the window's own background under its content, as on screen
-                var visual = new DrawingVisual();
-                using (DrawingContext dc = visual.RenderOpen())
-                {
-                    dc.DrawRectangle(window.Background ?? Brushes.White, null, new Rect(0, 0, w, h));
-                    dc.DrawRectangle(new VisualBrush(root) { Stretch = Stretch.None, AlignmentX = AlignmentX.Left, AlignmentY = AlignmentY.Top },
-                                     null, new Rect(0, 0, w, h));
-                }
-                var bitmap = new RenderTargetBitmap(w, h, 96, 96, PixelFormats.Pbgra32);
-                bitmap.Render(visual);
-                bitmap.Freeze();
+                long kb = Save(root, window.Background ?? Brushes.White, w, h, finer, Path.Combine(outDir, name));
+                Console.WriteLine("  " + name + ": " + w + " x " + h + (finer != 1.0 ? " @" + finer.ToString(CultureInfo.InvariantCulture) : "") +
+                                  ", stage '" + stage + "'" + (steps.Length > 0 ? ", " + string.Join("; ", steps) : "") +
+                                  " (" + kb + " KB)" + (host == null ? " - no preview host in this build" : ""));
 
-                string png = Path.Combine(outDir, name + ".png");
-                using (FileStream f = File.Create(png))
+                // what is open on top of it: a menu, a drop-down list
+                int popups = 0;
+                foreach (PresentationSource source in PresentationSource.CurrentSources.Cast<PresentationSource>().ToList())
                 {
-                    var enc = new PngBitmapEncoder();
-                    enc.Frames.Add(BitmapFrame.Create(bitmap));
-                    enc.Save(f);
+                    var top = source.RootVisual as FrameworkElement;
+                    if (top == null || top == window || top.ActualWidth < 8 || top.ActualHeight < 8) continue;
+                    popups++;
+                    int pw = (int)Math.Ceiling(top.ActualWidth), ph = (int)Math.Ceiling(top.ActualHeight);
+                    kb = Save(top, Brushes.White, pw, ph, finer, Path.Combine(outDir, name + ".popup" + popups));
+                    Console.WriteLine("  " + name + ".popup" + popups + ": " + pw + " x " + ph + " (" + kb + " KB)");
                 }
-                string jpg = Path.Combine(outDir, name + ".jpg");
-                using (FileStream f = File.Create(jpg))
-                {
-                    var enc = new JpegBitmapEncoder { QualityLevel = 82 };
-                    enc.Frames.Add(BitmapFrame.Create(bitmap));
-                    enc.Save(f);
-                }
-                Console.WriteLine("  " + name + ": " + w + " x " + h + ", stage '" + stage + "'" +
-                                  (steps.Length > 0 ? ", " + string.Join("; ", steps) : "") +
-                                  " (" + new FileInfo(jpg).Length / 1024 + " KB)" + (host == null ? " - no preview host in this build" : ""));
             }
             finally
             {
                 try { window.Close(); } catch (Exception) { }
                 Settle(50);
             }
+        }
+
+        /// <summary>A picture of what an element shows, on a background, as a .png and a .jpg; the size of the .jpg in KB.</summary>
+        private static long Save(FrameworkElement what, Brush background, int w, int h, double finer, string path)
+        {
+            var visual = new DrawingVisual();
+            using (DrawingContext dc = visual.RenderOpen())
+            {
+                dc.DrawRectangle(background, null, new Rect(0, 0, w, h));
+                dc.DrawRectangle(new VisualBrush(what) { Stretch = Stretch.None, AlignmentX = AlignmentX.Left, AlignmentY = AlignmentY.Top },
+                                 null, new Rect(0, 0, w, h));
+            }
+            var bitmap = new RenderTargetBitmap((int)Math.Ceiling(w * finer), (int)Math.Ceiling(h * finer), 96 * finer, 96 * finer, PixelFormats.Pbgra32);
+            bitmap.Render(visual);
+            bitmap.Freeze();
+            using (FileStream f = File.Create(path + ".png"))
+            {
+                var enc = new PngBitmapEncoder();
+                enc.Frames.Add(BitmapFrame.Create(bitmap));
+                enc.Save(f);
+            }
+            using (FileStream f = File.Create(path + ".jpg"))
+            {
+                var enc = new JpegBitmapEncoder { QualityLevel = 82 };
+                enc.Frames.Add(BitmapFrame.Create(bitmap));
+                enc.Save(f);
+            }
+            return new FileInfo(path + ".jpg").Length / 1024;
         }
 
         private const int WM_GETMINMAXINFO = 0x0024;
