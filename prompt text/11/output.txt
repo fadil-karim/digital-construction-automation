@@ -17,12 +17,12 @@ The four old dialogs are under *More*. If the window ever fails to open, the but
 
 **To get it:** *DCAutomate > Install Update*, restart Revit, click *PRoW Bridge*. Your v1.9 drafting views carry on as they are, and nothing gets drawn twice.
 
-**Ask AK about these.** I found them in the marks:
+**Ask AK about these.** They're on the *Hand-over and checks* page too:
 
 1. **Section A-A, both abutments:** it's drawn as seen from the opposite side to the arrows on the plan. I build it to match the drawing. If the arrows are right, flip the section in Revit.
 2. **Section C-C, both abutments:** the mark is about 200 past the end of the abutment, so it looks at that end from outside. Drag the section line in if it should cut.
-3. **S-0032:** its three sections are titled WEST ABUTMENT on the north abutment's sheet, so that's what they get named.
-4. **S-0033, east abutment joint plan:** the grid bubble says BA. I treat it as BB.
+3. **S-0032:** its three sections are still titled WEST ABUTMENT, so that's the name the built sections get.
+4. **S-0033 and S-0040:** the far abutment's plans carry a BA bubble. I line them up on BB.
 
 **Checked:** it builds for all six Revit years with no warnings, and the 2,865 tests pass on Linux and on Windows. The real window opens on the build server and I went through all of its pictures. The DXF files and the text list come out byte for byte as the dashboard saved them. All 45 dialogs load in every build and the three installer trials pass. The release carries `DCAutomate-Setup.exe`, `DCAutomate.zip`, `DCAccelerate.zip` and `DCForge.zip`.
 
