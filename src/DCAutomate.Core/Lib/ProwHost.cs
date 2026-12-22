@@ -379,6 +379,13 @@ namespace DCAutomate.Lib
         public bool Ready;
         /// <summary>Wanted markups: Total = Done + Left + Failed. Out: left out by choice, by kind, or because the model has its own.</summary>
         public int Total, Done, Left, Failed, Out;
+        /// <summary>
+        /// Left out now and still drawn in its place: only "Draw again" and
+        /// "Take away what was drawn" remove those. The fields of the title
+        /// block that Copy Markups wrote on a sheet are not among them -
+        /// they are not the window's to redraw.
+        /// </summary>
+        public int Stale;
         /// <summary>Where it stands, in a line; and what is worth knowing beside (a grid named otherwise, a section drawn from the other side).</summary>
         public string Say = "";
         public List<string> Notes = new List<string>();
@@ -547,7 +554,13 @@ namespace DCAutomate.Lib
                     Prow.Element note;
                     ProwPlan.Fate fate = ProwPlan.FateOf(e, marks ? marksOn : marksOff, marks ? notesOn : notesOff, out note);
                     if (fate == ProwPlan.Fate.Nothing) { st.Marks[e.Id] = ProwMark.None; continue; }
-                    if (fate == ProwPlan.Fate.Out) { st.Marks[e.Id] = ProwMark.Out; row.Out++; continue; }
+                    if (fate == ProwPlan.Fate.Out)
+                    {
+                        st.Marks[e.Id] = ProwMark.Out;
+                        row.Out++;
+                        if (scan.DrawnIn(key).Contains(e.Id) && !(e.ViewId == null && Prow.ZoneOf(e) == Prow.Zone.TitleBlock)) row.Stale++;
+                        continue;
+                    }
                     if (fate == ProwPlan.Fate.Leader)
                     {
                         leaders.Add(new KeyValuePair<Prow.Element, Prow.Element>(e, note));
@@ -634,6 +647,13 @@ namespace DCAutomate.Lib
             else SettleView(row, ss, sheet, scan);
         }
 
+        /// <summary>"2 markups that are left out now are still drawn: 'Draw again' takes them away".</summary>
+        private static string StillDrawn(int n)
+        {
+            return Count(n, "markup") + " that " + (n == 1 ? "is" : "are") + " left out now " + (n == 1 ? "is" : "are") +
+                   " still drawn: 'Draw again' takes " + (n == 1 ? "it" : "them") + " away";
+        }
+
         /// <summary>The sheet's own notes.</summary>
         private static void SettleSheet(ProwViewStatus row, ProwSheetStatus ss, Prow.SheetDef sheet)
         {
@@ -642,6 +662,7 @@ namespace DCAutomate.Lib
             row.Say = row.Total == 0 ? "Nothing of its own" : !row.Ready ? Count(row.Total, "markup") + ", once the sheet is there"
                     : toDo == 0 ? "All " + N(row.Total) + " there" : Progress(row);
             if (!row.Ready) return;
+            if (row.Stale > 0) row.Notes.Add(StillDrawn(row.Stale));
             if (toDo > 0)
                 row.Actions.Add(new ProwAction
                 {
@@ -649,7 +670,7 @@ namespace DCAutomate.Lib
                     Tip = "Draws the notes, lists and tables of the sheet itself where they are on the PDF.",
                     Job = new ProwJob { Kind = ProwJobKind.Draw, Sheet = sheet.Id },
                 });
-            if (row.Done > 0)
+            if (row.Done + row.Stale > 0)
             {
                 row.Actions.Add(new ProwAction
                 {
@@ -683,8 +704,16 @@ namespace DCAutomate.Lib
             if (viewOff || parentOff)
             {
                 row.Step = ProwStep.Off;
-                row.Say = parentOff && !viewOff ? "Left out with its view" : "Left out";
+                row.Say = (parentOff && !viewOff ? "Left out with its view" : "Left out") +
+                          (row.Stale > 0 && h != null ? "; " + Count(row.Stale, "markup") + " of it " + (row.Stale == 1 ? "is" : "are") + " still drawn" : "");
                 if (viewOff) row.Actions.Add(toggle);
+                if (row.Stale > 0 && h != null)
+                    row.Actions.Add(new ProwAction
+                    {
+                        Id = "erase", Label = "Take away what was drawn",
+                        Tip = "Deletes what this panel drew in '" + h.Name + "'. The view stays.",
+                        Job = new ProwJob(ProwJobKind.Erase, v.Id),
+                    });
                 return;
             }
 
@@ -876,13 +905,14 @@ namespace DCAutomate.Lib
             {
                 Id = "open", Label = "Open in Revit", Tip = "Brings " + what + " to the front in Revit.", Job = new ProwJob(ProwJobKind.Show, v.Id),
             });
-            if (!h.NeedsHeight && row.Done > 0)
+            if (row.Stale > 0) row.Notes.Add(StillDrawn(row.Stale));
+            if (!h.NeedsHeight && row.Done + row.Stale > 0)
                 row.Actions.Add(new ProwAction
                 {
                     Id = "again", Label = "Draw again", Tip = "Takes away what this panel drew there and draws it afresh.",
                     Job = new ProwJob(ProwJobKind.Draw, v.Id) { Again = true },
                 });
-            if (row.Done > 0)
+            if (row.Done + row.Stale > 0)
                 row.Actions.Add(new ProwAction
                 {
                     Id = "erase", Label = "Take away what was drawn", Tip = "Deletes what this panel drew in " + what + ". The view stays.",

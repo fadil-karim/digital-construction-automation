@@ -8,7 +8,7 @@ namespace DCAutomate.Lib
     /// <summary>
     /// PRoW Bridge - what was ticked off and back on in the window, by hand:
     /// single markups ("S-0031/23") and whole views ("S-0031-V3", a part of a
-    /// view likewise). They are kept in the model (ProwSession), so they are
+    /// view likewise). They are kept in the model (ProwStore), so they are
     /// the same for everybody who opens it, and they decide what is built,
     /// what counts as left to do and what an export holds.
     ///

@@ -447,7 +447,7 @@ namespace DCAutomate.Lib
             if (types.Count > 0) j.Say("New filled region types: " + string.Join(", ", types) + ".");
             foreach (string n in hatches.Notes) j.Say(n);
             if (there < wanted)
-                j.Say(Count(wanted - there, "of the " + N(wanted) + " region type") + " of the markups could not be made: " +
+                j.Say(N(wanted - there) + " of the " + N(wanted) + " region types of the markups could not be made: " +
                       (wanted - there == 1 ? "its" : "their") + " regions take the type picked for hatches.");
             j.Res.Message = hatches.PatternsMade.Count == 0 && types.Count == 0
                 ? (there >= wanted ? "The model has every PRoW fill pattern and filled region type already." : "Nothing could be made: see below.")

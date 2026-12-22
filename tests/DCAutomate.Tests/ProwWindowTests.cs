@@ -712,6 +712,53 @@ namespace DCAutomate.Tests
         }
 
         [Fact]
+        public void What_was_drawn_and_is_left_out_since_can_still_be_taken_away()
+        {
+            // a detail drawn in its drafting view, and the sheet's own notes
+            ProwScan scan = ModelWith();
+            Prow.ViewDef v = Sheet("S-0015").View("S-0015-P2");
+            scan.Homes[v.Id] = new ProwHome { Name = v.Name, Kind = "drafting", OnSheet = true };
+            DrawAll(scan);
+            ProwStatus st = ProwStatus.Of(Data.Value, scan);
+            ProwViewStatus row = st.Row(v.Id);
+            Assert.True(row.Done > 2 && row.Stale == 0, row.Done + " / " + row.Stale);
+            Assert.DoesNotContain(row.Notes, n => n.Contains("still drawn"));
+
+            // one of its markups is ticked off: it is out, still drawn, and the row says how to be rid of it
+            string one = scan.Drawn[v.Id].First();
+            scan.Choices.Set(one, false);
+            row = ProwStatus.Of(Data.Value, scan).Row(v.Id);
+            Assert.Equal(1, row.Stale);
+            Assert.Contains("1 markup that is left out now is still drawn: 'Draw again' takes it away", row.Notes);
+            Assert.NotNull(row.Action("again"));
+            Assert.NotNull(row.Action("erase"));
+
+            // all of them ticked off one by one: nothing is wanted, nothing counts as drawn - and both are still offered
+            foreach (string id in scan.Drawn[v.Id]) scan.Choices.Set(id, false);
+            row = ProwStatus.Of(Data.Value, scan).Row(v.Id);
+            Assert.Equal(0, row.Done);
+            Assert.Equal(scan.Drawn[v.Id].Count, row.Stale);
+            Assert.Equal("again", row.Action("again").Id);
+            Assert.True(row.Action("again").Job.Again);
+            Assert.Equal(ProwJobKind.Erase, row.Action("erase").Job.Kind);
+
+            // the whole view left out instead: it says what is still drawn, and offers to take it away
+            scan.Choices = new ProwChoices();
+            scan.Choices.SetView(v.Id, false);
+            row = ProwStatus.Of(Data.Value, scan).Row(v.Id);
+            Assert.Equal(ProwStep.Off, row.Step);
+            Assert.Equal("Left out; " + scan.Drawn[v.Id].Count + " markups of it are still drawn", row.Say);
+            Assert.Equal(new[] { "toggle", "erase" }, row.Actions.Select(a => a.Id));
+            Assert.Equal(v.Id, row.Action("erase").Job.View);
+
+            // a field of the title block that Copy Markups wrote is not the window's: it never counts as still drawn
+            Prow.Element field = Sheet("S-0015").Elements.First(e => e.ViewId == null && Prow.ZoneOf(e) == Prow.Zone.TitleBlock &&
+                                                                    ProwStatus.Of(Data.Value, scan).Of(e.Id) == ProwMark.Out);
+            scan.Drawn["S-0015"].Add(field.Id);
+            Assert.Equal(0, ProwStatus.Of(Data.Value, scan).Sheet("S-0015").Own.Stale);
+        }
+
+        [Fact]
         public void The_pile_layout_is_drawn_whole_until_one_of_its_parts_has_a_plan_of_its_own()
         {
             Prow.SheetDef s40 = Sheet("S-0040");
