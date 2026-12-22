@@ -60,7 +60,19 @@ only: the model dimensions, scales and the checks behind the redraw.
 ### View
 
 S-0015's come with the data; the others' are from `tools/prow/views.json` (`title_elements`: the
-elements that are the view's own title).
+elements that are the view's own title). Those also say, where it is so:
+
+* `kind`: `"plan"`, `"section"` or `"elevation"` for a view of the model, `"schedule"` or `"notes"`
+  for a table or a block of notes. A view without one is a detail, a key or a sketch: drawn, not cut
+  from the model.
+* `grids[]`: `{"name": "B1", "line_mm": [[x, y], [x, y]], "note"?}`: a grid AK drew on the view, by
+  the name it has in the model (where the bubble on the PDF says another, `note` says so).
+* `cuts[]`: `{"letter": "A", "line_mm": [[x, y], [x, y]], "look": [dx, dy], "to": "S-0031-V2" | null,
+  "note"?}`: a section marked on the view. Its line runs from the head of the mark to its tail,
+  `look` is the way its arrows point (a unit vector, y up) and `to` the view on the same sheet
+  that shows it (null where it is on another sheet).
+* `parts[]`: `{"id": "S-0040-V1W", "title", "rect_mm", "grids": [Grid]}`: where one view shows two
+  places side by side, nearer to each other than they are, each place with its own grids.
 
 ```json
 {"id": "S-0015-P7", "panel": 7, "title": "7 Truss installation",
@@ -108,6 +120,10 @@ linework, dimensions and notes, measured to read right at their view's scale.
   unless the user switches it on.
 * `view`: the view (S-0015: the panel) the element belongs to; `view_frame: true` marks the panel's
   own border rectangle, `view_title: true` the title of the view.
+* `part`: the part of its view it lies in, where the view has parts.
+* `mark`: `"grid"` on the bubble, line and name of a grid, `"cut"` on the head, tail, arrows and
+  letters of a section mark. In a view of the model these are the model's own grids and
+  sections, so they are not drawn again there.
 * `moved`: what the bridge redraw on S-0015 did to this markup (moved under a post, snapped to
   the 1,250 grid, …), or that a note of S-0033 went along with the detail drawn again.
 

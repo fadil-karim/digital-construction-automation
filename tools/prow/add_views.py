@@ -1,32 +1,43 @@
 """Build DCAutomate's content/prow from the PRoW markups hand-over folder.
 
-    python3 tools/prow/add_views.py <PRoW-markups-for-Revit folder> content/prow
+    python3 tools/prow/add_views.py <PRoW-markups-for-Revit folder> content/prow [--page <folder>]
 
 What it does, and nothing else:
-  * copies the dashboard (index.html, img/, data/) and data/revit (index, styles, sheets);
+  * copies the dashboard's data (data/) and data/revit (index, styles, sheets);
   * adds the views of every sheet from tools/prow/views.json: one viewport per view, with its
     title, scale and the rectangle it takes on the sheet. S-0015 keeps the eleven panels it
     already has. Each element gets the view it lies in (by the centre of its outline; where
-    two views overlap, the smaller one), so the Revit buttons and the dashboard agree;
+    two views overlap, the smaller one), so the Revit side and the window agree;
+  * gives the views what views.json knows about them beyond that: what each is (plan, section,
+    elevation), the grids AK drew on it, the sections AK marked on it and the view each one is,
+    and the parts of a view that shows two places side by side. The elements that are those
+    grid bubbles and section marks are marked as such;
   * details.py: draws the details that were pasted onto the PDFs as pictures again, as elements
     like the others, and says which notes and lists the copied notes make up;
   * hatches.py: gives every hatch its true lines and writes them as a Revit pattern file
     (revit/PRoW hatches.pat, also offered on the dashboard's Handover page);
   * items.py: brings the dashboard's copy of the sheets into line with all that;
-  * wraps the dashboard's data files in scripts, so the page opens straight from disk
-    (a browser will not fetch files from a file:// page), and patches index.html to load
-    them that way, to draw the viewports and to show the new parts.
+  * writes what the PRoW Bridge window draws from: the dashboard's data as plain JSON, its
+    pictures as PNG (Windows draws those without a codec of its own to install; the pictures of
+    the sheets as Revit has them today are left out), and its Handover page as data
+    (handover.py).
+
+The browser page itself is no longer part of DCAutomate. `--page <folder>` still writes it, as
+v1.9 shipped it (index.html patched to open from disk, the data wrapped in scripts, the pictures
+as they came): tests/DCAutomate.Tests/ProwDxfTests.cs checks the window's DXF files against the
+ones that page saves, and tools/prow/dxf_golden.js makes those from it.
 
 The hand-over folder is read only; run it again after changing any file here.
 """
-import json, os, re, shutil, sys
+import json, math, os, re, shutil, sys
 
 PT = 25.4 / 72
 SRC, OUT = sys.argv[1], sys.argv[2]
+PAGE = sys.argv[sys.argv.index('--page') + 1] if '--page' in sys.argv else None
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)            # `python3 -I` leaves the script's own folder out
 sys.dont_write_bytecode = True
-import details, hatches, items  # noqa: E402
+import details, handover, hatches, items  # noqa: E402
 
 H = 594.078                         # the sheets' height, mm
 VIEWS = json.load(open(os.path.join(HERE, 'views.json'), encoding='utf-8'))
@@ -92,6 +103,8 @@ def add_views(sid, d):
             view['title_scale'] = v['title_scale']
         if 'measure' in v:
             view['measure'] = v['measure']
+        if 'kind' in v:
+            view['kind'] = v['kind']
         views.append(view)
     d['views'] = views
     titles = {t for v in views for t in v['title_elements']}
@@ -102,6 +115,112 @@ def add_views(sid, d):
             e['view'] = vid
         if e['id'] in titles:
             e['view_title'] = True
+    for v, view in zip(VIEWS[sid], views):
+        marks(sid, d, v, view)
+
+
+KINDS = ('plan', 'section', 'elevation', 'schedule', 'notes')
+ON_LINE_MM = 0.6            # a grid lies along the line AK drew for it to within this
+AT_MARK_MM = 2.0            # an end of a section line lies this near a point of its mark
+
+
+def marks(sid, d, v, view):
+    """What views.json says of one view beyond its place: grids, section marks, parts."""
+    here = lambda what: SystemExit('views.json %s: %s' % (view['id'], what))
+    if v.get('kind') is not None and v['kind'] not in KINDS:
+        raise here('kind "%s"' % v['kind'])
+    r = view['rect_mm']
+    inside = lambda p, rect, by=0.0: rect[0] - by <= p[0] <= rect[2] + by and rect[1] - by <= p[1] <= rect[3] + by
+
+    def elements(nums, mark, what):
+        els = []
+        for n in nums:
+            if not 0 <= n < len(d['elements']) or d['elements'][n]['id'] != '%s/%d' % (sid, n):
+                raise here('%s names element %s, which the sheet does not have' % (what, n))
+            e = d['elements'][n]
+            if e.get('view') != view['id']:
+                raise here('%s names %s, which is in %s' % (what, e['id'], e.get('view')))
+            if e.get('mark') not in (None, mark):
+                raise here('%s names %s, which is a %s mark already' % (what, e['id'], e['mark']))
+            e['mark'] = mark
+            els.append(e)
+        return els
+
+    def grids(listed, rect):
+        out = []
+        for g in listed:
+            a, b = g['line']
+            if a == b or not inside(a, rect, 1.0) or not inside(b, rect, 1.0):
+                raise here('grid %s does not lie in its view' % g['name'])
+            els = elements(g['els'], 'grid', 'grid ' + g['name'])
+            near = min((line_distance(a, b, l['points']) for e in els for l in e.get('lines', []) if len(l['points']) == 2),
+                       default=None)
+            if near is None or near > ON_LINE_MM:
+                raise here('grid %s is not along a line of its elements (%s mm off)' % (g['name'], near))
+            one = {'name': g['name'], 'line_mm': g['line']}
+            if g.get('note'):
+                one['note'] = g['note']
+            out.append(one)
+        if len({g['name'] for g in out}) != len(out):
+            raise here('a grid is listed twice')
+        return out
+
+    if v.get('grids'):
+        view['grids'] = grids(v['grids'], r)
+    if v.get('cuts'):
+        view['cuts'] = []
+        for c in v['cuts']:
+            a, b = c['line']
+            els = elements(c['els'], 'cut', 'section ' + c['letter'])
+            pts = [p for e in els for l in e.get('lines', []) for p in l['points']]
+            for end in (a, b):
+                if not pts or min(math.hypot(end[0] - p[0], end[1] - p[1]) for p in pts) > AT_MARK_MM:
+                    raise here('section %s: the end %s is not at its mark' % (c['letter'], end))
+            along = [b[0] - a[0], b[1] - a[1]]
+            look = c['look']
+            if abs(math.hypot(*look) - 1) > 1e-9 or abs(along[0] * look[0] + along[1] * look[1]) > 1e-6 * math.hypot(*along):
+                raise here('section %s: it looks along %s, which is not square to its line' % (c['letter'], look))
+            to = None
+            if c.get('to'):
+                to = '%s-%s' % (sid, c['to'])
+                if not any(x['id'] == to and x.get('kind') == 'section' for x in d['views']):
+                    raise here('section %s is drawn in %s, which is not a section of the sheet' % (c['letter'], to))
+            one = {'letter': c['letter'], 'line_mm': c['line'], 'look': look, 'to': to}
+            if c.get('note'):
+                one['note'] = c['note']
+            view['cuts'].append(one)
+        if len({c['letter'] for c in view['cuts']}) != len(view['cuts']):
+            raise here('a section is marked twice')
+    if v.get('parts'):
+        view['parts'] = []
+        for p in v['parts']:
+            pr = p['rect']
+            if not (r[0] <= pr[0] < pr[2] <= r[2] and r[1] <= pr[1] < pr[3] <= r[3]):
+                raise here('part %s does not lie in its view' % p['key'])
+            if any(pr[0] < q['rect_mm'][2] and q['rect_mm'][0] < pr[2] for q in view['parts']):
+                raise here('part %s overlaps another' % p['key'])
+            part = {'id': '%s-%s' % (sid, p['key']), 'title': p['title'], 'rect_mm': pr, 'grids': grids(p.get('grids', []), pr)}
+            view['parts'].append(part)
+
+
+def add_parts(d):
+    """Every element of a view shown in parts gets the part it lies in (by the centre of its outline)."""
+    for view in d['views']:
+        for part in view.get('parts', []):
+            r = part['rect_mm']
+            for e in d['elements']:
+                bb = outline(e) if e.get('view') == view['id'] else None
+                if bb and r[0] <= (bb[0] + bb[2]) / 2 <= r[2] and r[1] <= (bb[1] + bb[3]) / 2 <= r[3]:
+                    e['part'] = part['id']
+
+
+def line_distance(a, b, pts):
+    """How far the ends of a-b lie from the line through two points, at most."""
+    (x0, y0), (x1, y1) = pts
+    n = math.hypot(x1 - x0, y1 - y0)
+    if n < 1e-9:
+        return None
+    return max(abs((p[0] - x0) * (y1 - y0) - (p[1] - y0) * (x1 - x0)) / n for p in (a, b))
 
 
 def board_views(sid, d, recs):
@@ -115,6 +234,8 @@ def board_views(sid, d, recs):
                 'axes': {'x': [1, 0], 'y': [0, -1]}, 'frame': v['frame'], 'note': v['note']}
         if 'title_scale' in v:
             vrec['title_scale'] = v['title_scale']
+        if 'kind' in v:
+            vrec['kind'] = v['kind']
         vrecs.append(vrec)
     first_item = next((i for i, r in enumerate(recs) if r['type'] == 'item'), len(recs))
     recs[first_item:first_item] = vrecs
@@ -132,6 +253,8 @@ def board_details(sid, d, recs, styles, hatch, new, moved):
             r['v'] = e['view']
         if e.get('view_title'):
             r['vt'] = 1
+        if e.get('mark'):
+            r['mk'] = e['mark']
         if e['id'] in details.RETIRED:
             r['sup'] = details.RETIRED[e['id']]
         if e['id'] in moved:
@@ -202,6 +325,8 @@ def main():
         s['views'] = len(sheets[sid]['views'])
     every = hatches.build(styles, [r for recs in boards.values() for r in recs if r['type'] == 'pattern'])
     new, moved = details.build(styles, sheets, index)
+    for d in sheets.values():
+        add_parts(d)
     for sid, recs in boards.items():
         board_details(sid, sheets[sid], recs, styles, {h['id']: h for h in every}, new.get(sid), moved)
         if sid in VIEWS:
@@ -216,30 +341,21 @@ def main():
         if os.path.isdir(d):
             shutil.rmtree(d)
     os.makedirs(os.path.join(rv_out, 'sheets'))
-    os.makedirs(os.path.join(db_out, 'data'))
-    shutil.copytree(os.path.join(db_src, 'img'), os.path.join(db_out, 'img'))
     for sid, d in sheets.items():
         with open(os.path.join(rv_out, 'sheets', sid + '.json'), 'w', encoding='utf-8') as f:
             json.dump(d, f, ensure_ascii=False, separators=(',', ':'))
-        write_data(db_out, 'data/%s.json' % sid, boards[sid])
     with open(os.path.join(rv_out, 'index.json'), 'w', encoding='utf-8') as f:
         json.dump(index, f, ensure_ascii=False, indent=1)
     with open(os.path.join(rv_out, 'styles.json'), 'w', encoding='utf-8') as f:
         json.dump(styles, f, ensure_ascii=False, indent=1)
     with open(os.path.join(rv_out, hatches.FILE_NAME), 'w', encoding='ascii', newline='') as f:
         f.write(hatches.pat_text(every))
-    write_data(db_out, 'data/sheets.json', listed)
-    write_data(db_out, 'data/dxf-template.json', template)
-    write_data(db_out, 'data/hatches.json', {
-        'file': hatches.FILE_NAME, 'pat': hatches.pat_text(every),
-        'hatches': [{'id': h['id'], 'name': h['name'], 'what': h['what'], 'where': h['where'],
-                     'lines': [[round(v, 5) for v in l[:5]] + [[round(v, 5) for v in l[5]]] for l in h['lines']]} for h in every]})
     schema = open(os.path.join(rv_src, 'SCHEMA.md'), encoding='utf-8').read()
     with open(os.path.join(rv_out, 'SCHEMA.md'), 'w', encoding='utf-8', newline='\n') as f:
         f.write(patch(schema, SCHEMA_PATCHES, 'SCHEMA.md'))
     html = open(os.path.join(db_src, 'index.html'), encoding='utf-8').read()
-    # the drawing register the dashboard shows (Handover & checks): every drawing of the set,
-    # with the number and title the Create Sheets button gives a sheet that is not in the model
+    # the drawing register (Handover and checks): every drawing of the set, with the number and
+    # title Create Sheets gives a sheet that is not in the model
     titles = {s['id']: s['title'] for s in index['sheets']}
     register = []
     for no, sid, title in re.findall(r"\['(\d+)', '(S-\d{4})', '([^']*)'\]", html):
@@ -249,14 +365,101 @@ def main():
         raise SystemExit('index.html: the drawing register (REG) was not found')
     with open(os.path.join(rv_out, 'register.json'), 'w', encoding='utf-8') as f:
         json.dump(register, f, ensure_ascii=False, indent=1)
-    with open(os.path.join(db_out, 'index.html'), 'w', encoding='utf-8', newline='\n') as f:
-        f.write(patch(html, PATCHES, 'index.html'))
+
+    files = {'data/%s.json' % sid: recs for sid, recs in boards.items()}
+    files['data/sheets.json'] = listed
+    files['data/dxf-template.json'] = template
+    files['data/hatches.json'] = {
+        'file': hatches.FILE_NAME, 'pat': hatches.pat_text(every),
+        'hatches': [{'id': h['id'], 'name': h['name'], 'what': h['what'], 'where': h['where'],
+                     'lines': [[round(v, 5) for v in l[:5]] + [[round(v, 5) for v in l[5]]] for l in h['lines']]} for h in every]}
+    page = patch(html, PATCHES, 'index.html')
+    if PAGE:
+        write_page(PAGE, db_src, page, files)
+    bridge = next(s for s in listed if s['id'] == 'S-0015')['bridge']['checks']
+    files['data/handover.json'] = handover.build(page, bridge, handover_edits)
+    write_window(db_out, db_src, files)
 
 
-def write_data(db_out, url, obj):
-    body = dump_records(obj) if isinstance(obj, list) else json.dumps(obj, ensure_ascii=False, separators=(',', ':'))
-    with open(os.path.join(db_out, url[:-5] + '.js'), 'w', encoding='utf-8', newline='\n') as f:
-        f.write('(window.PROW_DATA = window.PROW_DATA || {})[%s] =\n%s;\n' % (json.dumps(url), body))
+def write_page(out, db_src, page, files):
+    """The browser page as v1.9 shipped it, for checking the window's exports against."""
+    if os.path.isdir(out):
+        shutil.rmtree(out)
+    os.makedirs(os.path.join(out, 'data'))
+    shutil.copytree(os.path.join(db_src, 'img'), os.path.join(out, 'img'))
+    for url, obj in files.items():
+        body = dump_records(obj) if isinstance(obj, list) else json.dumps(obj, ensure_ascii=False, separators=(',', ':'))
+        with open(os.path.join(out, url[:-5] + '.js'), 'w', encoding='utf-8', newline='\n') as f:
+            f.write('(window.PROW_DATA = window.PROW_DATA || {})[%s] =\n%s;\n' % (json.dumps(url), body))
+    with open(os.path.join(out, 'index.html'), 'w', encoding='utf-8', newline='\n') as f:
+        f.write(page)
+
+
+PICTURE_COLOURS = 32        # the drawings are line work: this many colours keep them crisp and small
+
+
+def write_window(db_out, db_src, files):
+    """What the PRoW Bridge window reads: plain JSON, and the pictures as PNG."""
+    from PIL import Image
+    os.makedirs(os.path.join(db_out, 'data'))
+    os.makedirs(os.path.join(db_out, 'img'))
+    wanted = set()
+
+    def picture(path):
+        if not path:
+            return path
+        if not path.startswith('img/') or not path.endswith('.webp'):
+            raise SystemExit('a picture is not img/….webp: ' + path)
+        wanted.add(path)
+        return path[:-5] + '.png'
+
+    def sheet_record(rec):
+        rec = dict(rec)
+        for key in ('clean', 'marked', 'thumb'):
+            if key in rec:
+                rec[key] = picture(rec[key])
+        if isinstance(rec.get('existing'), dict):
+            # the pictures of the sheets as Revit has them stay behind: Revit is open beside the window
+            rec['existing'] = {k: v for k, v in rec['existing'].items() if k not in ('img', 'thumb')}
+        return rec
+
+    for url, obj in files.items():
+        if isinstance(obj, list):
+            obj = [sheet_record(r) if r.get('type') == 'sheet' or url == 'data/sheets.json' else r for r in obj]
+            body = dump_records(obj)
+        else:
+            body = json.dumps(obj, ensure_ascii=False, separators=(',', ':'))
+        with open(os.path.join(db_out, url), 'w', encoding='utf-8', newline='\n') as f:
+            f.write(body + '\n')
+    for path in sorted(wanted):
+        im = Image.open(os.path.join(db_src, path)).convert('RGB')
+        im = im.quantize(PICTURE_COLOURS, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
+        im.save(os.path.join(db_out, path[:-5] + '.png'), 'PNG', optimize=True)
+
+
+def handover_edits(blocks):
+    """What is no longer so on the hand-over page, and what the section marks added to its checks."""
+    notes = next(b for i, b in enumerate(blocks) if b['t'] == 'boxes' and blocks[i - 1].get('text') == 'Notes for the handover')
+    rows = notes['boxes'][0]['rows']
+    gone = [r for r in rows if r['name'] in ('Drawing tool', 'Revit build')]
+    if len(gone) != 2:
+        raise SystemExit('index.html: the hand-over notes are not as expected')
+    for r in gone:
+        rows.remove(r)
+    rows.append({'name': 'Revit build', 'runs': [{'s': 'PRoW Bridge draws the markups in Revit from this data: millimetres, '
+                                                        'per sheet and per view, each view at the scale it was sketched at.'}]})
+    checks = next(b for b in blocks if b['t'] == 'checks')['items']
+    one = lambda title, words: checks.append({'title': title, 'runs': [{'s': words}]})
+    one('Section A-A is drawn from the other side',
+        'On S-0031 and S-0032 the arrows of section A-A point one way and the section is drawn as it looks from the other: '
+        'B1 and B2 change places. PRoW Bridge builds it to match the drawing, so in Revit it looks the other way than the '
+        'arrows on the plan. Worth a word with AK; flip the section in Revit if the arrows are what is right.')
+    one('Section C-C is marked beyond the abutment',
+        'On S-0031 and S-0032 the C-C mark sits about 200 mm beyond the end of the abutment, so a section cut there shows '
+        'that end from outside and cuts nothing. It is built where it is marked; drag its line in Revit if it should cut the abutment.')
+    one('BA on the far abutment',
+        'The plan of the east abutment on S-0033 and the north abutment on S-0040 carry a BA bubble. That abutment is on '
+        'grid BB (S-0011, S-0032), and that is the grid PRoW Bridge lines those plans up on.')
 
 
 PATCHES = [
@@ -402,7 +605,19 @@ SCHEMA_PATCHES = [
 """, """### View
 
 S-0015's come with the data; the others' are from `tools/prow/views.json` (`title_elements`: the
-elements that are the view's own title).
+elements that are the view's own title). Those also say, where it is so:
+
+* `kind`: `"plan"`, `"section"` or `"elevation"` for a view of the model, `"schedule"` or `"notes"`
+  for a table or a block of notes. A view without one is a detail, a key or a sketch: drawn, not cut
+  from the model.
+* `grids[]`: `{"name": "B1", "line_mm": [[x, y], [x, y]], "note"?}`: a grid AK drew on the view, by
+  the name it has in the model (where the bubble on the PDF says another, `note` says so).
+* `cuts[]`: `{"letter": "A", "line_mm": [[x, y], [x, y]], "look": [dx, dy], "to": "S-0031-V2" | null,
+  "note"?}`: a section marked on the view. Its line runs from the head of the mark to its tail,
+  `look` is the way its arrows point (a unit vector, y up) and `to` the view on the same sheet
+  that shows it (null where it is on another sheet).
+* `parts[]`: `{"id": "S-0040-V1W", "title", "rect_mm", "grids": [Grid]}`: where one view shows two
+  places side by side, nearer to each other than they are, each place with its own grids.
 """),
     ("""One per Bluebeam markup, or per generated bridge part on S-0015.
 """, """One per Bluebeam markup, per generated bridge part on S-0015, or per piece of a detail drawn again
@@ -425,6 +640,10 @@ linework, dimensions and notes, measured to read right at their view's scale.
 * `moved` (S-0015): what the bridge redraw did to this markup (moved under a post, snapped to
   the 1,250 grid, …).""", """* `view`: the view (S-0015: the panel) the element belongs to; `view_frame: true` marks the panel's
   own border rectangle, `view_title: true` the title of the view.
+* `part`: the part of its view it lies in, where the view has parts.
+* `mark`: `"grid"` on the bubble, line and name of a grid, `"cut"` on the head, tail, arrows and
+  letters of a section mark. In a view of the model these are the model's own grids and
+  sections, so they are not drawn again there.
 * `moved`: what the bridge redraw on S-0015 did to this markup (moved under a post, snapped to
   the 1,250 grid, …), or that a note of S-0033 went along with the detail drawn again."""),
     (""" "cap_top_left_mm": [28.088, 485.566]}

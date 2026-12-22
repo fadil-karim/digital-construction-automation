@@ -162,16 +162,12 @@ namespace DCAutomate.Tests
         }
 
         [Fact]
-        public void The_dashboard_shows_the_same_views()
+        public void The_window_shows_the_same_views()
         {
             string dir = Path.Combine(FrameworkCoreTests.RepoRoot(), "content", "prow", "dashboard", "data");
             foreach (Prow.SheetDef s in Data.Value.Sheets)
             {
-                string js = File.ReadAllText(Path.Combine(dir, s.Id + ".js"));
-                Match m = Regex.Match(js, @"^\(window\.PROW_DATA = window\.PROW_DATA \|\| \{\}\)\[""data/" + s.Id + @"\.json""\] =\n(.*);\n$",
-                                      RegexOptions.Singleline);
-                Assert.True(m.Success, s.Id + ".js is not a data script");
-                var recs = ((JArr)Json.Parse(m.Groups[1].Value)).Cast<JObj>().ToList();
+                var recs = ((JArr)Json.Parse(File.ReadAllText(Path.Combine(dir, s.Id + ".json")))).Cast<JObj>().ToList();
                 var views = recs.Where(r => r.GetStr("type") == "view").Select(r => r.GetStr("id")).ToList();
                 Assert.Equal(s.Views.Select(v => v.Id).ToList(), views);
                 var byName = s.Elements.ToDictionary(e => e.Markup, e => e.ViewId);
@@ -1287,13 +1283,12 @@ namespace DCAutomate.Tests
         }
 
         [Fact]
-        public void The_dashboard_has_the_redrawn_details_under_the_same_numbers()
+        public void The_window_has_the_redrawn_details_under_the_same_numbers()
         {
             foreach (string id in new[] { "S-0033", "S-0040", "S-0011" })
             {
-                string js = File.ReadAllText(Path.Combine(FrameworkCoreTests.RepoRoot(), "content", "prow", "dashboard", "data", id + ".js"));
-                List<JObj> items = ((JArr)Json.Parse(js.Substring(js.IndexOf("=\n", StringComparison.Ordinal) + 2).TrimEnd().TrimEnd(';')))
-                    .Cast<JObj>().Where(r => r.GetStr("type") == "item").ToList();
+                string json = File.ReadAllText(Path.Combine(FrameworkCoreTests.RepoRoot(), "content", "prow", "dashboard", "data", id + ".json"));
+                List<JObj> items = ((JArr)Json.Parse(json)).Cast<JObj>().Where(r => r.GetStr("type") == "item").ToList();
                 List<Prow.Element> es = Sheet(id).Elements;
                 Assert.Equal(es.Count, items.Count);
                 for (int i = 0; i < es.Count; i++)
