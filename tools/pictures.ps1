@@ -39,7 +39,7 @@ $runtime = if ($Year -lt 2025) { "net48" } elseif ($Year -lt 2027) { "net8.0-win
 & dotnet build (Join-Path $root (Join-Path "src" "DCAutomate")) -c Release "-p:RevitYear=$Year" -v q -nologo
 if ($LASTEXITCODE -ne 0) { throw "The add-in does not build for Revit $Year" }
 $project = Join-Path $root (Join-Path "tests" "DCAutomate.UiSmoke")
-& dotnet build $project -c Release -v q -nologo
+& dotnet build $project -c Release -f $runtime -v q -nologo
 if ($LASTEXITCODE -ne 0) { throw "tests\DCAutomate.UiSmoke does not build" }
 
 $exe = Join-Path $project (Join-Path "bin" (Join-Path "Release" (Join-Path $runtime "DCAutomate.UiSmoke.exe")))
