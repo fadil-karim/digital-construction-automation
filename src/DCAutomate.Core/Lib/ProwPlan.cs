@@ -29,12 +29,99 @@ namespace DCAutomate.Lib
             public bool Snapshots;
             /// <summary>The view titles written on the markups; the viewport shows its own title.</summary>
             public bool Titles;
+            /// <summary>
+            /// The grid bubbles and section marks AK drew (Prow.Element.Mark). On
+            /// by default: a drafting view has nothing else to show them. Off in a
+            /// view of the model, which shows the model's own.
+            /// </summary>
+            public bool Marks = true;
+            /// <summary>
+            /// What was ticked off in the PRoW Bridge window, by hand: markups by
+            /// their id ("S-0031/23") and whole views by theirs ("S-0031-V3"). Null: nothing.
+            /// </summary>
+            public ICollection<string> Out;
+            /// <summary>
+            /// Markups ticked back on by hand: drawn whatever the options above
+            /// say of their kind, so long as there is something to draw. Null: none.
+            /// </summary>
+            public ICollection<string> In;
+
+            /// <summary>
+            /// The fields of the title block written on the PDF (Prow.Zone.TitleBlock):
+            /// on, as they always were, they are drawn where they are chosen;
+            /// off - the PRoW Bridge window - they stay out unless ticked on
+            /// by hand, because the sheet's parameters say them.
+            /// </summary>
+            public bool TitleBlock = true;
+
+            /// <summary>The same options with another say on the marks.</summary>
+            public Options WithMarks(bool marks)
+            {
+                return new Options
+                {
+                    Sketch = Sketch, Snapshots = Snapshots, Titles = Titles, Marks = marks, TitleBlock = TitleBlock, Out = Out, In = In,
+                };
+            }
+        }
+
+        /// <summary>Whether a markup, or the view it is in, was ticked off by hand.</summary>
+        public static bool TakenOut(Prow.Element e, Options o)
+        {
+            if (o == null || o.Out == null) return false;
+            return o.Out.Contains(e.Id) || (e.ViewId != null && o.Out.Contains(e.ViewId)) ||
+                   (e.PartId != null && o.Out.Contains(e.PartId));
+        }
+
+        /// <summary>What a build does with one markup.</summary>
+        public enum Fate
+        {
+            /// <summary>Never drawn: a pasted picture, or something a redrawn detail (or the bridge from the model) replaced.</summary>
+            Nothing,
+            /// <summary>Not drawn with these options: ticked off, of a kind that is switched off, or a mark the model has its own of.</summary>
+            Out,
+            /// <summary>Drawn.</summary>
+            Draw,
+            /// <summary>An arrow that is the leader of a note: drawn with that note, where the note is drawn.</summary>
+            Leader,
+        }
+
+        /// <summary>The note each arrow is the leader of, for the arrows that are one (LinkArrows).</summary>
+        public static Dictionary<Prow.Element, Prow.Element> NotesOfArrows(Prow.SheetDef sheet, Options o)
+        {
+            var res = new Dictionary<Prow.Element, Prow.Element>();
+            foreach (ArrowLink l in LinkArrows(sheet, o))
+                if (l.Text != null) res[l.Arrow] = l.Text;
+            return res;
+        }
+
+        /// <summary>
+        /// What a build with these options does with an element - the one
+        /// rule the drawing (ProwRevit.Drawer.DrawSheet) and the counting
+        /// (ProwStatus) both go by. <paramref name="noteOf"/> is NotesOfArrows
+        /// for the same sheet and options.
+        /// </summary>
+        public static Fate FateOf(Prow.Element e, Options o, IDictionary<Prow.Element, Prow.Element> noteOf, out Prow.Element note)
+        {
+            note = null;
+            if (e.Category == "image" || e.Excluded) return Fate.Nothing;
+            if (e.Category == "arrow")
+            {
+                if (noteOf != null && noteOf.TryGetValue(e, out note)) return Fate.Leader;
+                if (TakenOut(e, o)) return Fate.Out;
+                if (e.Mark != null && !o.Marks && !(o.In != null && o.In.Contains(e.Id))) return Fate.Out;
+                return Fate.Draw;           // an arrow with no note near it: drawn as the lines it is
+            }
+            return Wanted(e, o) ? Fate.Draw : Fate.Out;
         }
 
         /// <summary>Whether an element is drawn at all with these options.</summary>
         public static bool Wanted(Prow.Element e, Options o)
         {
             if (e.Excluded || e.Category == "image" || e.Category == "arrow") return false;
+            if (TakenOut(e, o)) return false;
+            if (o.In != null && o.In.Contains(e.Id)) return true;
+            if (e.Mark != null && !o.Marks) return false;
+            if (!o.TitleBlock && Prow.ZoneOf(e) == Prow.Zone.TitleBlock) return false;
             if (e.ViewTitle && !o.Titles) return false;
             if (e.DefaultExport) return true;
             if (e.Category == "sketch") return o.Sketch;
@@ -147,6 +234,8 @@ namespace DCAutomate.Lib
             public bool Mask;
             /// <summary>A small solid fill (dot, bullet): a solid region type where the model has one.</summary>
             public bool Solid;
+            /// <summary>What a hatched or coloured region is filled with: the id of its Prow.RegionType; null on masks and small fills.</summary>
+            public string Type;
             /// <summary>The line its outline is drawn with; null for none (masks and fills have none).</summary>
             public LineKind? Boundary;
         }
@@ -835,7 +924,7 @@ namespace DCAutomate.Lib
                 if (r.BoundaryStyle != null) styles.Lines.TryGetValue(r.BoundaryStyle, out bs);
                 plan.Regions.Add(new RegionOp
                 {
-                    Key = e.Id, Loops = r.Loops, Boundary = r.BoundaryStyle != null ? KindOf(bs) : (LineKind?)null,
+                    Key = e.Id, Loops = r.Loops, Boundary = r.BoundaryStyle != null ? KindOf(bs) : (LineKind?)null, Type = r.Type,
                 });
             }
 

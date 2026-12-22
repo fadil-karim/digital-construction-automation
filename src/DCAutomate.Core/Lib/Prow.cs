@@ -178,6 +178,15 @@ namespace DCAutomate.Lib
             /// <summary>Excluded because a detail drawn again has it, or stands where it stood.</summary>
             public bool Replaced;
             public bool DefaultExport = true, ViewTitle;
+            /// <summary>
+            /// "grid" on the bubble, line and name of a grid AK drew, "cut" on the
+            /// head, tail, arrows and letters of a section mark; null on anything
+            /// else. In a view of the model these are the model's own grids and
+            /// sections, so they are not drawn again there (ProwPlan.Options.Marks).
+            /// </summary>
+            public string Mark;
+            /// <summary>The part of its view it lies in, where the view is shown in parts (S-0040's two abutments).</summary>
+            public string PartId;
             public List<TextLine> Texts = new List<TextLine>();
             public List<Polyline> Lines = new List<Polyline>();
             public List<Ellipse> Ellipses = new List<Ellipse>();
@@ -210,9 +219,46 @@ namespace DCAutomate.Lib
             }
         }
 
+        /// <summary>A grid AK drew on a view, under the name it has in the model.</summary>
+        public sealed class GridDef
+        {
+            public string Name;
+            /// <summary>Where the bubble on the PDF says another name than the model's.</summary>
+            public string Note;
+            public P A, B;
+        }
+
+        /// <summary>A section AK marked on a view.</summary>
+        public sealed class CutDef
+        {
+            public string Letter;
+            /// <summary>The view on the same sheet that shows it; null where it is on another sheet.</summary>
+            public string To;
+            public string Note;
+            /// <summary>The section line, from the head of the mark to its tail.</summary>
+            public P A, B;
+            /// <summary>The way its arrows point: a unit vector on paper, y up.</summary>
+            public P Look;
+        }
+
         public sealed class ViewDef
         {
             public string Id, SheetId, Title, Note;
+            /// <summary>
+            /// "plan", "section" or "elevation" for a view of the model;
+            /// "schedule" or "notes" for a table or a block of notes; "" for a
+            /// detail, a key or a sketch, which is drawn and not cut from the model.
+            /// </summary>
+            public string Kind = "";
+            public List<GridDef> Grids = new List<GridDef>();
+            public List<CutDef> Cuts = new List<CutDef>();
+            /// <summary>
+            /// Where one view shows two places side by side, nearer to each other
+            /// than they are: each place as a view of its own, with its grids.
+            /// </summary>
+            public List<ViewDef> Parts = new List<ViewDef>();
+            /// <summary>On a part: the view it is a part of.</summary>
+            public string PartOf;
             public Box Rect;
             /// <summary>1:Scale; null where the view has none (S-0015 P1-P3).</summary>
             public double? Scale;
@@ -236,6 +282,9 @@ namespace DCAutomate.Lib
             /// <summary>The drafting view's name, in capitals: "S-0031 - WEST ABUTMENT SECTION A-A".</summary>
             public string Name { get { return ViewName(SheetId, Title); } }
 
+            /// <summary>A plan, a section or an elevation: a view Revit cuts from the model.</summary>
+            public bool OfModel { get { return Kind == "plan" || Kind == "section" || Kind == "elevation"; } }
+
             /// <summary>"1:20", or "1:20 (titled 1:25)" where its title gives another scale.</summary>
             public string ScaleText
             {
@@ -257,6 +306,31 @@ namespace DCAutomate.Lib
             public List<Element> Elements = new List<Element>();
 
             public ViewDef View(string id) { return Views.FirstOrDefault(v => v.Id == id); }
+
+            /// <summary>A view of the sheet, or a part of one, by its id.</summary>
+            public ViewDef ViewOrPart(string id)
+            {
+                foreach (ViewDef v in Views)
+                {
+                    if (v.Id == id) return v;
+                    foreach (ViewDef p in v.Parts) if (p.Id == id) return p;
+                }
+                return null;
+            }
+
+            /// <summary>
+            /// The marks of the section a view shows, each with the view it is
+            /// drawn on; empty where nothing on the sheet marks it. Section A-A
+            /// of S-0033 is marked on both abutments' plans.
+            /// </summary>
+            public List<KeyValuePair<ViewDef, CutDef>> CutsTo(string viewId)
+            {
+                var res = new List<KeyValuePair<ViewDef, CutDef>>();
+                foreach (ViewDef v in Views)
+                    foreach (CutDef c in v.Cuts)
+                        if (c.To == viewId) res.Add(new KeyValuePair<ViewDef, CutDef>(v, c));
+                return res;
+            }
         }
 
         public sealed class TextStyle
@@ -273,10 +347,42 @@ namespace DCAutomate.Lib
             public double[] Dash;
         }
 
+        /// <summary>
+        /// What a Region is filled with (Region.Type): a hatch (FillPattern, in
+        /// PatternColour, over a Background that hides what is behind it or
+        /// over none) or one colour all over (SolidColour).
+        /// </summary>
+        public sealed class RegionType
+        {
+            public string Id, Layer, Name, FillPattern, PatternColour, Background, SolidColour;
+            /// <summary>It hides what is behind it, as on the PDF.</summary>
+            public bool Opaque { get { return Background != null; } }
+        }
+
+        /// <summary>One family of lines of a hatch: Revit's FillGrid, in millimetres on paper.</summary>
+        public sealed class FillGrid
+        {
+            public double AngleDeg, U, V, OffsetMm, ShiftMm;
+            /// <summary>Dash, gap, dash, …; empty for a continuous line.</summary>
+            public double[] SegmentsMm = new double[0];
+        }
+
+        /// <summary>A hatch of the markups as a Revit drafting pattern: "PRoW Fill Crosshatch".</summary>
+        public sealed class FillPattern
+        {
+            public string Id, Name, Region;
+            public List<FillGrid> Grids = new List<FillGrid>();
+        }
+
         public sealed class Styles
         {
             public Dictionary<string, TextStyle> Texts = new Dictionary<string, TextStyle>(StringComparer.Ordinal);
             public Dictionary<string, LineStyle> Lines = new Dictionary<string, LineStyle>(StringComparer.Ordinal);
+            public Dictionary<string, RegionType> RegionTypes = new Dictionary<string, RegionType>(StringComparer.Ordinal);
+            /// <summary>The 25 hatches, in the order of the pattern file.</summary>
+            public List<FillPattern> FillPatterns = new List<FillPattern>();
+
+            public FillPattern FillPatternOf(string id) { return FillPatterns.FirstOrDefault(p => p.Id == id); }
         }
 
         /// <summary>One drawing of the set, as the dashboard's register lists it.</summary>
@@ -922,6 +1028,29 @@ namespace DCAutomate.Lib
                 };
                 ds.Styles.Lines[s.Id] = s;
             }
+            foreach (JObj r in Arr(styles, "region_types"))
+            {
+                var t = new RegionType
+                {
+                    Id = r.GetStr("id"), Layer = r.GetStr("layer"), Name = r.GetStr("name"), FillPattern = r.GetStr("fill_pattern"),
+                    PatternColour = r.GetStr("pattern_colour"), Background = r.GetStr("background"), SolidColour = r.GetStr("solid_colour"),
+                };
+                ds.Styles.RegionTypes[t.Id] = t;
+            }
+            foreach (JObj f in Arr(styles, "fill_patterns"))
+            {
+                var fp = new FillPattern { Id = f.GetStr("id"), Name = f.GetStr("name"), Region = f.GetStr("region") };
+                foreach (JObj g in Arr(f, "grids"))
+                {
+                    JArr at = g.GetArr("origin_mm"), seg = g.Get("segments_mm") as JArr;
+                    fp.Grids.Add(new FillGrid
+                    {
+                        AngleDeg = D(g.Get("angle_deg")), U = D(at[0]), V = D(at[1]), OffsetMm = D(g.Get("offset_mm")),
+                        ShiftMm = D(g.Get("shift_mm")), SegmentsMm = seg != null ? seg.Select(D).ToArray() : new double[0],
+                    });
+                }
+                ds.Styles.FillPatterns.Add(fp);
+            }
             JObj index = Json.ParseObj(PyFile.Read(Path.Combine(folder, "index.json")));
             foreach (JObj s in Arr(index, "sheets"))
             {
@@ -976,10 +1105,45 @@ namespace DCAutomate.Lib
                 JArr o = v.Get("origin_mm") as JArr;
                 view.Origin = o != null ? Pt(o) : new P(view.Rect.X0, view.Rect.Y0);
                 foreach (object t in Arr(v, "title_elements")) view.TitleElements.Add(Convert.ToString(t, CultureInfo.InvariantCulture));
+                view.Kind = v.GetStr("kind", "") ?? "";
+                view.Grids = LoadGrids(v);
+                foreach (JObj c in Arr(v, "cuts"))
+                {
+                    JArr line = c.GetArr("line_mm");
+                    view.Cuts.Add(new CutDef
+                    {
+                        Letter = c.GetStr("letter"), To = c.GetStr("to"), Note = c.GetStr("note"),
+                        A = Pt((JArr)line[0]), B = Pt((JArr)line[1]), Look = Pt(c.GetArr("look")),
+                    });
+                }
+                foreach (JObj p in Arr(v, "parts"))
+                {
+                    JArr pr = p.GetArr("rect_mm");
+                    var part = new ViewDef
+                    {
+                        Id = p.GetStr("id"), SheetId = sheet.Id, Title = p.GetStr("title"), Note = "", PartOf = view.Id,
+                        Kind = view.Kind, Rect = new Box(D(pr[0]), D(pr[1]), D(pr[2]), D(pr[3])),
+                        Scale = view.Scale, TitleScale = view.TitleScale, Measure = view.Measure,
+                    };
+                    part.Origin = new P(part.Rect.X0, part.Rect.Y0);
+                    part.Grids = LoadGrids(p);
+                    view.Parts.Add(part);
+                }
                 sheet.Views.Add(view);
             }
             foreach (JObj e in Arr(doc, "elements")) sheet.Elements.Add(LoadElement(e));
             return sheet;
+        }
+
+        private static List<GridDef> LoadGrids(JObj of)
+        {
+            var grids = new List<GridDef>();
+            foreach (JObj g in Arr(of, "grids"))
+            {
+                JArr line = g.GetArr("line_mm");
+                grids.Add(new GridDef { Name = g.GetStr("name"), Note = g.GetStr("note"), A = Pt((JArr)line[0]), B = Pt((JArr)line[1]) });
+            }
+            return grids;
         }
 
         /// <summary>
@@ -1003,7 +1167,7 @@ namespace DCAutomate.Lib
                 Calibration = DN(e.Get("calibration")), Excluded = why != null,
                 Replaced = why != null && !why.StartsWith(PastedPicture, StringComparison.Ordinal),
                 DefaultExport = e.Get("default_export") == null || e.GetBool("default_export"),
-                ViewTitle = e.GetBool("view_title"),
+                ViewTitle = e.GetBool("view_title"), Mark = e.GetStr("mark"), PartId = e.GetStr("part"),
             };
             foreach (JObj t in Arr(e, "texts"))
             {
