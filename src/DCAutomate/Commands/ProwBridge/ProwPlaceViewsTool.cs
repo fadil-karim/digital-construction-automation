@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using Autodesk.Revit.Attributes;
 using Autodesk.Revit.DB;
 using DCAutomate.Core;
 using DCAutomate.Framework;
@@ -12,7 +11,8 @@ using P = DCAutomate.Lib.Prow.P;
 namespace DCAutomate.Commands
 {
     /// <summary>
-    /// PRoW Bridge > Place Views: find the drafting views of the PRoW
+    /// PRoW Bridge > More > Place Views, the dialog of before the window:
+    /// find the drafting views of the PRoW
     /// drawings and put them on their sheets, where they sit on the PDF.
     ///
     /// A view is found by its name - Drafting Views names them
@@ -30,8 +30,11 @@ namespace DCAutomate.Commands
     /// in place of those drawn there before; a note the sheet has already by
     /// hand or in a legend (the safety box) is not doubled. One undo step.
     /// </summary>
-    [Transaction(TransactionMode.Manual)]
-    public sealed class ProwPlaceViewsCommand : DcaCommand
+    /// <remarks>
+    /// Not a ribbon button any more: the window opens it (ProwSession), and the
+    /// button itself falls back on it if the window cannot be opened.
+    /// </remarks>
+    public sealed class ProwPlaceViewsTool : DcaCommand
     {
         private const string SheetNotes = "|notes";
         private const string OnItsSheet = "on its sheet already";

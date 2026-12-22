@@ -909,63 +909,15 @@
       "items": [
         {
           "type": "pushbutton",
-          "name": "ProwDashboard",
-          "title": "Dashboard",
-          "tooltip": "Open the PRoW markup dashboard in your browser: every marked-up sheet with its markups in place and the views it is bundled into, the drawing register, the engineer's notes and every hatch on the PDFs as a fill pattern file for Revit. It runs offline, from the installed copy.",
+          "name": "ProwBridge",
+          "title": "PRoW\nBridge",
+          "tooltip": "Open the PRoW Bridge window, which stays open beside Revit: every marked-up sheet with what is left to draw on it, the engineer's markups in place, and each view with its next step. Build what is missing in one go; line a plan up by its grids and it is moved to where the engineer drew it; build the sections from the section marks, named and placed on the same sheet; tick markups, kinds or whole views out and back in. The DXF export, the list of texts and the hand-over page with its checks are in the window too.",
           "author": "Fid",
-          "class": "DCAutomate.Commands.ProwDashboardCommand",
+          "class": "DCAutomate.Commands.ProwBridgeCommand",
           "source": "",
-          "icon": "icons/ProwBridge/ProwDashboard.png",
-          "icon_dark": "icons/ProwBridge/ProwDashboard.dark.png",
-          "bundle": "01_Dashboard"
-        },
-        {
-          "type": "pushbutton",
-          "name": "ProwCreateSheets",
-          "title": "Create\nSheets",
-          "tooltip": "Bring the model's sheets in line with the PRoW drawing register: make the sheets it does not have yet and give the ones it has the register's number and name. The drawing number is read as the title block writes it - Project Number, SHEET_Number01-05 and Sheet Number where the model keeps it in parts - so a drawing that has its sheet is locked out. Sheet Number can take only the last part, names can go in capitals, and the other parameters can be filled in as on a sheet already done. Before anything changes, a list shows each new sheet and each difference as it is and as it will be: tick all of it, a sheet at a time, or one by one.",
-          "author": "Fid",
-          "class": "DCAutomate.Commands.ProwCreateSheetsCommand",
-          "source": "",
-          "icon": "icons/ProwBridge/ProwCreateSheets.png",
-          "icon_dark": "icons/ProwBridge/ProwCreateSheets.dark.png",
-          "bundle": "02_CreateSheets"
-        },
-        {
-          "type": "pushbutton",
-          "name": "ProwDraftingViews",
-          "title": "Drafting\nViews",
-          "tooltip": "Make a drafting view for each view of the PRoW sheets - all of them, or the ones ticked in a tree by sheet - named in capitals after its sheet and title, at its scale. It can draw each view's markups in it, the details pasted into the PDFs as pictures included - text in General Notes - (Opaque), numbered and bulleted notes as Revit lists, hatches and white boxes in White, where the model has them - and place each view on its sheet where it sits on the PDF. Run it again to redraw: the markups it drew before are replaced.",
-          "author": "Fid",
-          "class": "DCAutomate.Commands.ProwDraftingViewsCommand",
-          "source": "",
-          "icon": "icons/ProwBridge/ProwDraftingViews.png",
-          "icon_dark": "icons/ProwBridge/ProwDraftingViews.dark.png",
-          "bundle": "03_DraftingViews"
-        },
-        {
-          "type": "pushbutton",
-          "name": "ProwCopyMarkups",
-          "title": "Copy\nMarkups",
-          "tooltip": "Copy the markups of the ticked PRoW views into the active view, where they sit on the PDF: onto a sheet - its notes outside the views too - through a placed view's viewport, or from a view's origin. Text keeps its arrows as Revit leaders pointing where the markup points, and numbered and bulleted notes become Revit lists; dimensions go on the markup's own lines only, never the model; text and regions take the types picked, lines Revit's standard line styles, ready to restyle.",
-          "author": "Fid",
-          "class": "DCAutomate.Commands.ProwCopyMarkupsCommand",
-          "source": "",
-          "icon": "icons/ProwBridge/ProwCopyMarkups.png",
-          "icon_dark": "icons/ProwBridge/ProwCopyMarkups.dark.png",
-          "bundle": "04_CopyMarkups"
-        },
-        {
-          "type": "pushbutton",
-          "name": "ProwPlaceViews",
-          "title": "Place\nViews",
-          "tooltip": "Find the drafting views of the PRoW drawings - made by Drafting Views or by hand, named after the drawing and the view - and put them on their sheets where they sit on the PDF. A tree by sheet shows what can be placed; a view already on a sheet, without a sheet yet or not found is greyed out with the reason. Each sheet's notes and lists outside its views can be drawn on the sheet as well.",
-          "author": "Fid",
-          "class": "DCAutomate.Commands.ProwPlaceViewsCommand",
-          "source": "",
-          "icon": "icons/ProwBridge/ProwPlaceViews.png",
-          "icon_dark": "icons/ProwBridge/ProwPlaceViews.dark.png",
-          "bundle": "05_PlaceViews"
+          "icon": "icons/ProwBridge/ProwBridge.png",
+          "icon_dark": "icons/ProwBridge/ProwBridge.dark.png",
+          "bundle": "01_ProwBridge"
         }
       ]
     }

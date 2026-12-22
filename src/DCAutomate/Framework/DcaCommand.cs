@@ -38,17 +38,42 @@ namespace DCAutomate.Framework
         /// <summary>revit.doc - the active document (null when no document is open).</summary>
         protected Document Doc { get; private set; }
 
-        /// <summary>What Revit handed the command.</summary>
+        /// <summary>What Revit handed the command; null when it was not started from the ribbon (<see cref="RunFrom"/>).</summary>
         protected ExternalCommandData CommandData { get; private set; }
 
         public Result Execute(ExternalCommandData commandData, ref string message, ElementSet elements)
         {
-            Session.EnsureInitialized();
             CommandData = commandData;
-            UiApp = commandData.Application;
+            return Go(commandData.Application, null);
+        }
+
+        /// <summary>
+        /// Run the command's body without a ribbon click behind it: from the
+        /// external event of a window that stays open beside Revit, which has
+        /// the application but no command data. Everything else is as in
+        /// <see cref="Execute"/> - the same output window, the same result,
+        /// nothing thrown. <paramref name="title"/> names it where the class
+        /// is no button of the ribbon.
+        /// </summary>
+        public Result RunFrom(UIApplication uiapp, string title = null)
+        {
+            if (uiapp == null) throw new ArgumentNullException("uiapp");
+            CommandData = null;
+            return Go(uiapp, title);
+        }
+
+        private Result Go(UIApplication uiapp, string title)
+        {
+            Session.EnsureInitialized();
+            UiApp = uiapp;
             UiDoc = UiApp.ActiveUIDocument;
             Doc = UiDoc != null ? UiDoc.Document : null;
             Session.Begin(GetType(), UiApp);
+            if (!string.IsNullOrEmpty(title))
+            {
+                Session.CommandName = title;
+                Session.CommandTitle = title;
+            }
             try
             {
                 Run();

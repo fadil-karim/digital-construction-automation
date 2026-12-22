@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using Autodesk.Revit.Attributes;
 using Autodesk.Revit.DB;
 using DCAutomate.Core;
 using DCAutomate.Framework;
@@ -11,7 +10,8 @@ using DCAutomate.UI;
 namespace DCAutomate.Commands
 {
     /// <summary>
-    /// PRoW Bridge > Drafting Views: a drafting view for each view of the
+    /// PRoW Bridge > More > Drafting Views, the dialog of before the window:
+    /// a drafting view for each view of the
     /// PRoW sheets that is ticked in the tree (all of them, or a few), named
     /// in capitals "S-0031 - WEST ABUTMENT SECTION A-A" and at the view's
     /// scale - the scale its dimensions measure true at, where the title on
@@ -30,8 +30,11 @@ namespace DCAutomate.Commands
     /// it - its scale stays, its name goes into capitals where only the case
     /// differs, and the markups drawn from it are replaced. One undo step.
     /// </summary>
-    [Transaction(TransactionMode.Manual)]
-    public sealed class ProwDraftingViewsCommand : DcaCommand
+    /// <remarks>
+    /// Not a ribbon button any more: the window opens it (ProwSession), and the
+    /// button itself falls back on it if the window cannot be opened.
+    /// </remarks>
+    public sealed class ProwDraftingViewsTool : DcaCommand
     {
         protected override void Run()
         {

@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using Autodesk.Revit.Attributes;
 using Autodesk.Revit.DB;
 using DCAutomate.Core;
 using DCAutomate.Framework;
@@ -12,7 +11,8 @@ using P = DCAutomate.Lib.Prow.P;
 namespace DCAutomate.Commands
 {
     /// <summary>
-    /// PRoW Bridge > Copy Markups: draw the markups of the ticked PRoW views
+    /// PRoW Bridge > More > Copy Markups, the dialog of before the window:
+    /// draw the markups of the ticked PRoW views
     /// in the active view, where they are on the PDF.
     ///
     /// On a sheet they go where they are on the page (the title block gives
@@ -34,8 +34,11 @@ namespace DCAutomate.Commands
     /// legend (the safety box) is not doubled. Copying again replaces what
     /// was copied from the same markups. One undo step.
     /// </summary>
-    [Transaction(TransactionMode.Manual)]
-    public sealed class ProwCopyMarkupsCommand : DcaCommand
+    /// <remarks>
+    /// Not a ribbon button any more: the window opens it (ProwSession), and the
+    /// button itself falls back on it if the window cannot be opened.
+    /// </remarks>
+    public sealed class ProwCopyMarkupsTool : DcaCommand
     {
         // a sheet's markups outside its views: its notes, and the title block's entries
         private const string SheetNotes = "|sheet";

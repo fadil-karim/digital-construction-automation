@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using Autodesk.Revit.Attributes;
 using Autodesk.Revit.DB;
 using DCAutomate.Core;
 using DCAutomate.Framework;
@@ -11,7 +10,8 @@ using DCAutomate.UI;
 namespace DCAutomate.Commands
 {
     /// <summary>
-    /// PRoW Bridge > Create Sheets: bring the model's sheets in line with the
+    /// PRoW Bridge > More > Create Sheets, the dialog of before the window:
+    /// bring the model's sheets in line with the
     /// PRoW drawing register. It makes the sheets the model does not have yet
     /// and gives the sheets it has the register's number and name where they
     /// carry others.
@@ -31,8 +31,11 @@ namespace DCAutomate.Commands
     /// each with a tick. The new sheets take the title block the model's
     /// PRoW sheets already use. One undo step.
     /// </summary>
-    [Transaction(TransactionMode.Manual)]
-    public sealed class ProwCreateSheetsCommand : DcaCommand
+    /// <remarks>
+    /// Not a ribbon button any more: the window opens it (ProwSession), and the
+    /// button itself falls back on it if the window cannot be opened.
+    /// </remarks>
+    public sealed class ProwSheetsTool : DcaCommand
     {
         protected override void Run()
         {
