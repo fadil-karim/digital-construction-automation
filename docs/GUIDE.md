@@ -1372,8 +1372,9 @@ the views of the model, and it builds the sections AK marked.
   done, *Colour by state* off shows the markups as the PDF has them,
   *View frames* the outline and name of each view, *Never drawn* what a
   redrawn detail replaced and the arrows Revit draws as the leaders of
-  their notes. The pointer's place on the page, in millimetres, is at the
-  bottom right.
+  their notes. The sixth tick, *Click copies text*, changes what a click
+  does (see *Copying AK's words*). The pointer's place on the page, in
+  millimetres, is at the bottom right.
 * *On the right:* the sheet's number, title and progress with *Build
   what's missing on this sheet* and *Open in Revit*; then a row for *The
   sheet itself* - its notes, lists and tables outside every view - and a
@@ -1518,6 +1519,34 @@ model, so they are the same for everybody who opens it; the three kinds
 are your own setting, the one the dialogs use. Something left out after
 it was drawn stays until *Draw again* or *Take away what was drawn*; its
 row says how many there are.
+
+*Copying AK's words.* Tick *Click copies text* above the sheet, and a
+click on a note, a callout, a title or a dimension puts its words on the
+clipboard, ready for Ctrl+V in Revit. The markup is selected as before, a
+tag by the pointer and the foot of the window say what was taken (`Copied
+4 lines: CONSTRUCTION …`), and nothing in the model is touched. What you
+get:
+
+* A note comes as AK typed it, not as the PDF wrapped it in its box: a
+  sentence that runs over three lines on the sheet is one line, and wraps
+  anew wherever you paste it. The line breaks and the empty lines AK
+  typed are kept.
+* A box that holds several notes - the safety box, a detail copied in
+  with its labels - gives the one you clicked. A list comes with its
+  heading and the numbers of its items typed in front of them (`1.`,
+  `a.`).
+* A dimension gives its figure (`950 mm`), also where the PDF measured it
+  and the sheet shows no caption.
+* The click goes for the words under the pointer first, so a line or a
+  hatch across them is not in the way. A markup that shows no words - a
+  line, a region, a rectangle AK sketched, whose measured area is all the
+  PDF has for it - copies nothing, and the tag says `No words here`; so
+  does blank paper.
+
+The tick is off each time the window opens. A click that copies replaces
+whatever was on the clipboard, an element copied in Revit included, so it
+never does that unasked. While the window is asking for points or an
+area, a click is for that and copies nothing.
 
 *Hatches.* The first build makes the 25 PRoW fill patterns and a filled
 region type for each way AK used one (named after its pattern, black,

@@ -974,6 +974,23 @@ are the only ones without a C# counterpart.
   the set holds. `tools/prow/window_pictures.sh` fetches the pictures
   from the job's log. Nothing under `UI/Prow*` may use a type of
   Revit's, or this stops working.
+* *Click copies text*, a tick above the sheet, makes a click go for
+  words. `ProwView.PickWords` hits the markup whose line of text is under
+  the pointer, whatever lies across it; `ProwView.WordsOf` says which
+  words go to the clipboard: the markup's comment where its letters are
+  the ones the sheet shows (the PDF's own wraps are then not line
+  breaks), else the note that was clicked as `ProwPlan` would draw it
+  (`Prow.Element.Notes`, `ProwPlan.GroupLines`, a list's numbers typed
+  in), a dimension's figure, and nothing for a markup without words -
+  the comment of a sketch is the area the PDF measured, not writing.
+  Both are pure and tried on every line of text of the set
+  (`ProwWordsTests`). The clipboard is all that is touched: no job, no
+  transaction, nothing of Revit's (`ProwUi.Copy`, which also takes a
+  clipboard that complains although the text got there). The tick is the
+  window's own and is kept nowhere: it is off whenever the window opens,
+  because a click that copies replaces what Revit put on the clipboard.
+  The picture run reads the clipboard back and fails where it does not
+  hold what the window says it copied (`Copied`).
 * Nothing the window does may reach Revit as an exception: a window that
   lives in Revit's message loop takes the session with it. Every handler
   goes through `Guard` (the canvas: `Safely`), which ends a mistake in

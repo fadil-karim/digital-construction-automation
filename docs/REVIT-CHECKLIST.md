@@ -348,10 +348,21 @@ each line names what to compare.
 - [ ] With no project open, then with a family open: the window says to open a project in Revit first, and nothing that needs one can be pressed.
 - [ ] Before Create Sheets, and with a placeholder sheet for one drawing: those sheets say `Not in the model yet` and *Create Sheets…* is their button.
 - [ ] Speed: S-0015 (1,271 markups) in front, zoomed and moved about; the reading of a big model when the window comes forward. Say if either drags.
-- [ ] The sheet: the wheel zooms about the pointer, dragging moves, *Fit*, *Zoom to view*, the five ticks above it; the picture of the page sits exactly under the markups; hatches, text and line weights look like the PDF; a click picks the markup under the pointer.
+- [ ] The sheet: the wheel zooms about the pointer, dragging moves, *Fit*, *Zoom to view*, the five ticks above it for what is shown; the picture of the page sits exactly under the markups; hatches, text and line weights look like the PDF; a click picks the markup under the pointer.
 - [ ] *More* opens under its button. The four dialogs open in Revit while the window waits ("Waiting for you in Revit: Create Sheets is open there") and the model is read again when they close. Text, Hatches, White boxes and Solid fills list the model's types and keep the pick; the dialogs then open with the same picks.
 - [ ] While Revit is at work or waiting for a pick the yellow bar says so, the buttons wait and the pointer shows it; a job asked for while Revit has a dialog of its own open starts once that closes.
 - [ ] A read-only model: refused in words, nothing changed.
+
+### Click copies text
+New in v1.12, and the clipboard inside Revit is what no test here can stand in for.
+- [ ] Ticked: a click on a note puts its words on the clipboard, and Ctrl+V in Revit pastes them into a text note being edited. A note wrapped over several lines on the PDF arrives as one line per paragraph and wraps to the text note's own width; the line breaks AK typed are there.
+- [ ] The tag by the pointer and the foot say what was copied (`Copied: 950 mm`, `Copied 4 lines: CONSTRUCTION …`), the markup is selected as before, and nothing shows in Revit's Undo.
+- [ ] Pasted into a field of one line - a view's name, a sheet's parameter: say what Revit makes of a note of several lines (the first line only is what Windows usually keeps).
+- [ ] The safety box on a sheet, and a detail copied in with its labels: the note or the label clicked is the one that arrives. The safety box's list comes with its heading and `1.`, `2.`, `3.` typed in. A dimension gives its figure.
+- [ ] Text with a line or a hatch across it (the dimension figures on S-0011): the words are copied, not the line.
+- [ ] A line, a hatch, blank paper: `No words here`, and the clipboard keeps what it had.
+- [ ] Unticked, and each time the window is opened again: a click copies nothing. Copy an element in Revit, click about in the window, and Paste > Aligned to Current View still has the element.
+- [ ] With a clipboard manager running, or over Remote Desktop: the words still arrive; if the foot says `Not copied` in red, a second click works.
 
 ### Build what's missing
 - [ ] On a sheet of details (S-0033): the drafting views are made, named in capitals, drawn and placed where they are on the PDF. One Undo takes it all back; a second run says nothing was missing.
