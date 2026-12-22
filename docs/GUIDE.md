@@ -1358,9 +1358,9 @@ the views of the model, and it builds the sections AK marked.
 * *On the left:* every sheet of the set with a small picture of it and
   where it stands - `Not in the model yet`, `12 markups to go`, `All
   drawn`, `Nothing to draw` - and drawn of wanted beside it. Click one to
-  bring it to the front of the window. Under the list, *Also draw*: the
-  three kinds of markup that are left out unless ticked (see *Leaving
-  things out*).
+  bring it to the front of the window. Under the list, *Also draw*: three
+  kinds of markup that are drawn only while ticked (see *Leaving things
+  out*).
 * *In the middle:* the sheet, drawn from the markups themselves on the
   PDF's page. The wheel zooms about the pointer, dragging moves the
   sheet, *Fit* shows all of it and *Zoom to view* the view selected.
@@ -1497,7 +1497,8 @@ kind, layer, view, author and date, where it stands and why - and untick
 view's row has *Draw this view* for the whole view. Three kinds are off
 or on as a whole, under the list of sheets: *Bridge and ground sketched
 to scale*, *Content copied from other drawings* and *The view titles AK
-wrote*. A markup ticked by hand is drawn whatever its kind; the fields of
+wrote* - the titles ticked to begin with, the other two not, as in the
+dialogs. A markup ticked by hand is drawn whatever its kind; the fields of
 the title block stay out unless ticked on, since the sheet's parameters
 write those. What is left out does not count as left to do, is not built
 and is not exported. The ticks on markups and views are kept in the
