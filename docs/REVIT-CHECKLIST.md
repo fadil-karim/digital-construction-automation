@@ -375,6 +375,18 @@ New in v1.12, and the clipboard inside Revit is what no test here can stand in f
 - [ ] A drafting view made new: every line AK shows in it is there, the bridge and ground sketched to scale included. Compare S-0021's details (V2 to V9) and S-0031's sections, drawn as drafting views, with the PDF.
 - [ ] The two drawings AK copied in - S-0011's EXAMPLE OF DETAIL (452 lines) and the steelwork under S-0021's DECK PLAN (3,058 lines) - are drawn in their drafting views with their white patches behind their text. Say how long the deck plan takes.
 
+### The schedule of bearings
+New in v1.13. The tests hold every figure to the engineer's PDF and the window is pictured; how Revit lays the notes out in their cells is what only Revit shows.
+- [ ] *Build what's missing* on S-0011, or *Draw N markups* on the row BEARING SCHEDULE: the view gets the table where the crossed box is on the PDF - its rules, and a note in every cell. Say how long it takes (440 markups: 184 lines and 439 notes).
+- [ ] No words touch or cross a rule. Look at the two tall cells of item 64, the cells of two and three lines (`1.6 EB with / securing device / for two axes`), the line under the title (`The bearings should be designed …`), `Maximum rate (100 × radians / kN)`, and the figures, which stand in the middle of their columns.
+- [ ] The small letters: `N` with `Ed,ser` set low, `(N/mm2)` with the 2 set high, `Material` and `T, S, C` with their `1)` and `2)` set high. The five footnotes under the table are in italics and wrap inside the table's width, none of them onto the list of revisions. If the report says some notes are in ordinary letters, pass its reason on.
+- [ ] The notes are `PRoW Arial 1.8 mm` (headings `PRoW Arial 1.8 mm Bold`, the title `PRoW Arial 2.6 mm Bold`, `PRoW Arial 1.5 mm` for the register numbers), with no background - also with `General Notes - (Opaque)` chosen for all text, and nothing else on the sheet changed type. Selecting the table's notes and giving them another type restyles the table.
+- [ ] The heavy rules are Wide Lines, all others Thin Lines: heavy are the top and the foot of the head, of the table and of the list of revisions, the left side of each, the table's right side, and the rule above *Acceptance testing* (eleven lines, as on the PDF).
+- [ ] A model whose BEARING SCHEDULE view was drawn before v1.13: the row says *Draw 440 markups*, the schedule is drawn over the crossed box, and the report says 4 markups that are left out now are still drawn. *Draw again* on the row takes the box, its diagonals and its words away and leaves the schedule.
+- [ ] On the sheet the schedule stands where the box did, clear of the plan beside it and of the sheet's notes.
+- [ ] *Click copies text* on a cell: its words in one line (`Vertical NEd,ser`, the whole of an item-64 cell).
+- [ ] Bearing C's item 64 ends `… not less than 6 kN (PD 6703 cl. 4.4.2).` The last three words are not on the PDF, which cuts the cell off there: confirmed by the engineer, or corrected. *Hand-over and checks* lists it.
+
 ### Lining up
 - [ ] S-0031's plan, open in Revit or on its sheet: *Line up '<name>'* goes by grids B1, B2 and BA. The markups land on the model, AK's grid bubbles and section marks are left out, the plan is moved on its sheet to where AK drew it, its crop and scale are untouched, and the drafting view that stood there comes off the sheet and is kept.
 - [ ] The other abutment's plan offered for it: refused ("... cross outside what this view shows. Is it the plan of the other abutment?").

@@ -1332,6 +1332,23 @@ another drawing, is in the set drawn again, so it is built like the rest:
 * The notes copied in - the safety box on seven sheets, S-0040's
   foundation and piling notes, S-0011's bearing replacement notes - as
   notes and lists, word for word.
+* The schedule of bearings on S-0011. The PDFs only keep its place, a
+  crossed box marked BEARING SCHEDULE; the set has the engineer's own
+  schedule (TBC-1 revision P01) set out in that box: the rules of its
+  table as lines and a note in every cell, in the view BEARING SCHEDULE.
+  It is as tall as the box, which makes it a little smaller than on the
+  engineer's A4 pages (96 %, the letters 1.8 mm). The logo, the black band
+  behind the column headings and the grey shading of some rows are not
+  drawn - the headings are bold between their rules. The crossed box and
+  its words are shown in grey dashes with *Never drawn* ticked; in a
+  model where they were drawn before, *Draw again* on the view's row
+  takes them away.
+
+  The PDF cuts bearing C's special requirements (item 64) off at the foot
+  of their cell, after "not less than 6 kN (PD". The set finishes the
+  sentence with "6703 cl. 4.4.2).", the words bearing B's ends with, and
+  the row is one line taller for it. Have the engineer confirm it; it is
+  on the list of checks under *Hand-over and checks*.
 
 Two copied pieces are drawn as they were copied: the example detail on
 S-0011 and the steelwork plan on S-0021. A drafting view gets them with
@@ -1758,6 +1775,17 @@ How the markups are drawn, by the window and the dialogs alike:
   the PDF. In a text type that makes one taller than its place the empty
   lines between its paragraphs go; if it is still too tall, the output
   says by how much.
+* The schedule of bearings is the one place that does not take the type
+  chosen for all text. Each cell is one note in PRoW's own type of the
+  cell's size ("PRoW Arial 1.8 mm", the headings "… Bold", the title
+  "PRoW Arial 2.6 mm Bold"), with no background: a cell has no room for
+  larger letters, and an opaque note would hide the rules around it. The
+  small letters of a symbol - the `Ed,ser` after an N, the 2 of N/mm2 -
+  are subscripts and superscripts of the note itself, and the footnotes
+  are in italics and wrap at the table's width. Should Revit
+  not take that formatting, the notes are in ordinary letters and the
+  output says once how many. To have the table in another type, select
+  its notes in the view and change their type.
 * Words underlined on the PDF are underlined text. A redrawn detail's
   title and the text in a redrawn table's cells are centred where they
   sit, whatever size the type is.

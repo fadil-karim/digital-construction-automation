@@ -1090,6 +1090,53 @@ are the only ones without a C# counterpart.
   they are what is written on everything drawn in a model.
 * The view a redrawn detail is in kept its bottom-left corner, scale and
   title - drafting views made before are filled and placed by them.
+* The schedule of bearings on S-0011 is the engineer's own, taken in from
+  the PDF of it. `tools/prow/read_schedule.py <schedule.pdf>` (it needs
+  `pdfplumber`, as nothing else here does) reads the rules and the letters
+  into `tools/prow/bearing_schedule.json`: one table, page 2 under page 1
+  without its repeated head, each cell's lines with the small letters set
+  low or high as pieces of their own, and in words what it changed and
+  what it left out. `schedule.py` sets that out in the crossed box AK kept
+  for it - as tall as the box and in its middle, 96 % of the PDF's size -
+  and `details.py` takes it in like a detail drawn again: one element with
+  every rule, then one per cell, by the author "schedule", numbered after
+  everything else on the sheet. The box, its diagonals and its words
+  (S-0011/99 to 102) are `excluded`, with the reason. A cell's `texts` are
+  its words piece by piece where the PDF has them (the window, the DXF
+  files, the list of texts); its `notes` say what Revit makes of it.
+  - Each cell is one note, a paragraph for each of its lines, wrapped
+    nowhere (`width_mm` 0); a footnote is one paragraph that wraps at the
+    table's width. The small letters are `sub` and `sup` ranges of a
+    paragraph and become `FormattedText.SetSubscriptStatus` and
+    `SetSuperscriptStatus`, the footnotes' slant `SetItalicStatus`
+    (`Drawer.Format`). Where Revit refuses, the note keeps its words in
+    ordinary letters and the output says once how many did
+    (`Drawer.FinishLetters`). A cell in plain letters is done as it is
+    made: nothing is read back from Revit for it.
+  - A cell's note names its text style (`type`) and keeps to it
+    (`own_type`), whatever is chosen for all text: `Kit.TextType` gives
+    PRoW's own type of that size, transparent, even with
+    `General Notes - (Opaque)` picked. The owner asked for all text in one
+    type (v1.7); the table is the exception, because a cell has no room
+    for 2.5 mm letters and an opaque note would hide the rules. The
+    v1.13 reply says so.
+  - Not drawn: the logo (a picture), the black band behind the column
+    headings and the grey shading (letters on a fill would not read on a
+    drawing whose regions are white; the headings are bold between their
+    rules), and the spreadsheet's page footer.
+  - P01 cuts bearing C's item 64 off at the foot of its cell, after "than
+    6 kN (PD". `COMPLETED` in `read_schedule.py` finishes such a cell -
+    here with "6703 cl. 4.4.2).", the words bearing B's cell ends with, as
+    wide as the PDF has them there - and the row is a line taller, with
+    everything under it moved down. The file's `changes` say so, the
+    hand-over page lists it among its checks (`add_views.py`), and the
+    engineer has to confirm the words.
+  - A new revision: run `read_schedule.py` on its PDF, then `add_views.py`
+    and `dxf_golden.js`, read what the reading says it changed, and bring
+    `ProwScheduleTests` up to date - the figures of items 1 to 70 are
+    typed in there from the PDF, so the test shows what the revision
+    changed. A schedule too wide for the box at the box's height stops
+    `schedule.py`.
 * Data names, kept from now on like pyMEP's: the Extensible Storage schema
   `cd36836e-5d1b-4a6c-8d4c-52410dd50252` (`PRoWMarkup`, field `Markup`,
   e.g. "S-0031/16") on everything the panel draws, which is how drawing
