@@ -974,6 +974,15 @@ are the only ones without a C# counterpart.
   the set holds. `tools/prow/window_pictures.sh` fetches the pictures
   from the job's log. Nothing under `UI/Prow*` may use a type of
   Revit's, or this stops working.
+* Nothing the window does may reach Revit as an exception: a window that
+  lives in Revit's message loop takes the session with it. Every handler
+  goes through `Guard` (the canvas: `Safely`), which ends a mistake in
+  the foot of the window, and under them the window holds back what its
+  own code throws past them (`Dispatcher.UnhandledException`, only for
+  an exception whose trace names the window or its canvas - what another
+  add-in throws is not its business). The window keeps the last such
+  mistake in `Mistake`, and the picture run fails on a shot that has one,
+  with the picture made all the same.
 * A view of the set is drawn in one Revit view, its home: a view of the
   model that carries a record of how AK's drawing lies on it
   (`ProwFit.Record`), else the drafting view of its name. A markup counts

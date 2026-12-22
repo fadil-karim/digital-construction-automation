@@ -183,6 +183,13 @@ namespace DCAutomate.UiSmoke
                     kb = Save(top, Brushes.White, pw, ph, finer, Path.Combine(outDir, name + ".popup" + popups));
                     Console.WriteLine("  " + name + ".popup" + popups + ": " + pw + " x " + ph + " (" + kb + " KB)");
                 }
+
+                // the window keeps its own mistakes to itself and says them in its foot: the picture is made
+                // all the same, to be looked at, and the run fails on it
+                PropertyInfo mistake = windowType.GetProperty("Mistake");
+                string wrong = mistake != null ? mistake.GetValue(window, null) as string : null;
+                if (!string.IsNullOrEmpty(wrong))
+                    throw new InvalidOperationException("the window says something went wrong in it: " + wrong);
             }
             finally
             {

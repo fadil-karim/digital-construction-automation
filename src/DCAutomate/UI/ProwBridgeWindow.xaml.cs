@@ -128,6 +128,7 @@ namespace DCAutomate.UI
             Activated += (s, e) => Guard(Rescan);
             PreviewKeyDown += on_key;
             Closed += on_closed;
+            Dispatcher.UnhandledException += on_unhandled;
             if (_host != null) _host.Changed += on_host_changed;
             Guard(Rescan);
         }
@@ -150,11 +151,52 @@ namespace DCAutomate.UI
         {
             try
             {
+                Mistake = ProwUi.Why(ex);
                 if (!_ready || TxtFoot == null) return;
-                TxtFoot.Text = "That went wrong in this window: " + ProwUi.Why(ex);
+                TxtFoot.Text = "That went wrong in this window: " + Mistake;
                 TxtFoot.Foreground = ProwUi.Brush(ProwUi.Red);
             }
             catch (Exception) { }
+        }
+
+        /// <summary>
+        /// What last went wrong in this window's own code, as its foot said
+        /// it; null while nothing has. The pictures of the window
+        /// (tools\pictures.ps1) fail on it, so a mistake in any of the states
+        /// they go through shows on the build server and not in Revit.
+        /// </summary>
+        public string Mistake { get; private set; }
+
+        /// <summary>
+        /// The last net, under all the guards. A mistake in this window's
+        /// own code that none of them caught - in a handler somebody forgot
+        /// to guard, in a pass of the layout - would go up into Revit's
+        /// message loop, and could take the session and its unsaved work
+        /// with it. It ends in the foot like the others. Only what was
+        /// thrown from this window's code is held back: everything else
+        /// that goes wrong in Revit is left to whoever it belongs to.
+        /// </summary>
+        private void on_unhandled(object sender, DispatcherUnhandledExceptionEventArgs e)
+        {
+            try
+            {
+                if (_closed || e == null || e.Handled || !Mine(e.Exception)) return;
+                e.Handled = true;
+                Fail(e.Exception);
+            }
+            catch (Exception) { }
+        }
+
+        private static bool Mine(Exception ex)
+        {
+            for (int deep = 0; ex != null && deep < 8; ex = ex.InnerException, deep++)
+            {
+                string trace = ex.StackTrace;
+                if (trace == null) continue;
+                if (trace.IndexOf("DCAutomate.UI.ProwBridgeWindow", StringComparison.Ordinal) >= 0 ||
+                    trace.IndexOf("DCAutomate.UI.ProwCanvas", StringComparison.Ordinal) >= 0) return true;
+            }
+            return false;
         }
 
         /// <summary>What is selected never takes more than its share of the right-hand side: the rows of the views keep theirs in a low window.</summary>
@@ -167,6 +209,7 @@ namespace DCAutomate.UI
         private void on_closed(object sender, EventArgs e)
         {
             _closed = true;
+            try { Dispatcher.UnhandledException -= on_unhandled; } catch (Exception) { }
             try { if (_timer != null) _timer.Stop(); } catch (Exception) { }
             try { if (_jobs != null) _jobs.Close(); } catch (Exception) { }
             try { if (_host != null) _host.Changed -= on_host_changed; } catch (Exception) { }

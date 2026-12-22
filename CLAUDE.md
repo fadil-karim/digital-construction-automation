@@ -53,9 +53,10 @@ only through `IProwHost`, and the add-in carries a made-up model for it
 job opens the real window and pictures it (`tools\pictures.ps1`, the shots
 in `tests/DCAutomate.UiSmoke/shots.txt`). The pictures are an artifact of
 the run and are in the job's log too: `tools/prow/window_pictures.sh
-<folder>` fetches them from there. Look at them after a change to the
-window, and keep the window free of Revit's own types so that it goes on
-opening without Revit.
+<folder>` fetches them from there. The job fails on a shot in which the
+window reports a mistake in its own code. Look at the pictures after a
+change to the window, and keep the window free of Revit's own types so
+that it goes on opening without Revit.
 
 ## Git
 
