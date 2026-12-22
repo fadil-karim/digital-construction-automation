@@ -1,4 +1,4 @@
-v1.11 is out and fixes this. A drafting view now gets every line AK shows in it, the bridge included.
+v1.11 is out with its four files, and it fixes this. A drafting view now gets every line AK shows in it, the bridge included.
 
 The picture is your plinth detail three ways: AK's PDF, what v1.10 drew and what v1.11 draws. It's made from the markup data, not a Revit screenshot.
 
@@ -22,7 +22,7 @@ I compared every view of the set with AK's PDFs. 472 markups in 23 views were be
 
 **Not tested in Revit**
 
-It's checked by build for all six Revit years, by 2,873 tests (one goes through every view of the set) and by the PDF comparison. Please look at these in Revit:
+It's checked by build for all six Revit years, by 2,873 tests on Linux and on Windows (one goes through every view of the set) and by the PDF comparison. Please look at these in Revit:
 
 1. The plinth detail: do the new lines sit right against the dimensions that were already there?
 2. `EXAMPLE OF DETAIL` and `DECK PLAN`: do the copied drawings come in cleanly, with their white patches behind the text?
