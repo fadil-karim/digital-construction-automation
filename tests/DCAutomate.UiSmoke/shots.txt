@@ -1,5 +1,39 @@
 # The pictures tools\pictures.ps1 takes of the PRoW Bridge window (see Pictures.cs):
 #
-#   name | stage of the made-up model | width x height | steps for the window's Go method
+#   name | stage of the made-up model | width x height[@factor] | steps for the window's Go method
 #
-window | empty | 1320x860 |
+# The stages are ProwPreview's: empty (no project open), sheets (the sheets
+# are there, nothing else), midway (a job half done: every state a row can
+# be in), done. The steps are listed above ProwBridgeWindow.Go; the window
+# ignores one it does not know, so tests/DCAutomate.Tests/ProwShotsTests.cs
+# reads this list and fails for a step that would do nothing.
+#
+start       | midway | 1320x860     |
+sheet       | midway | 1320x860     | sheet:S-0031
+plan        | midway | 1320x860     | view:S-0031-V1; zoom:view
+section     | midway | 1320x860     | view:S-0031-V4; zoom:view
+markup      | midway | 1320x860     | markup:S-0031/17; zoom:markup
+failed      | midway | 1320x860     | markup:S-0015/6; zoom:markup
+ticked      | midway | 1320x860     | markup:S-0011/16; zoom:markup
+left        | midway | 1320x860     | sheet:S-0015; filter:left
+off         | midway | 1320x860     | view:S-0033-V6
+marked      | midway | 1320x860     | sheet:S-0031; marked:on
+drawn       | midway | 1320x860     | sheet:S-0031; look:drawn; notdrawn:on; frames:off
+parts       | midway | 1320x860     | sheet:S-0040; view:S-0040-V1N
+clicks      | midway | 1320x860     | action:S-0031-V2/height
+waiting     | midway | 1320x860     | hold:on; action:S-0031-V2/height; click:430,430
+height      | midway | 1320x860     | action:S-0031-V2/height; click:430,430
+report      | midway | 1320x860     | sheet:S-0031; action:all/build; report:open
+more        | midway | 1320x860     | sheet:S-0031; menu:more
+rowmenu     | midway | 1320x860     | sheet:S-0031; menu:S-0031-V4
+exportsheet | midway | 1320x860     | sheet:S-0031; page:export
+exportview  | midway | 1320x860     | sheet:S-0031; exportview:S-0031-V2
+exportarea  | midway | 1320x860     | sheet:S-0031; area:200,300,660,560; base:200,300; scale:20; layer:MK-SKETCH=on
+exportall   | midway | 1320x860     | sheet:S-0031; scope:all
+handover    | midway | 1320x860     | page:handover
+handoverend | midway | 1320x860     | page:handover; scroll:end
+empty       | empty  | 1320x860     | sheet:S-0031
+sheets      | sheets | 1320x860     | sheet:S-0031
+done        | done   | 1320x860     | sheet:S-0031
+fine        | midway | 1320x860@1.5 | view:S-0031-V1; zoom:view
+small       | midway | 1040x640     | sheet:S-0031; view:S-0031-V2
