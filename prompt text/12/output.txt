@@ -1,0 +1,44 @@
+v1.11 is out and fixes this. A drafting view now gets every line AK shows in it, the bridge included.
+
+The picture is your plinth detail three ways: AK's PDF, what v1.10 drew and what v1.11 draws. It's made from the markup data, not a Revit screenshot.
+
+**What was wrong**
+
+The outline missing in your photo is five shapes AK sketched to scale: the plinth and bearing rectangles those dimensions measure. The tool held "sketched to scale" lines back unless *Bridge and ground sketched to scale* was ticked, because in a plan or section the model shows the bridge itself. It did the same in drafting views, where nothing else shows it. So you got the dimensions, the note and the grid bubbles, around nothing.
+
+**What changed**
+
+- A drafting view always gets AK's sketched bridge and ground, and the drawings AK copied in from elsewhere. The two ticks under *Also draw* no longer apply to it.
+- That covers *Build what's missing*, *Draw it as a drafting view instead*, the old Drafting Views dialog, and Copy Markups into a drafting view.
+- A plan or section lined up with the model is as before: AK's bridge sketch stays out unless you tick it, since the model shows the real one.
+
+**Every view checked**
+
+I compared every view of the set with AK's PDFs. 472 markups in 23 views were being held back: 470 sketched outlines, and the two drawings AK copied in (`EXAMPLE OF DETAIL` on S-0011, and the steelwork under `DECK PLAN` on S-0021). Your plinth detail goes from 70% of AK's ink drawn to 99.8%. The worst, `EXAMPLE OF DETAIL`, goes from 7% to 100%. What's still not covered in those 23 views is the sheet's border, scale bar and plot stamp, the edge of a neighbouring view, and slivers at arrowheads. None of it is that view's line work.
+
+**To get it**
+
+*DCAutomate > Install Update*, restart Revit, open *PRoW Bridge*. The drafting views you've already built show their missing outlines as still to draw. The plinth detail should say *Draw 5 markups*. Press *Build what's missing* and they're added to what's there. Nothing is drawn twice and nothing moves.
+
+**Not tested in Revit**
+
+It's checked by build for all six Revit years, by 2,873 tests (one goes through every view of the set) and by the PDF comparison. Please look at these in Revit:
+
+1. The plinth detail: do the new lines sit right against the dimensions that were already there?
+2. `EXAMPLE OF DETAIL` and `DECK PLAN`: do the copied drawings come in cleanly, with their white patches behind the text?
+3. How long `DECK PLAN` takes. It's 3,058 lines.
+
+**One thing still isn't drawn**
+
+The piling rig on S-0015, panel 2 (PILING). In AK's PDF it's a small pasted picture, not lines, and the markup data never had it.
+
+The prompt record's model line stays as you set it for v1.10.
+
+The release text:
+
+```
+Tag: v1.11  —  Title: Drafting views draw every line, the bridge included
+Description: A drafting view now gets every line the engineer shows in it. The bridge and ground sketched to scale, and the pieces copied in from other drawings, used to be held back there just as they are in a plan or section cut from the model, which left some details as dimensions and notes standing around nothing. Views drawn before count their missing outlines as still to draw, so one press of Build what's missing puts them in.
+```
+
+Want me to redraw the piling rig on S-0015 as line work, the way I did the other pasted details?

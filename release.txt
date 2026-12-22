@@ -1,10 +1,7 @@
-Tag: v1.10  —  Title: PRoW Bridge becomes one window that builds real sections
-Description: PRoW Bridge is now one window that stays open beside Revit: it
-shows every marked-up sheet and what is still left to draw, and builds whatever
-needs no click from you in a single step. Put a plan on its sheet and the window
-lines it up with the engineer's drawing by the grids, then cuts the sections
-marked on it - or on a section - as real Revit sections: named, at the scale
-they were drawn and, after one click for the height, placed where they were
-drawn with the engineer's lines, hatches, notes and dimensions on top. The
-browser dashboard is gone; its DXF export, text list and hand-over checks live
-in the window now, and the hatches come in as proper Revit fill patterns.
+Tag: v1.11  —  Title: Drafting views draw every line, the bridge included
+Description: A drafting view now gets every line the engineer shows in it. The
+bridge and ground sketched to scale, and the pieces copied in from other
+drawings, used to be held back there just as they are in a plan or section cut
+from the model, which left some details as dimensions and notes standing around
+nothing. Views drawn before count their missing outlines as still to draw, so
+one press of Build what's missing puts them in.

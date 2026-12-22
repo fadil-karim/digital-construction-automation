@@ -1,0 +1,1 @@
+This is what some of them are building. No lines, just text or dims. Can you fix that. Go and check all view. There lines should be drawn. Draw as drafting view should draw all the lines on show, including the bridge

@@ -1,9 +1,0 @@
-Ok, I have set you to fable 5.2 now. I want you to take a look at this PRoW panel. Plan ways to make it as easy as possible to transfer the data with minimal effort
-
-I also want to move away from the browser system for it and have this dashboard viewable from a window where i can click to make changes accordingly.
-
-I want to be able to put a plan view on a sheet and build sections from and add in. That will build, name and place on the same sheet
-
-I want it to work for sections too
-
-Interview me to get all the information you need while you plan
