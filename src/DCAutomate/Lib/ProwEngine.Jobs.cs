@@ -358,16 +358,14 @@ namespace DCAutomate.Lib
                 Prow.ViewDef vd = Named(j, q.View, out sd);
                 Home h = m.HomeOf(vd.Id);
                 if (h == null) throw new Refusal(Title(vd) + " has no Revit view yet.");
-                BringUp(j, h.View);
-                j.Res.Message = "'" + h.Fact.Name + "' is in front in Revit.";
+                j.Res.Message = "'" + h.Fact.Name + "' " + (BringUp(j, h.View) ? "is in front in Revit." : "comes to the front in Revit as soon as Revit is free.");
                 return;
             }
             Prow.SheetDef sheet = string.IsNullOrEmpty(q.Sheet) ? null : j.Data.Sheet(q.Sheet);
             if (sheet == null) throw new Refusal("The markup set has no sheet " + (string.IsNullOrEmpty(q.Sheet) ? "by that name" : q.Sheet) + ".");
             ViewSheet vs = m.SheetOf(sheet.Id);
             if (vs == null) throw new Refusal("Sheet " + sheet.Id + " is not in the model yet: Create Sheets makes it.");
-            BringUp(j, vs);
-            j.Res.Message = "Sheet " + vs.SheetNumber + " is in front in Revit.";
+            j.Res.Message = "Sheet " + vs.SheetNumber + " " + (BringUp(j, vs) ? "is in front in Revit." : "comes to the front in Revit as soon as Revit is free.");
         }
 
         /// <summary>
