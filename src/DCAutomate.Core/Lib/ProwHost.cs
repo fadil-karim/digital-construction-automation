@@ -100,11 +100,13 @@ namespace DCAutomate.Lib
         /// line, looking the way its arrows point - or the other way where
         /// the grids on AK's drawing of the section show it was drawn from the
         /// other side, so that it matches the drawing - at AK's drawn scale,
-        /// named like the drafting view would be, placed on the sheet where AK
-        /// drew it. A drafting view that was its home comes off the sheet and
-        /// is kept. It still needs its height (SetHeight) before its markups
-        /// can be drawn. With Again a section this panel built before is
-        /// built anew.
+        /// named like the drafting view would be. It is made tall and stays
+        /// off its sheet: only its height (SetHeight) says where AK's drawing
+        /// sits in it, and with that it is cropped, placed where AK drew it,
+        /// its markups are drawn, and a drafting view that was its home comes
+        /// off the sheet and is kept. With Again a section this panel built
+        /// before is built anew, and keeps the height it had - so that one
+        /// is finished in the same step.
         /// </summary>
         BuildSection,
         /// <summary>
@@ -117,8 +119,10 @@ namespace DCAutomate.Lib
         /// Points[0] is a point of AK's drawing of View clicked in the window;
         /// the same point is asked for in the section in Revit. That fixes the
         /// height (and the place along the cut where no grid did). A section
-        /// this panel built is then cropped to AK's view and moved into place,
-        /// and its wanted markups are drawn.
+        /// this panel built is then cropped to AK's view and put on its sheet
+        /// where AK drew it (a view of the drafter's own is moved there, and
+        /// neither cropped nor rescaled), a drafting view that was its home
+        /// comes off the sheet and is kept, and its wanted markups are drawn.
         /// </summary>
         SetHeight,
         /// <summary>Put the home of View on its sheet where AK drew it.</summary>
@@ -788,7 +792,7 @@ namespace DCAutomate.Lib
                     {
                         Id = "section", Primary = true, Label = "Build section",
                         Tip = "A section at AK's " + cut.Letter + "-" + cut.Letter + " mark at " + v.ScaleText +
-                              ", named and placed on the sheet where AK drew it.",
+                              ", named as its drafting view would be. One click then gives it its height, and it goes on the sheet where AK drew it.",
                         Job = new ProwJob(ProwJobKind.BuildSection, v.Id),
                     });
                 }
@@ -808,8 +812,8 @@ namespace DCAutomate.Lib
                     row.Actions.Add(new ProwAction
                     {
                         Id = "cut", Label = "Pick the cut…", Primary = cut == null && marks.Count == 0 && candidates.Count == 0,
-                        Tip = "You click the two ends of the cut and then the side it looks at, in the view in front in Revit; the section is built there, " +
-                              "named and placed on the sheet where AK drew it.",
+                        Tip = "You click the two ends of the cut and then the side it looks at, in the view in front in Revit; the section is built there " +
+                              "and named. One click then gives it its height, and it goes on the sheet where AK drew it.",
                         Disabled = kind == "plan" || kind == "section" || kind == "elevation" ? null
                                  : "Open the plan (or a section) you want to pick the cut in, in Revit.",
                         Job = new ProwJob(ProwJobKind.PickCut, v.Id),

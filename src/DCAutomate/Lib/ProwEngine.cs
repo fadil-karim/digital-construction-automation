@@ -21,7 +21,9 @@ namespace DCAutomate.Lib
     ///
     /// The parts: this file - the two calls, and how a job is begun and
     /// ended; ProwEngine.Scan - reading the model; ProwEngine.Draw - drawing
-    /// markups where they belong.
+    /// markups where they belong; ProwEngine.LineUp - views of the model
+    /// lined up and put on their sheets; ProwEngine.Sections - sections from
+    /// marks and picked cuts; ProwEngine.Jobs - the rest.
     /// </summary>
     public static partial class ProwEngine
     {
@@ -146,6 +148,11 @@ namespace DCAutomate.Lib
         {
             ProwJob q = j.Ask;
             if (q.Kind == ProwJobKind.Classic) throw new Refusal("That dialog is opened by the panel itself.");
+            if (q.Kind == ProwJobKind.SaveSettings)
+            {
+                SaveSettings(j);
+                return;
+            }
             if (j.Data == null) throw new Refusal("The PRoW markup set could not be read.");
             j.Reread();
             if (!j.M.Scan.HasModel)
@@ -158,13 +165,23 @@ namespace DCAutomate.Lib
             switch (q.Kind)
             {
                 case ProwJobKind.Scan: return;
+                case ProwJobKind.Show: Show(j); return;
             }
             if (j.Doc.IsReadOnly) throw new Refusal("This model is read-only: nothing can be changed in it.");
             if (j.Doc.IsModifiable) throw new Refusal("Revit is in the middle of something else. Finish that, then try again.");
             switch (q.Kind)
             {
+                case ProwJobKind.BuildMissing: BuildMissing(j); break;
                 case ProwJobKind.Draw: Draw(j); break;
                 case ProwJobKind.Erase: Erase(j); break;
+                case ProwJobKind.LineUp: LineUp(j); break;
+                case ProwJobKind.Forget: Forget(j); break;
+                case ProwJobKind.BuildSection: BuildSection(j); break;
+                case ProwJobKind.PickCut: PickCut(j); break;
+                case ProwJobKind.SetHeight: SetHeight(j); break;
+                case ProwJobKind.Place: Place(j); break;
+                case ProwJobKind.SaveChoices: SaveChoices(j); break;
+                case ProwJobKind.Hatches: Hatches(j); break;
                 default: throw new Refusal("That is not something this panel does in Revit.");
             }
         }
