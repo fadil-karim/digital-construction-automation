@@ -122,6 +122,8 @@ namespace DCAutomate.Lib
             public double Size;
             /// <summary>"sans", "bold", "black", "serif" or "mono"; and the font's own name.</summary>
             public string Font, FontName;
+            /// <summary>Slanted (the footnotes of a schedule). A DXF file's text has the one upright style.</summary>
+            public bool Italic;
             public string Colour;
             /// <summary>The length of the line on the PDF, pt (0 where it is not known), and how much wider than the font it is set.</summary>
             public double Width, WidthFactor;
@@ -543,6 +545,7 @@ namespace DCAutomate.Lib
                 {
                     S = t.GetStr("s", ""), X = Num(t.Get("x")), Y = Num(t.Get("y")), Dx = Num(t.Get("dx")), Dy = Num(t.Get("dy")),
                     Size = Num(t.Get("z")), Font = t.GetStr("f", "sans"), FontName = t.GetStr("fn"), Colour = t.GetStr("c"),
+                    Italic = Py.Truthy(t.Get("it")),
                     Width = Num(t.Get("w")), WidthFactor = t.Get("wf") != null ? Num(t.Get("wf")) : 1.0,
                     Ascent = Num(t.Get("asc")), Descent = Num(t.Get("desc")), Layer = t.GetStr("l"),
                 });

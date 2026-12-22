@@ -160,9 +160,21 @@ namespace DCAutomate.Lib
         {
             /// <summary>The top of the first line's capitals: at their start, or their middle where the note is centred.</summary>
             public P At;
-            /// <summary>Where the text wraps, and how far down from At it may reach.</summary>
+            /// <summary>
+            /// Where the text wraps (0: nowhere - its paragraphs are its
+            /// lines, as in a table's cell), and how far down from At it may
+            /// reach (0: nothing is under it).
+            /// </summary>
             public double WidthMm, RoomMm;
             public bool Centred;
+            /// <summary>The text style its letters have; null for the one most of the element's lines have.</summary>
+            public string Type;
+            /// <summary>
+            /// The note keeps to the size of its own letters whatever text
+            /// type is chosen for all notes: a table's cell has no room for
+            /// letters of another size, and an opaque note would hide its rules.
+            /// </summary>
+            public bool OwnType;
             public List<ProwPlan.Para> Paras = new List<ProwPlan.Para>();
         }
 
@@ -1229,19 +1241,43 @@ namespace DCAutomate.Lib
             var note = new Note
             {
                 At = Pt(n.GetArr("at_mm")), WidthMm = D(n.Get("width_mm")), RoomMm = D(n.Get("room_mm")),
-                Centred = n.GetStr("align") == "centre",
+                Centred = n.GetStr("align") == "centre", Type = n.GetStr("type"), OwnType = n.GetBool("own_type"),
             };
             foreach (JObj p in Arr(n, "paragraphs"))
             {
                 string list = p.GetStr("list");
-                note.Paras.Add(new ProwPlan.Para
+                var para = new ProwPlan.Para
                 {
                     Text = p.GetStr("text", "").Replace('\n', '\v'), Level = p.GetInt("level"), Number = p.GetInt("number"),
                     Kind = list == "1" ? ProwPlan.ListKind.Numbers : list == "a" ? ProwPlan.ListKind.LowerLetters : ProwPlan.ListKind.None,
-                    Bold = p.GetBool("bold"), Underline = p.GetBool("underline"),
-                });
+                    Bold = p.GetBool("bold"), Underline = p.GetBool("underline"), Italic = p.GetBool("italic"),
+                };
+                para.Scripts = Scripts(p, para.Text.Length);
+                note.Paras.Add(para);
             }
             return note;
+        }
+
+        /// <summary>
+        /// A paragraph's letters set low ("sub") and high ("sup"), each
+        /// [where they start in its text, how many]; null where it has
+        /// none. One that does not lie in the text is not taken.
+        /// </summary>
+        private static List<ProwPlan.Script> Scripts(JObj p, int length)
+        {
+            List<ProwPlan.Script> res = null;
+            foreach (string key in new[] { "sub", "sup" })
+            {
+                foreach (object o in Arr(p, key))
+                {
+                    JArr a = o as JArr;
+                    if (a == null || a.Count != 2) continue;
+                    double start = D(a[0]), count = D(a[1]);
+                    if (start < 0 || count < 1 || start + count > length || start != Math.Floor(start) || count != Math.Floor(count)) continue;
+                    (res = res ?? new List<ProwPlan.Script>()).Add(new ProwPlan.Script { Start = (int)start, Length = (int)count, High = key == "sup" });
+                }
+            }
+            return res;
         }
 
         // ---------------------------------------------------------------- JSON helpers

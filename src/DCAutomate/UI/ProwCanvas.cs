@@ -89,7 +89,8 @@ namespace DCAutomate.UI
 
         private static readonly Typeface Sans = Face("Arial", false), Bold = Face("Arial", true), Black = Face("Arial Black", false),
                                          Serif = Face("Times New Roman", false), Mono = Face("Courier New", false),
-                                         Ui = Face("Segoe UI", false);
+                                         Ui = Face("Segoe UI", false),
+                                         Slanted = new Typeface(new FontFamily("Arial"), FontStyles.Italic, FontWeights.Normal, FontStretches.Normal);
 
         private static Typeface Face(string family, bool bold)
         {
@@ -643,7 +644,7 @@ namespace DCAutomate.UI
         {
             if (string.IsNullOrEmpty(t.S) || !(t.Size > 0) || t.Size > 3000) return;
             Brush brush = BrushOf(tint ?? Parse(t.Colour), 1);
-            var ft = new FormattedText(t.S, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, FaceOf(t.Font), t.Size, brush, _dpi);
+            var ft = new FormattedText(t.S, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, t.Italic ? Slanted : FaceOf(t.Font), t.Size, brush, _dpi);
             double w = ft.WidthIncludingTrailingWhitespace;
             // the line is as long as it is on the PDF, whatever this machine's font makes of it
             double sx = t.Width > 0 && w > 0.01 ? t.Width / w : 1;

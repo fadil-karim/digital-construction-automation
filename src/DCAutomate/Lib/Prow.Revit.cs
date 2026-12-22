@@ -1001,11 +1001,13 @@ namespace DCAutomate.Lib
             /// <summary>
             /// The text type for a markup text size: the one chosen for every
             /// note, else PRoW's own for the size - found by its name, else
-            /// made black Arial from the default type.
+            /// made black Arial from the default type. <paramref name="own"/>:
+            /// PRoW's own for the size even where one is chosen for every
+            /// note (the cells of a table, ProwPlan.TextOp.OwnType).
             /// </summary>
-            public ElementId TextType(ProwPlan.TextType t)
+            public ElementId TextType(ProwPlan.TextType t, bool own = false)
             {
-                if (FixedText != null) return FixedText;
+                if (FixedText != null && !own) return FixedText;
                 string name = t.Name;
                 ElementId id;
                 if (_textTypes.TryGetValue(name, out id)) return id;
@@ -1272,6 +1274,8 @@ namespace DCAutomate.Lib
             private readonly Prow.Styles _styles;
             public readonly Tally Tally;
             private readonly List<(TextNote Note, ProwPlan.TextOp Op, string Key)> _leaders = new List<(TextNote, ProwPlan.TextOp, string)>();
+            private int _plainLetters;
+            private string _plainWhy;
             private readonly List<PendingDim> _dims = new List<PendingDim>();
             private readonly List<(TextNote Note, ProwPlan.TextOp Op, double CapMm, string Key)> _roomy =
                 new List<(TextNote, ProwPlan.TextOp, double, string)>();
@@ -1363,6 +1367,22 @@ namespace DCAutomate.Lib
                 FinishDimensions();
                 FinishRoom();
                 FinishLeaders();
+                FinishLetters();
+            }
+
+            /// <summary>
+            /// The notes Revit would not give their italics or their letters
+            /// set low or high (the footnotes and symbols of a schedule):
+            /// they read the same in ordinary letters, so it is said once.
+            /// </summary>
+            private void FinishLetters()
+            {
+                if (_plainLetters == 0) return;
+                Remark(Py.Fmt("{0} in ordinary letters, without {1} italics or {1} small letters set low or high - {2}",
+                              _plainLetters == 1 ? "1 note is" : _plainLetters.ToString(System.Globalization.CultureInfo.InvariantCulture) + " notes are",
+                              _plainLetters == 1 ? "its" : "their", _plainWhy));
+                _plainLetters = 0;
+                _plainWhy = null;
             }
 
             /// <summary>
@@ -1677,9 +1697,9 @@ namespace DCAutomate.Lib
             {
                 try
                 {
-                    ElementId type = _kit.TextType(op.Type);
+                    ElementId type = _kit.TextType(op.Type, op.OwnType);
                     // the note's capitals are as tall as its type's Text Size: the markup's, or the type chosen for all
-                    double cap = _kit.FixedText != null ? _kit.SizeMm(type, op.CapHeightMm) : op.CapHeightMm;
+                    double cap = _kit.FixedText != null && !op.OwnType ? _kit.SizeMm(type, op.CapHeightMm) : op.CapHeightMm;
                     double rot = op.RotationDeg * Math.PI / 180.0;
                     while (rot > Math.PI) rot -= 2 * Math.PI;
                     while (rot < -Math.PI) rot += 2 * Math.PI;
@@ -1697,7 +1717,9 @@ namespace DCAutomate.Lib
                         : TextNote.Create(_doc, _view.Id, _map.At(anchor), op.Text, o);
                     Tag(tn, key);
                     Tally.Add(Tally.Made, "Text notes");
-                    if (op.Paras != null)
+                    // a table's cell in plain letters - its paragraphs its lines, wrapped nowhere - is done as it is made
+                    bool asMade = op.Paras != null && op.WidthMm <= 0 && ProwPlan.PlainParagraphs(op.Paras);
+                    if (op.Paras != null && !asMade)
                     {
                         string why = Format(tn, op.Paras, null);
                         if (why == null)
@@ -1708,6 +1730,12 @@ namespace DCAutomate.Lib
                         {
                             try { tn.Text = op.Plain; } catch (Exception) { }
                             if (op.IsList) Tally.Fail("Lists", key, new InvalidOperationException(why + "; kept as the markup writes it"));
+                            else if (op.Paras.Any(p => p.Italic || p.Scripts != null))
+                            {
+                                // a table has many of these: counted here, said once (FinishLetters)
+                                _plainLetters++;
+                                _plainWhy = _plainWhy ?? why;
+                            }
                             else Remark(Py.Fmt("{0}: a heading left without its bold or its underline - {1}", key, why));
                         }
                     }
@@ -1783,6 +1811,16 @@ namespace DCAutomate.Lib
                     {
                         if (want[i].Bold) ft.SetBoldStatus(ranges[i], true);
                         if (want[i].Underline) ft.SetUnderlineStatus(ranges[i], true);
+                        if (want[i].Italic) ft.SetItalicStatus(ranges[i], true);
+                        if (want[i].Scripts == null) continue;
+                        // letters set low or high are counted from the paragraph's start: it has to be the one that was asked for
+                        if (paras[i] != want[i].Text) return "Revit wrote a paragraph in other letters than it was given";
+                        foreach (ProwPlan.Script s in want[i].Scripts)
+                        {
+                            var letters = new TextRange(ranges[i].Start + s.Start, s.Length);
+                            if (s.High) ft.SetSuperscriptStatus(letters, true);
+                            else ft.SetSubscriptStatus(letters, true);
+                        }
                     }
                     tn.SetFormattedText(ft);
                     return null;

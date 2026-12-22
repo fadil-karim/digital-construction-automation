@@ -231,6 +231,11 @@ namespace DCAutomate.Lib
             public double RoomMm;
             public double RotationDeg, CapHeightMm, WidthFactor = 1.0;
             public bool Bold, Framed, Opaque;
+            /// <summary>
+            /// The note takes the text type of its own size (Type) even
+            /// where one type is chosen for all notes (Prow.Note.OwnType).
+            /// </summary>
+            public bool OwnType;
             /// <summary>Distance between baselines where the note has more than one line.</summary>
             public double LineSpacingMm;
             public Prow.Box Box;
@@ -252,9 +257,21 @@ namespace DCAutomate.Lib
             public int Level;
             /// <summary>The number its marker gives (1 for "1." and for "a)"); 0 for a bullet or none.</summary>
             public int Number;
-            public bool Bold, Underline;
+            public bool Bold, Underline, Italic;
+            /// <summary>Its letters set low or high, where the data gives them (Prow.Note); else null.</summary>
+            public List<Script> Scripts;
             /// <summary>An empty line between paragraphs.</summary>
             public bool Blank { get { return Kind == ListKind.None && string.IsNullOrWhiteSpace(Text); } }
+        }
+
+        /// <summary>
+        /// Letters of a paragraph set low (a subscript) or high (a
+        /// superscript): where they start in its text, and how many.
+        /// </summary>
+        public sealed class Script
+        {
+            public int Start, Length;
+            public bool High;
         }
 
         /// <summary>A list item's marker at the start of a line.</summary>
@@ -725,6 +742,18 @@ namespace DCAutomate.Lib
             return string.Join("\r", paras.Select(p => p.Text));
         }
 
+        /// <summary>
+        /// Whether a note's paragraphs ask nothing of Revit but their
+        /// text: no list and no step in, nothing bold, underlined or
+        /// italic, no letters set low or high. Such a note is done once
+        /// it is made.
+        /// </summary>
+        public static bool PlainParagraphs(IEnumerable<Para> paras)
+        {
+            return paras.All(p => p.Kind == ListKind.None && p.Level == 0 && !p.Bold && !p.Underline && !p.Italic &&
+                                  (p.Scripts == null || p.Scripts.Count == 0));
+        }
+
         /// <summary>The same with the items' numbers and letters typed in, for where Revit will not take the list.</summary>
         public static string PlainText(IEnumerable<Para> paras)
         {
@@ -1135,22 +1164,30 @@ namespace DCAutomate.Lib
         }
 
         /// <summary>
-        /// A note the data gives paragraph by paragraph, wrapped to its place.
-        /// Its letters are those of most of the element's lines; a heading's
-        /// bold is the paragraph's own.
+        /// A note the data gives paragraph by paragraph: wrapped to its
+        /// place, or - where it wraps nowhere - its paragraphs as its lines.
+        /// Its letters are the text style the note names, bold where that
+        /// is; else those of most of the element's lines, a heading's bold
+        /// being the paragraph's own.
         /// </summary>
         private static TextOp RunningNote(Prow.Element e, Prow.Note n, Prow.Styles styles)
         {
-            Prow.TextStyle ts = e.Texts.Select(t => styles.Texts.ContainsKey(t.Type ?? "") ? styles.Texts[t.Type] : null)
-                                       .Where(s => s != null && !s.Bold && s.CapHeightMm > 0)
-                                       .GroupBy(s => s).OrderByDescending(g => g.Count()).Select(g => g.Key).FirstOrDefault();
+            Prow.TextStyle ts = null;
+            bool named = n.Type != null && styles.Texts.TryGetValue(n.Type, out ts) && ts.CapHeightMm > 0;
+            if (!named)
+                ts = e.Texts.Select(t => styles.Texts.ContainsKey(t.Type ?? "") ? styles.Texts[t.Type] : null)
+                            .Where(s => s != null && !s.Bold && s.CapHeightMm > 0)
+                            .GroupBy(s => s).OrderByDescending(g => g.Count()).Select(g => g.Key).FirstOrDefault();
+            Prow.Box box = n.Centred ? new Prow.Box(n.At.X - n.WidthMm / 2, n.At.Y - n.RoomMm, n.At.X + n.WidthMm / 2, n.At.Y)
+                                     : new Prow.Box(n.At.X, n.At.Y - n.RoomMm, n.At.X + n.WidthMm, n.At.Y);
+            // one that wraps nowhere takes the room its lines take on the PDF
+            if (n.WidthMm <= 0 && e.Texts.Count > 0) box = Prow.Box.Around(e.Texts.SelectMany(t => t.Corners()));
             return new TextOp
             {
                 Key = e.Id, Paras = n.Paras, Text = ListText(n.Paras), Plain = PlainText(n.Paras),
                 CapTopLeft = n.At, Centred = n.Centred, WidthMm = n.WidthMm, RoomMm = n.RoomMm,
                 CapHeightMm = ts != null ? ts.CapHeightMm : 2.5, WidthFactor = ts != null && ts.WidthFactor > 0 ? ts.WidthFactor : 1.0,
-                Box = n.Centred ? new Prow.Box(n.At.X - n.WidthMm / 2, n.At.Y - n.RoomMm, n.At.X + n.WidthMm / 2, n.At.Y)
-                                : new Prow.Box(n.At.X, n.At.Y - n.RoomMm, n.At.X + n.WidthMm, n.At.Y),
+                Bold = named && ts.Bold, OwnType = n.OwnType, Box = box,
             };
         }
 
