@@ -678,6 +678,12 @@ that nobody has to guess from the lines. `texts` still holds the lines as they a
 
 ## Fidelity notes
 """),
+    ("""* `default_export: false`: sketch-to-scale and snapshot content (MK-SKETCH, MK-SNAPSHOT). Skip it
+  unless the user switches it on.""",
+     """* `default_export: false`: sketch-to-scale and snapshot content (MK-SKETCH, MK-SNAPSHOT). In a view
+  of the model skip it unless the user switches it on: the model shows the bridge itself. In a
+  drafting view draw it: nothing else shows the bridge there, and the view's dimensions and notes
+  would stand around nothing."""),
 ]
 
 

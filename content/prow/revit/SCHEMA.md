@@ -116,8 +116,10 @@ linework, dimensions and notes, measured to read right at their view's scale.
   become leaders in Revit, or stay a line where no note is near. "Pasted image …" is a picture
   nobody has drawn again. Any other reason means something else took its place: a picture or
   snapshot that is drawn again now, a correction that is worked into the drawing. Don't draw those.
-* `default_export: false`: sketch-to-scale and snapshot content (MK-SKETCH, MK-SNAPSHOT). Skip it
-  unless the user switches it on.
+* `default_export: false`: sketch-to-scale and snapshot content (MK-SKETCH, MK-SNAPSHOT). In a view
+  of the model skip it unless the user switches it on: the model shows the bridge itself. In a
+  drafting view draw it: nothing else shows the bridge there, and the view's dimensions and notes
+  would stand around nothing.
 * `view`: the view (S-0015: the panel) the element belongs to; `view_frame: true` marks the panel's
   own border rectangle, `view_title: true` the title of the view.
 * `part`: the part of its view it lies in, where the view has parts.

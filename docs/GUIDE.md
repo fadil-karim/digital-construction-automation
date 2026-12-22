@@ -1333,9 +1333,10 @@ another drawing, is in the set drawn again, so it is built like the rest:
   foundation and piling notes, S-0011's bearing replacement notes - as
   notes and lists, word for word.
 
-Two copied pieces stay as they were, for reference: the example detail on
-S-0011 and the steelwork plan on S-0021 (*Content copied from other
-drawings*, unticked).
+Two copied pieces are drawn as they were copied: the example detail on
+S-0011 and the steelwork plan on S-0021. A drafting view gets them with
+everything else in it; a view of the model waits for *Content copied from
+other drawings* to be ticked.
 
 **PRoW Bridge** - the panel's one button. It opens the PRoW Bridge window,
 which stays open beside Revit while you work: click in Revit, click in
@@ -1349,7 +1350,7 @@ the views of the model, and it builds the sections AK marked.
 
 *The window.*
 
-* *At the top:* how far the set is - `1,095 of 1,854 markups drawn · 756
+* *At the top:* how far the set is - `1,151 of 1,943 markups drawn · 789
   to go · 3 Revit would not draw` - and under it **Needs you**: what only
   you can do, most pressing first (`2 sheets to create`, `5 views to line
   up`, `3 sections waiting for a height`, `4 markups Revit would not
@@ -1399,12 +1400,21 @@ its home:
   PDF.
 * A plan, a section or an elevation shows the model, so its home is a
   view of the model, lined up with AK's drawing. AK's notes, lines,
-  hatches and dimensions are then drawn on top of the model, and AK's own
-  grid bubbles and section marks are left out - the model has its own.
+  hatches and dimensions are then drawn on top of the model, and what the
+  model shows itself is left out: AK's own grid bubbles and section
+  marks, and the bridge and ground AK sketched to scale.
   *Draw it as a drafting view instead* is always under *More* for a view
   you do not want cut from the model, and a drafting view made by an
   earlier version counts as its home until a view of the model takes
   over.
+
+A drafting view gets every line AK shows in it - the bridge and ground
+sketched to scale and what AK copied in from other drawings too, since
+nothing else shows them there. Up to v1.10 those two kinds were left out
+of drafting views as well unless ticked, which left 23 views as
+dimensions and notes around nothing; a drafting view drawn then counts
+its outlines as still to draw, and *Build what's missing* adds them to
+what is there.
 
 A markup counts as drawn only in the home its view has now. When a view
 of the model takes over from a drafting view, the drafting view comes off
@@ -1498,7 +1508,9 @@ view's row has *Draw this view* for the whole view. Three kinds are off
 or on as a whole, under the list of sheets: *Bridge and ground sketched
 to scale*, *Content copied from other drawings* and *The view titles AK
 wrote* - the titles ticked to begin with, the other two not, as in the
-dialogs. A markup ticked by hand is drawn whatever its kind; the fields of
+dialogs. The first two speak for your plans and sections, where the model
+shows the bridge itself: a drafting view gets both whatever they say. A
+markup ticked by hand is drawn whatever its kind; the fields of
 the title block stay out unless ticked on, since the sheet's parameters
 write those. What is left out does not count as left to do, is not built
 and is not exported. The ticks on markups and views are kept in the
@@ -1635,7 +1647,9 @@ capitals after its sheet and title (`S-0031 - WEST ABUTMENT SECTION A-A`;
 the view's scale. Two options:
 
 * *Draw each view's markups in it* - the view's markups, its bottom-left
-  corner at the drafting view's origin.
+  corner at the drafting view's origin: every line AK shows in it, the
+  bridge and ground sketched to scale and the content copied in from
+  other drawings included. The dialog does not ask about those two kinds.
 * *Place each view on its sheet, where it is on the PDF* - as Place Views
   does it.
 
@@ -1671,7 +1685,10 @@ begin with: the title block writes those from the sheet's parameters.
 The tree opens with what the active view stands for ticked: its PRoW
 view, the whole sheet with its notes, or the views the viewport covers.
 *Replace what was copied here from the same markups before* deletes that
-first, so copying twice does not double anything. One undo step.
+first, so copying twice does not double anything. *Sketches to scale* and
+*Snapshots* are asked about where the active view is a sheet or a view of
+the model; a drafting view gets both, and the dialog says so in their
+place. One undo step.
 
 **Place Views** - finds the drafting views of the PRoW drawings, made by
 Drafting Views or by hand, and puts them on their sheets where they sit
@@ -1745,9 +1762,10 @@ How the markups are drawn, by the window and the dialogs alike:
   remembered.
 * Left out: the pictures and marks the redrawn details replace, view
   titles written on the markups unless *The view titles AK wrote* is
-  ticked, sketches and snapshots unless ticked, the fields of the title
-  block, what was ticked out by hand - and, in a view of the model, AK's
-  grid bubbles and section marks.
+  ticked, the fields of the title block, what was ticked out by hand -
+  and, in a view of the model, AK's grid bubbles and section marks, and
+  the sketches and snapshots unless ticked. A drafting view gets the
+  sketches and the snapshots always.
 * Everything drawn carries the markup it came from (Extensible Storage,
   schema `PRoWMarkup`); that is how drawing again replaces instead of
   doubling, and how the window knows what is drawn. A view of the model
@@ -1799,7 +1817,7 @@ Written by the Settings dialog to `%APPDATA%\pyRevit\pyMEP_settings.json`
 | `topfam_label` / `topfam_delete` | Family at Pipe Top: last family type used, and whether the original is deleted afterwards |
 | `lines_*` | Lines to Pipes dialog memory (style, workset, segment, dia, default gradient, invert, types) |
 | `prow_draft_views` / `prow_draft_markups` / `prow_draft_place` | DCAutomate's own: PRoW Bridge > Drafting Views - the views ticked, and whether to draw their markups and place them on their sheets |
-| `prow_titles` / `prow_sketch` / `prow_snapshots` / `prow_copy_replace` | DCAutomate's own: PRoW Bridge - the kinds of markup the window (*Also draw*), Drafting Views and Copy Markups draw or leave out, and Copy Markups' "replace what was copied before" |
+| `prow_titles` / `prow_sketch` / `prow_snapshots` / `prow_copy_replace` | DCAutomate's own: PRoW Bridge - the kinds of markup the window (*Also draw*), Drafting Views and Copy Markups draw or leave out (the sketches and the snapshots in a view of the model only: a drafting view gets both), and Copy Markups' "replace what was copied before" |
 | `prow_text_type` / `prow_region_type` / `prow_mask_type` / `prow_fill_type` | DCAutomate's own: PRoW Bridge - the types picked for text, hatched regions, white boxes and solid fills, by name (blank: PRoW's own). Not set: `General Notes - (Opaque)` and `White` where the model has them |
 | `prow_own_hatches` | DCAutomate's own: PRoW Bridge - each hatch drawn in a PRoW fill pattern and region type of its own (on unless turned off); off, every hatch in the type picked for hatched regions |
 | `prow_sheet_split` / `prow_sheet_caps` / `prow_sheet_fill` | DCAutomate's own: PRoW Bridge > Create Sheets - Sheet Number takes only the last part of the number, names in capitals, the other parameters filled in (all on unless turned off) |

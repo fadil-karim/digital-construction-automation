@@ -359,6 +359,10 @@ each line names what to compare.
 - [ ] *Draw N markups* on *The sheet itself*: notes the sheet has already (the safety box) are not doubled.
 - [ ] Anything the report lists as not drawn is purple on the sheet, counts under `Would not draw`, has *Try N again*, and clears once drawn.
 - [ ] A model that has the drafting views of v1.9: they count as their views' homes, drawn as far as they were, with nothing drawn twice.
+- [ ] A model whose drafting views v1.10 drew: the views AK sketched the bridge in count those lines as still to draw (`S-0011 - TYPICAL BEARING PLINTH DETAIL` says *Draw 5 markups*), and *Build what's missing* adds them to what is there - the plinth, the bearing and the abutment under the plinth detail's sixteen dimensions. Nothing that was there moves or is drawn twice, the view stays where it is on its sheet, and one Undo takes the lines away again.
+- [ ] The lines added lie where they do on the PDF against the dimensions and notes that were there: the dimensions' ends meet the outline, and an opaque note still hides what is behind it.
+- [ ] A drafting view made new: every line AK shows in it is there, the bridge and ground sketched to scale included. Compare S-0021's details (V2 to V9) and S-0031's sections, drawn as drafting views, with the PDF.
+- [ ] The two drawings AK copied in - S-0011's EXAMPLE OF DETAIL (452 lines) and the steelwork under S-0021's DECK PLAN (3,058 lines) - are drawn in their drafting views with their white patches behind their text. Say how long the deck plan takes.
 
 ### Lining up
 - [ ] S-0031's plan, open in Revit or on its sheet: *Line up '<name>'* goes by grids B1, B2 and BA. The markups land on the model, AK's grid bubbles and section marks are left out, the plan is moved on its sheet to where AK drew it, its crop and scale are untouched, and the drafting view that stood there comes off the sheet and is kept.
@@ -385,6 +389,7 @@ each line names what to compare.
 ### Leaving out, hatches, the rest
 - [ ] *Draw this* unticked on a markup, then a build: it is not drawn. Unticked on one that is drawn: it stays, its row says so, *Draw again* removes it. *Draw this view* off: the view is grey and nothing of it is built. Close and open the model: the ticks are kept.
 - [ ] The three kinds under *Also draw* are the dialogs' ticks: changed in the window, the dialog opens with it, and the other way round.
+- [ ] *Bridge and ground sketched to scale* and *Content copied from other drawings* unticked: a drafting view gets both all the same; a plan or a section lined up with the model gets neither, and the markup's note says the model shows its own. Ticked: the view of the model gets them too. *Draw it as a drafting view instead* on a plan: the bridge AK sketched is in it.
 - [ ] Hatches: the first build makes the fill patterns and the region types, named after the patterns. Compare two or three with the PDF; an ` - Opaque` one hides what is behind it; the stipples ("PRoW Abutment Stipple", the concretes, the grout) show their dots, on screen and printed; a second *Make the hatches* finds nothing to make; a type restyled by hand stays as it is. With one type for all of them, hatches are drawn as v1.9 drew them.
 - [ ] *Place on the sheet*: a view off its sheet, a pinned one, one on another sheet.
 - [ ] *Open in Revit* on a sheet and on a view; *Show in Revit* on a markup, and on a leader's arrow (its note is selected).
@@ -416,6 +421,7 @@ In the HTR model (title block writing Project Number, `SHEET_Number01`-`05` and 
 
 ### Drafting Views
 - [ ] The tree: a sheet's box ticks its views, a second click unticks them, a partly ticked sheet shows the in-between box, the count follows; ticks and options are remembered.
+- [ ] The dialog has no ticks for the sketches and the snapshots; it says a drafting view gets every line AK shows, and the views it draws have them.
 - [ ] Views are named in capitals `S-0031 - WEST ABUTMENT SECTION A-A`, at 1:20 where the tree says "1:20 (titled 1:25)". A second run uses them again, replaces their markups (nothing doubled) and keeps a scale changed by hand; a view v1.6 made ("S-0015 - 1 Ground preparation") is found, put into capitals and listed in the output, and so is one renamed with other spacing or punctuation.
 - [ ] Type lists: Text starts at `General Notes - (Opaque)`, Hatched regions and White boxes at `White`, Solid fills at "Solid black"; a model without them starts at PRoW's own; the picks are remembered, and are the window's too.
 - [ ] Every note takes the type picked and its capitals sit where the markup's do; with PRoW's own, the PRoW Arial types as before.
@@ -437,6 +443,7 @@ In the HTR model (title block writing Project Number, `SHEET_Number01`-`05` and 
 - [ ] In a plan and in a section placed on a sheet: through the viewport, they land in the same place on the sheet; in the section they lie in its plane.
 - [ ] In a drafting view named after a PRoW view: as Drafting Views draws them; in another view on no sheet, at its origin.
 - [ ] *Replace*: copying twice leaves one set; unticked, two.
+- [ ] With a drafting view in front the two ticks for the sketches and the snapshots give way to the line that says a drafting view gets both, and it does; with a sheet, a plan or a section in front they are asked as before and kept.
 - [ ] Onto a sheet, the dimensions carry the markup's figure, or are drawn as lines where Revit refuses a number (the output says which).
 - [ ] On a sheet: *Notes outside the views* ticked, *Title block entries* unticked; the notes in the border's right-hand column land in it, the title block's own fields are not drawn unless ticked.
 - [ ] The sheet's number read as the title block writes it: on 0030 (parts GHD ZZ BD DR S) the tree opens with S-0030 ticked.

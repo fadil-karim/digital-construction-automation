@@ -1012,14 +1012,31 @@ are the only ones without a C# counterpart.
   in a step of its own, committed, before the pick.
 * In a view of the model AK's own grid bubbles and section marks are not
   drawn (`role` "grid" and "cut" in the set): the model has its own.
+* A markup is drawn in one of three places (`ProwPlan.Place`): the sheet
+  itself, a drafting view or a view of the model. The export marks the
+  bridge and ground AK sketched to scale and the content copied in from
+  other drawings as off to begin with (`default_export: false`), because
+  the model shows them. That is true of a view of the model, and of the
+  sheet, where the two kinds (*Also draw*; `prow_sketch`,
+  `prow_snapshots`) go on deciding. In a drafting view nothing else
+  shows them, so there they are drawn whatever the kinds say
+  (`Options.Drafting`, set by `Options.At`). Up to v1.10 the kinds held
+  them back in drafting views too: 472 markups in 23 views, the plinth,
+  bearing and abutment of S-0011's plinth detail among them, so that such
+  a view came out as dimensions and notes around nothing. A markup or a
+  view ticked off by hand stays off, and what was never drawn (pictures,
+  what a redrawn detail replaced) is not drawn now. `ProwWindowTests`
+  goes through every view of the set for it.
 * The four dialogs of v1.5-v1.9 are still there, as `ProwSheetsTool`,
   `ProwDraftingViewsTool`, `ProwCopyMarkupsTool` and `ProwPlaceViewsTool`:
   commands in all but the ribbon button (`DcaCommand.RunFrom` runs one
   from the window's external event, with its own dialogs, alerts and
   output window). The window's More menu opens them, and the button
   offers them when the window itself cannot be opened. They draw as v1.9
-  drew: `ProwWindowTests` pins what they choose for every sheet and
-  option.
+  drew (`ProwTests` pins what they choose for every sheet and option),
+  but for the rule above: Drafting Views, and Copy Markups with a
+  drafting view in front, no longer ask about the sketches and the
+  snapshots and draw both.
 * The exports are the files the browser page of v1.9 saved, byte for
   byte, for the same choices: `ProwDxf` writes the DXF, `ProwExport` the
   list of texts. The page formatted its numbers with JavaScript, so
