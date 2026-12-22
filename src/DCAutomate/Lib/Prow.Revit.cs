@@ -38,6 +38,8 @@ namespace DCAutomate.Lib
         public const string SETTINGS_SHEET_CAPS = "prow_sheet_caps";
         public const string SETTINGS_SHEET_FILL = "prow_sheet_fill";
         public const string SETTINGS_PLACE_SKIP = "prow_place_skip";
+        /// <summary>The PRoW Bridge window: every hatch as its own pattern and region type (on unless switched off).</summary>
+        public const string SETTINGS_OWN_HATCHES = "prow_own_hatches";
 
         /// <summary>
         /// How far above its capitals a text note's box starts, in cap
@@ -267,8 +269,10 @@ namespace DCAutomate.Lib
         /// another kind of view had the name), else the one its name is with
         /// spaces and punctuation aside, else the one most of the view's
         /// markups were drawn in - a view renamed since keeps them.
+        /// <paramref name="tagged"/>: what the panel drew (Tagged), where the
+        /// caller has it already.
         /// </summary>
-        public static Dictionary<string, ViewDrafting> FindDraftingViews(Document doc, Prow.DataSet data)
+        public static Dictionary<string, ViewDrafting> FindDraftingViews(Document doc, Prow.DataSet data, IList<Element> tagged = null)
         {
             var res = new Dictionary<string, ViewDrafting>(StringComparer.Ordinal);
             List<ViewDrafting> all = new FilteredElementCollector(doc).OfClass(typeof(ViewDrafting)).Cast<ViewDrafting>()
@@ -318,7 +322,9 @@ namespace DCAutomate.Lib
                 var counts = new Dictionary<string, Dictionary<long, int>>(StringComparer.Ordinal);
                 try
                 {
-                    foreach (Element el in new FilteredElementCollector(doc).WherePasses(new ExtensibleStorageFilter(SchemaGuid)))
+                    IEnumerable<Element> drawn = tagged;
+                    if (drawn == null) drawn = new FilteredElementCollector(doc).WherePasses(new ExtensibleStorageFilter(SchemaGuid));
+                    foreach (Element el in drawn)
                     {
                         long owner = RevitUtil.IdValue(el.OwnerViewId);
                         string tag, pv;
@@ -431,6 +437,14 @@ namespace DCAutomate.Lib
             /// <summary>For the report: how the markups were placed.</summary>
             public string How { get; private set; }
 
+            /// <summary>
+            /// How far the drawing is turned in the view, anticlockwise
+            /// (radians): what every text is turned by on top of its own
+            /// angle. 0 everywhere but in a view of the model that was lined
+            /// up with a drawing turned against it (ForRecord).
+            /// </summary>
+            public double Turn { get; private set; }
+
             private Mapper(Func<P, XYZ> raw, double scale, string how)
             {
                 _raw = raw;
@@ -484,6 +498,22 @@ namespace DCAutomate.Lib
             }
 
             /// <summary>
+            /// In a view of the model that was lined up with AK's drawing
+            /// (PRoW Bridge window): the page lies on the model as the view's
+            /// record says. Call FindPlane before drawing with it.
+            /// </summary>
+            public static Mapper ForRecord(View view, ProwFit.Record rec)
+            {
+                XYZ m0 = Xyz(rec.M0), x = Xyz(rec.X), y = Xyz(rec.Y);
+                P p0 = rec.P0;
+                double k = rec.K;
+                var map = new Mapper(p => m0 + x * ((p.X - p0.X) * k) + y * ((p.Y - p0.Y) * k), rec.Scale,
+                                     Py.Fmt("in '{0}', lined up by {1}", view.Name, rec.By));
+                map.Turn = Math.Atan2(x.DotProduct(view.UpDirection), x.DotProduct(view.RightDirection));
+                return map;
+            }
+
+            /// <summary>
             /// The plane the view takes detail lines in: the first of its
             /// sketch plane, its level, its origin and the model's origin that
             /// Revit accepts a probe line in. Needs an open transaction.
@@ -516,6 +546,10 @@ namespace DCAutomate.Lib
                 throw new InvalidOperationException(Py.Fmt("'{0}' does not take detail lines", view.Name));
             }
         }
+
+        public static XYZ Xyz(ProwFit.V3 v) { return new XYZ(v.X, v.Y, v.Z); }
+
+        public static ProwFit.V3 V3(XYZ p) { return new ProwFit.V3(p.X, p.Y, p.Z); }
 
         /// <summary>Where a view's model points land on the sheet its viewport is on, and back.</summary>
         public sealed class SheetProjection
@@ -637,6 +671,73 @@ namespace DCAutomate.Lib
             {
                 return null;
             }
+        }
+
+        /// <summary>
+        /// Everything this panel drew, anywhere in the model: the elements
+        /// that carry a markup's tag. Only what the drawer tags is looked at
+        /// - detail lines, filled regions, text notes, dimensions - so that
+        /// a large model is read quickly; whatever else gets a tag one day
+        /// has to be named here too.
+        /// </summary>
+        public static List<Element> Tagged(Document doc)
+        {
+            try
+            {
+                if (Schema.Lookup(SchemaGuid) == null) return new List<Element>();        // nothing was ever drawn in a model open here
+                var tagged = new ExtensibleStorageFilter(SchemaGuid);
+                try
+                {
+                    var kinds = new ElementMulticlassFilter(new List<Type>
+                    {
+                        typeof(CurveElement), typeof(FilledRegion), typeof(TextNote), typeof(Dimension),
+                    });
+                    return new FilteredElementCollector(doc).WherePasses(kinds).WherePasses(tagged).ToElements().ToList();
+                }
+                catch (Exception)
+                {
+                    return new FilteredElementCollector(doc).WhereElementIsNotElementType().WherePasses(tagged).ToElements().ToList();
+                }
+            }
+            catch (Exception)
+            {
+                return new List<Element>();
+            }
+        }
+
+        /// <summary>What was drawn in a view from one markup.</summary>
+        public static List<ElementId> DrawnFrom(Document doc, View view, string markup)
+        {
+            var res = new List<ElementId>();
+            try
+            {
+                if (Schema.Lookup(SchemaGuid) == null || view == null) return res;
+                foreach (Element el in new FilteredElementCollector(doc).OwnedByView(view.Id).WherePasses(new ExtensibleStorageFilter(SchemaGuid)))
+                    if (TagOf(el) == markup) res.Add(el.Id);
+            }
+            catch (Exception)
+            {
+            }
+            return res;
+        }
+
+        /// <summary>The markups something is drawn from in a view.</summary>
+        public static HashSet<string> TagsIn(Document doc, View view)
+        {
+            var res = new HashSet<string>(StringComparer.Ordinal);
+            try
+            {
+                if (Schema.Lookup(SchemaGuid) == null) return res;
+                foreach (Element el in new FilteredElementCollector(doc).OwnedByView(view.Id).WherePasses(new ExtensibleStorageFilter(SchemaGuid)))
+                {
+                    string t = TagOf(el);
+                    if (!string.IsNullOrEmpty(t)) res.Add(t);
+                }
+            }
+            catch (Exception)
+            {
+            }
+            return res;
         }
 
         /// <summary>
@@ -783,6 +884,32 @@ namespace DCAutomate.Lib
 
             /// <summary>The filled region types chosen for hatches, the white boxes and the small solid fills; null for PRoW's own.</summary>
             public ElementId HatchChoice, MaskChoice, SolidChoice;
+
+            /// <summary>
+            /// The filled region type of a region type of the markups
+            /// (Prow.RegionType.Id), where every hatch has a type of its own
+            /// (ProwHatches, the PRoW Bridge window). Null, as it always was:
+            /// every hatch takes the one type of RegionType. Where it answers
+            /// null for a type, that one does too.
+            /// </summary>
+            public Func<string, ElementId> OwnHatch;
+
+            /// <summary>The filled region type a hatched or coloured region takes.</summary>
+            public ElementId HatchFor(string regionType)
+            {
+                if (OwnHatch != null && regionType != null)
+                {
+                    try
+                    {
+                        ElementId own = OwnHatch(regionType);
+                        if (own != null && !own.Equals(ElementId.InvalidElementId)) return own;
+                    }
+                    catch (Exception)
+                    {
+                    }
+                }
+                return RegionType;
+            }
 
             private readonly Dictionary<long, double> _sizes = new Dictionary<long, double>();
 
@@ -969,11 +1096,13 @@ namespace DCAutomate.Lib
             }
 
             /// <summary>The small solid fills (dots, bullets): the type chosen, else solid black - the model's own where it has one.</summary>
-            public ElementId SolidType
+            public ElementId SolidType { get { return SolidChoice ?? BlackSolid; } }
+
+            /// <summary>Solid black: the model's own type where it has one, else "PRoW Solid Black", made on first use.</summary>
+            public ElementId BlackSolid
             {
                 get
                 {
-                    if (SolidChoice != null) return SolidChoice;
                     if (_solidType != null) return _solidType;
                     ElementId solid = SolidPattern();
                     FilledRegionType have = new FilteredElementCollector(Doc).OfClass(typeof(FilledRegionType))
@@ -1005,6 +1134,9 @@ namespace DCAutomate.Lib
                 try { return c != null && c.IsValid && c.Red == 0 && c.Green == 0 && c.Blue == 0; }
                 catch (Exception) { return false; }
             }
+
+            /// <summary>The model's solid drafting fill pattern; null where it has none.</summary>
+            public ElementId SolidFill { get { return SolidPattern(); } }
 
             private ElementId SolidPattern()
             {
@@ -1077,6 +1209,12 @@ namespace DCAutomate.Lib
             public readonly List<string> Problems = new List<string>();
             public int Replaced;
 
+            /// <summary>For the PRoW Bridge window: the first thing that went wrong with a markup, by its id, in words.</summary>
+            public readonly Dictionary<string, string> Reasons = new Dictionary<string, string>(StringComparer.Ordinal);
+
+            /// <summary>For the window as well: what came out otherwise than on the markups and is worth a look.</summary>
+            public readonly List<string> Remarks = new List<string>();
+
             public void Add(Dictionary<string, int> d, string what, int n = 1) { d[what] = Py.Get(d, what, 0) + n; }
 
             public void Fail(string what, string markup, Exception ex)
@@ -1084,6 +1222,35 @@ namespace DCAutomate.Lib
                 Add(Failed, what);
                 if (Problems.Count < 40)
                     Problems.Add(Py.Fmt("{0} {1}: {2}", markup, what.ToLowerInvariant(), ex != null ? ex.Message.Trim() : "not drawn"));
+                Note(markup, Why(what, ex));
+            }
+
+            /// <summary>Keep why a markup did not come out (the first reason stands).</summary>
+            public void Note(string markup, string why)
+            {
+                if (markup != null && !string.IsNullOrEmpty(why) && !Reasons.ContainsKey(markup)) Reasons[markup] = why;
+            }
+
+            /// <summary>"Revit would not make its hatch", with Revit's own words after it where it gave any.</summary>
+            private static string Why(string what, Exception ex)
+            {
+                string piece;
+                switch (what)
+                {
+                    case "Text notes": piece = "make its text"; break;
+                    case "Lists": piece = "write its text as a list"; break;
+                    case "Leaders": piece = "make a leader of it"; break;
+                    case "Dimensions": piece = "make its dimension"; break;
+                    case "Regions": piece = "make its hatch"; break;
+                    case "Solid fills": piece = "make a solid fill of it"; break;
+                    case "Masks": piece = "make the white box behind it"; break;
+                    case "Arcs": piece = "draw an arc of it"; break;
+                    case "Ellipses": piece = "draw a circle of it"; break;
+                    default: piece = "draw its lines"; break;
+                }
+                string says = ex != null ? (ex.Message ?? "").Trim().Split('\n')[0].Trim() : "";
+                if (says.Length > 160) says = says.Substring(0, 160).TrimEnd() + "…";
+                return "Revit would not " + piece + (says.Length > 0 ? " (Revit says: " + says.TrimEnd('.') + ")" : "");
             }
 
             public int Count(string what) { return Py.Get(Made, what, 0); }
@@ -1130,41 +1297,46 @@ namespace DCAutomate.Lib
                 Tally = tally ?? new Tally();
             }
 
+            /// <summary>The markups handed to Revit by DrawSheet, in order: their ids.</summary>
+            public readonly List<string> Tried = new List<string>();
+
             /// <summary>
             /// The chosen markups of one sheet: every element the options
-            /// want, standalone arrows as leaders of the text they start at
-            /// (or as lines where no text is near), in the markups' own order.
+            /// want (ProwPlan.FateOf - the rule the PRoW Bridge window counts
+            /// by as well), standalone arrows as leaders of the text they
+            /// start at (or as lines where no text is near), in the markups'
+            /// own order. <paramref name="there"/>: markups that are drawn
+            /// already and are passed over without a word; null for none.
             /// </summary>
-            public void DrawSheet(Prow.SheetDef sheet, Func<Prow.Element, bool> chosen, ProwPlan.Options o)
+            public void DrawSheet(Prow.SheetDef sheet, Func<Prow.Element, bool> chosen, ProwPlan.Options o,
+                                  Func<Prow.Element, bool> there = null)
             {
                 List<ProwPlan.ArrowLink> links = ProwPlan.LinkArrows(sheet, o);
-                var linked = new HashSet<Prow.Element>(links.Where(l => l.Text != null).Select(l => l.Arrow));
+                var noteOf = new Dictionary<Prow.Element, Prow.Element>();
+                foreach (ProwPlan.ArrowLink l in links)
+                    if (l.Text != null) noteOf[l.Arrow] = l.Text;
                 foreach (Prow.Element e in sheet.Elements)
                 {
                     if (!chosen(e)) continue;
-                    if (e.Category == "image" || e.Excluded)
+                    Prow.Element note;
+                    switch (ProwPlan.FateOf(e, o, noteOf, out note))
                     {
-                        Tally.Add(Tally.LeftOut, e.Replaced ? "Pictures and marks the redrawn details replace" : "Pasted pictures");
-                        continue;
+                        case ProwPlan.Fate.Nothing:
+                            Tally.Add(Tally.LeftOut, e.Replaced ? "Pictures and marks the redrawn details replace" : "Pasted pictures");
+                            break;
+                        case ProwPlan.Fate.Leader:      // drawn with its note
+                            if (!chosen(note) || !ProwPlan.Wanted(note, o)) Tally.Add(Tally.LeftOut, "Arrows of notes not drawn");
+                            break;
+                        case ProwPlan.Fate.Out:
+                            Tally.Add(Tally.LeftOut, e.ViewTitle ? "View titles" : e.Category == "sketch" ? "Sketches" :
+                                                     e.Category == "snapshot" ? "Snapshots" : "Markups the set leaves out");
+                            break;
+                        default:
+                            if (there != null && there(e)) break;
+                            Tried.Add(e.Id);
+                            Draw(ProwPlan.Build(e, _styles, e.Category == "arrow" ? null : links), sheet.View(e.ViewId));
+                            break;
                     }
-                    if (e.Category == "arrow")
-                    {
-                        if (linked.Contains(e))
-                        {
-                            ProwPlan.ArrowLink l = links.First(x => x.Arrow == e);
-                            if (!chosen(l.Text) || !ProwPlan.Wanted(l.Text, o)) Tally.Add(Tally.LeftOut, "Arrows of notes not drawn");
-                            continue;           // drawn with its note
-                        }
-                        Draw(ProwPlan.Build(e, _styles), sheet.View(e.ViewId));
-                        continue;
-                    }
-                    if (!ProwPlan.Wanted(e, o))
-                    {
-                        Tally.Add(Tally.LeftOut, e.ViewTitle ? "View titles" : e.Category == "sketch" ? "Sketches" :
-                                                 e.Category == "snapshot" ? "Snapshots" : "Markups the set leaves out");
-                        continue;
-                    }
-                    Draw(ProwPlan.Build(e, _styles, links), sheet.View(e.ViewId));
                 }
             }
 
@@ -1240,6 +1412,7 @@ namespace DCAutomate.Lib
             private void Remark(string what)
             {
                 if (Tally.Problems.Count < 40) Tally.Problems.Add(what);
+                if (Tally.Remarks.Count < 200) Tally.Remarks.Add(what);
             }
 
             /// <summary>
@@ -1302,6 +1475,8 @@ namespace DCAutomate.Lib
 
             // ---------------------------------------------------- pieces
 
+            private const string TooSmall = "It is too small for Revit to draw at this scale";
+
             /// <summary>Paper points in the view, without the steps Revit finds too short.</summary>
             private List<XYZ> Model(IEnumerable<P> pts, bool closed)
             {
@@ -1340,6 +1515,7 @@ namespace DCAutomate.Lib
                     if (pts.Count < 2)
                     {
                         Tally.Add(Tally.LeftOut, "Lines too short for Revit");
+                        Tally.Note(key, TooSmall);
                         return;
                     }
                     GraphicsStyle gs = _kit.Line(op.Kind);
@@ -1380,6 +1556,7 @@ namespace DCAutomate.Lib
                     if (Math.Min(rx, ry) < _kit.ShortCurve)
                     {
                         Tally.Add(Tally.LeftOut, "Lines too short for Revit");
+                        Tally.Note(key, TooSmall);
                         return;
                     }
                     GraphicsStyle gs = _kit.Line(op.Kind);
@@ -1412,6 +1589,7 @@ namespace DCAutomate.Lib
                     if (r * (to - from) < _kit.ShortCurve * 1.05)
                     {
                         Tally.Add(Tally.LeftOut, "Lines too short for Revit");
+                        Tally.Note(key, TooSmall);
                         return;
                     }
                     GraphicsStyle gs = _kit.Line(op.Kind);
@@ -1458,9 +1636,10 @@ namespace DCAutomate.Lib
                     if (loops.Count == 0)
                     {
                         Tally.Add(Tally.LeftOut, "Regions too small for Revit");
+                        Tally.Note(key, TooSmall);
                         return;
                     }
-                    ElementId type = op.Mask ? _kit.MaskType : op.Solid ? _kit.SolidType : _kit.RegionType;
+                    ElementId type = op.Mask ? _kit.MaskType : op.Solid ? _kit.SolidType : _kit.HatchFor(op.Type);
                     var made = new List<FilledRegion>();
                     try
                     {
@@ -1510,7 +1689,7 @@ namespace DCAutomate.Lib
                     {
                         HorizontalAlignment = op.Centred ? HorizontalTextAlignment.Center : HorizontalTextAlignment.Left,
                         VerticalAlignment = VerticalTextAlignment.Top,
-                        Rotation = rot,
+                        Rotation = Turned(rot),
                         KeepRotatedTextReadable = false,
                     };
                     TextNote tn = op.WidthMm > 0
@@ -1539,6 +1718,16 @@ namespace DCAutomate.Lib
                 {
                     Tally.Fail("Text notes", key, ex);
                 }
+            }
+
+            /// <summary>A text's angle in the view: its own, and what the drawing is turned by in a view lined up with it.</summary>
+            private double Turned(double rot)
+            {
+                if (_map.Turn == 0) return rot;
+                double a = rot + _map.Turn;
+                while (a > Math.PI) a -= 2 * Math.PI;
+                while (a < -Math.PI) a += 2 * Math.PI;
+                return a;
             }
 
             /// <summary>A note's width in feet, no less and no more than Revit takes for the text type.</summary>
@@ -1674,6 +1863,7 @@ namespace DCAutomate.Lib
                 Tally.Add(Tally.Made, "Dimensions drawn as lines");
                 if (Tally.Problems.Count < 40)
                     Tally.Problems.Add(Py.Fmt("{0} dimension drawn as lines: {1}", key, why != null ? why.Message.Trim() : "not made"));
+                if (Tally.Remarks.Count < 200) Tally.Remarks.Add(Py.Fmt("{0}: its dimension is drawn as lines and a figure - Revit would not make a dimension there", key));
             }
         }
 

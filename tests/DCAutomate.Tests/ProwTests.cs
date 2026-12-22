@@ -1492,6 +1492,43 @@ namespace DCAutomate.Tests
         }
 
         [Fact]
+        public void The_dialogs_of_before_choose_what_they_always_chose()
+        {
+            // Copy Markups and Create Drafting Views draw by the rule the window counts by (ProwPlan.FateOf). With
+            // their options - marks in, title block in, nothing ticked by hand - that is what they did up to v1.9:
+            // pictures and what a redrawn detail replaced never; an arrow as its note's leader, else as lines;
+            // everything else where the options want it.
+            int drawn = 0, leaders = 0, left = 0;
+            foreach (bool sketch in new[] { false, true })
+                foreach (bool snapshots in new[] { false, true })
+                    foreach (bool titles in new[] { false, true })
+                    {
+                        var o = new ProwPlan.Options { Sketch = sketch, Snapshots = snapshots, Titles = titles };
+                        Assert.True(o.Marks && o.TitleBlock && o.Out == null && o.In == null);
+                        foreach (Prow.SheetDef s in Data.Value.Sheets)
+                        {
+                            List<ProwPlan.ArrowLink> links = ProwPlan.LinkArrows(s, o);
+                            var linked = new HashSet<Prow.Element>(links.Where(l => l.Text != null).Select(l => l.Arrow));
+                            Dictionary<Prow.Element, Prow.Element> notes = ProwPlan.NotesOfArrows(s, o);
+                            foreach (Prow.Element e in s.Elements)
+                            {
+                                ProwPlan.Fate before =
+                                    e.Category == "image" || e.Excluded ? ProwPlan.Fate.Nothing
+                                    : e.Category == "arrow" ? (linked.Contains(e) ? ProwPlan.Fate.Leader : ProwPlan.Fate.Draw)
+                                    : ProwPlan.Wanted(e, o) ? ProwPlan.Fate.Draw : ProwPlan.Fate.Out;
+                                Prow.Element note;
+                                Assert.Equal(before, ProwPlan.FateOf(e, o, notes, out note));
+                                if (before == ProwPlan.Fate.Leader) Assert.Same(links.First(l => l.Arrow == e).Text, note);
+                                if (before == ProwPlan.Fate.Draw) drawn++;
+                                else if (before == ProwPlan.Fate.Leader) leaders++;
+                                else left++;
+                            }
+                        }
+                    }
+            Assert.True(drawn > 0 && leaders > 0 && left > 0, drawn + " / " + leaders + " / " + left);
+        }
+
+        [Fact]
         public void Short_steps_are_dropped_and_fine_curves_thinned()
         {
             var pts = new List<P> { new P(0, 0), new P(0.01, 0), new P(1, 0), new P(1.005, 0) };
