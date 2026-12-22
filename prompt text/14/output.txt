@@ -1,0 +1,46 @@
+v1.13 is out with its four files. The bearing schedule is on S-0011 now, drawn as a real table.
+
+**What I did with it**
+
+AK left an empty crossed box on S-0011 marked BEARING SCHEDULE. Your PDF (TBC-1, rev P01) now stands in that box as 184 lines and 439 text notes, one note per cell. It's in the *BEARING SCHEDULE* view, so the window shows it and *Build what's missing* draws it with the rest of the sheet.
+
+- It has all 70 items for bearings A, B and C, the header, the five footnotes and the revision table.
+- It's as tall as AK's box, which makes it 96% of the PDF's size. The letters are 1.8 mm.
+- The symbols keep their small letters. The `Ed,ser` after an N is a real subscript and the 2 in N/mm2 a real superscript. The footnotes are italic.
+- *Click copies text* works on every cell.
+
+If you meant something else by "incorporate", like one picture of it on the sheet or a sheet of its own, say so.
+
+**One thing for the engineer**
+
+The PDF cuts off the last line of bearing C's special requirements, item 64. It stops at "not less than 6 kN (PD". Bearing B has the same sentence and it ends "(PD 6703 cl. 4.4.2).", so I finished C's the same way. That ending isn't on the PDF for C, so please get it confirmed. It's on the list under *Hand-over and checks* too.
+
+**Two things I did on purpose**
+
+- The table's text doesn't take *General Notes - (Opaque)*. The rows are about 3 mm tall, so a 2.5 mm note won't fit, and an opaque one would hide the lines. The cells use small see-through types of their own, like `PRoW Arial 1.8 mm`. Everything else still takes your type. To change the table, select its notes and swap the type.
+- I left out the logo, the black band behind the column headings, the grey shading and Excel's page footer. The headings are bold between their lines instead.
+
+**If you already built that view**
+
+*Build what's missing* draws the schedule over the old crossed box. Then *Draw again* on the BEARING SCHEDULE row takes the box and its label away.
+
+**To get it**
+
+*DCAutomate > Install Update*, restart Revit, open *PRoW Bridge*, then *Build what's missing* on S-0011.
+
+**Not tested in Revit**
+
+It builds for all six Revit years and passes 2,901 tests. They hold all 70 items to the figures on your PDF, and every line and cell to its place on the page. The build server opened the real window and I looked at its pictures of the schedule. Please look at these in Revit:
+
+1. Do the words sit inside their cells? Revit sets lines of text a bit closer than Excel does, so cells of two or three lines should end a little high, never low.
+2. Are the subscripts, superscripts and italics there? If Revit refuses them, the notes come in ordinary letters and the report says how many.
+3. Is 1.8 mm big enough for you? At 2.5 mm the table would be about 550 mm tall, too tall for the sheet in one piece. It would need splitting in two or a sheet of its own.
+
+The release text:
+
+```
+Tag: v1.13  —  Title: The bearing schedule becomes a real table on S-0011
+Description: The engineer's bearing schedule now stands on S-0011 in the crossed box the markups kept for it, every line of the table a Revit line and every cell a text note, so PRoW Bridge builds it with the rest of the sheet. The symbols keep their small letters set low or high, the footnotes their italics, and one click copies a cell's words. One cell that the engineer's page cuts off was finished from the cell beside it and is listed among the checks to confirm.
+```
+
+Still open from before: want me to redraw the piling rig on S-0015 as line work, the way I did the other pasted details?
