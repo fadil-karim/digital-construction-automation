@@ -152,6 +152,25 @@ namespace DCAutomate.Lib
             public bool ViewTitle, Redrawn;
             /// <summary>Its comment in the PDF (a measurement's figure, a note's words).</summary>
             public string Comment;
+            /// <summary>Who made it ("redrawn" for a detail drawn again from a pasted picture) and when ("2026-12-20 22:56"); "" where the PDF does not say.</summary>
+            public string Author = "", Date = "";
+            /// <summary>The PDF's own words for it: its type ("FreeText"), subject ("Text Box") and intent ("RectangleSketchToScale").</summary>
+            public string PdfType = "", Subject = "", Intent = "";
+            /// <summary>The scale its measurement was calibrated at (20 for 1:20), and Bluebeam's words for it ("1 mm = 20 mm"); null where it has none.</summary>
+            public double? Calibration;
+            public string CalibrationText;
+            /// <summary>The number of the group it was in on the PDF; null for none.</summary>
+            public int? Group;
+            /// <summary>It came flattened into the page (S-0015) and was lifted out again.</summary>
+            public bool Flattened;
+            /// <summary>It was drawn by the generator (the bridge from the model), not by hand.</summary>
+            public bool Generated;
+            /// <summary>Why it is not where the PDF has it ("P4 B1: follows the model post length"); null where it is.</summary>
+            public string Moved;
+            /// <summary>On the bridge from the model: the panel (view) it was drawn for.</summary>
+            public string Panel;
+            /// <summary>A pasted picture: its number among the sheet's pictures; null for anything else.</summary>
+            public int? Picture;
             /// <summary>x0, y0, x1, y1 of what it draws; and of the markup's own rectangle.</summary>
             public double[] Box, Rect;
             public List<Path> Paths = new List<Path>();
@@ -505,6 +524,11 @@ namespace DCAutomate.Lib
                 Layer = r.GetStr("lay"), Excluded = r.GetStr("ex"), Superseded = r.GetStr("sup"), ViewId = r.GetStr("v"),
                 Mark = r.GetStr("mk"), ViewTitle = Py.Truthy(r.Get("vt")), Redrawn = Py.Truthy(r.Get("rd")),
                 Comment = r.GetStr("ct"), Box = Nums(r.Get("bb")), Rect = Nums(r.Get("rect")),
+                Author = r.GetStr("au", "") ?? "", Date = r.GetStr("dt", "") ?? "", PdfType = r.GetStr("t", "") ?? "",
+                Subject = r.GetStr("sj", "") ?? "", Intent = r.GetStr("it", "") ?? "", Calibration = DN(r.Get("sc")),
+                CalibrationText = r.GetStr("rt"), Group = r.Get("grp") != null ? (int?)r.GetInt("grp") : null,
+                Flattened = Py.Truthy(r.Get("flat")), Generated = Py.Truthy(r.Get("gen")), Moved = r.GetStr("moved"),
+                Panel = r.GetStr("view"), Picture = r.Get("img") != null ? (int?)r.GetInt("img") : null,
             };
             foreach (JObj g in Arr(r, "g")) it.Paths.Add(ReadPath(g));
             foreach (JObj t in Arr(r, "tx"))

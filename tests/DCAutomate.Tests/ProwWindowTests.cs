@@ -210,6 +210,9 @@ namespace DCAutomate.Tests
                     Assert.Equal(e.Category, it.Category);
                     Assert.Equal(e.ViewTitle, it.ViewTitle);
                 }
+                // who drew it and what the PDF calls it, for the list of texts and the details of a markup
+                Assert.All(b.Items, it => Assert.NotNull(it.Author));
+                Assert.All(b.Items.Where(it => it.Calibration != null && !it.Generated), it => Assert.False(string.IsNullOrEmpty(it.CalibrationText), it.Id));
                 // what is shown and never built: the sketched bridge of S-0015, which the bridge from the model replaced
                 var built = new HashSet<string>(s.Elements.Select(e => e.Id));
                 List<ProwBoard.Item> shownOnly = b.Items.Where(it => !built.Contains(it.Id)).ToList();
@@ -241,6 +244,14 @@ namespace DCAutomate.Tests
             }
             Assert.Equal(1531, texts);
             Assert.Equal(14396, paths);
+            ProwBoard.Sheet s15 = Board.Value.Sheet("S-0015");
+            Assert.Equal(1262, s15.Items.Count(it => it.Flattened));
+            Assert.Equal(9, s15.Items.Count(it => it.Generated));
+            Assert.Contains(s15.Items, it => it.Moved != null && it.Panel != null);
+            Assert.All(s15.Items.Where(it => it.Generated), it => Assert.Equal("model", it.Author));
+            Assert.Contains(Board.Value.Sheet("S-0033").Items, it => it.Redrawn && it.Author == "redrawn");
+            Assert.Contains(Board.Value.Sheet("S-0031").Items, it => it.Author == "akhurshid" && it.Date.StartsWith("2026-") && it.PdfType == "FreeText");
+            Assert.Contains(Board.Value.Sheet("S-0031").Items, it => it.Calibration == 20.0 && it.CalibrationText == "1 mm = 20 mm");
         }
 
         [Fact]
