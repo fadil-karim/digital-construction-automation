@@ -792,6 +792,88 @@ namespace DCAutomate.Tests
             Assert.True(ProwStatus.OptionsFor(null, null, new ProwPlan.Options()).Marks);          // the sheet itself
         }
 
+        /// <summary>A model in which every view has a home: a view of the model where it is one (or a drafting view all round).</summary>
+        private static ProwScan Homed(bool ofModel, bool parts = false)
+        {
+            ProwScan scan = ModelWith();
+            scan.Settings = new ProwSettings { Sketch = true, Snapshots = true, Titles = true };
+            foreach (Prow.SheetDef s in Data.Value.Sheets)
+                foreach (Prow.ViewDef v in s.Views)
+                {
+                    bool model = ofModel && v.OfModel;
+                    scan.Homes[v.Id] = new ProwHome { Name = v.Name, Kind = model ? v.Kind : "drafting", OnSheet = true };
+                    if (parts && model)
+                        foreach (Prow.ViewDef part in v.Parts) scan.Homes[part.Id] = new ProwHome { Name = part.Name, Kind = "plan", OnSheet = true };
+                }
+            return scan;
+        }
+
+        [Fact]
+        public void Every_markup_a_build_is_asked_for_gives_Revit_something_to_draw()
+        {
+            // a build draws what the window counts as left, each markup by its own plan: none of them may come to nothing
+            foreach (ProwScan scan in new[] { Homed(false), Homed(true), Homed(true, parts: true) })
+            {
+                ProwPlan.Options all = scan.Settings.Options(scan.Choices);
+                ProwStatus st = ProwStatus.Of(Data.Value, scan);
+                int asked = 0;
+                foreach (Prow.SheetDef s in Data.Value.Sheets)
+                {
+                    var links = new Dictionary<bool, List<ProwPlan.ArrowLink>>();
+                    var notes = new Dictionary<bool, Dictionary<Prow.Element, Prow.Element>>();
+                    foreach (bool marks in new[] { true, false })
+                    {
+                        links[marks] = ProwPlan.LinkArrows(s, all.WithMarks(marks));
+                        notes[marks] = ProwPlan.NotesOfArrows(s, all.WithMarks(marks));
+                    }
+                    foreach (Prow.Element e in s.Elements)
+                    {
+                        string key = ProwStatus.KeyOf(e, s, scan);
+                        ProwPlan.Options o = key == s.Id ? all : ProwStatus.OptionsFor(scan.HomeOf(key), s.ViewOrPart(key), all);
+                        Prow.Element note;
+                        ProwPlan.Fate fate = ProwPlan.FateOf(e, o, notes[o.Marks], out note);
+                        // the window and the build agree on what is asked for
+                        bool counted = st.Of(e.Id) == ProwMark.Left && !st.NoteOf.ContainsKey(e.Id);
+                        Assert.True(counted == (fate == ProwPlan.Fate.Draw), e.Id + ": " + st.Of(e.Id) + " but " + fate);
+                        if (fate != ProwPlan.Fate.Draw) continue;
+                        asked++;
+                        ProwPlan.ElementPlan plan = ProwPlan.Build(e, Data.Value.Styles, e.Category == "arrow" ? null : links[o.Marks]);
+                        Assert.True(plan.Count > 0, e.Id + " is asked for and has nothing to draw");
+                    }
+                }
+                Assert.True(asked > 2000, asked.ToString());
+            }
+        }
+
+        [Fact]
+        public void A_notes_leader_is_drawn_where_its_note_is()
+        {
+            // a leader is part of its note in Revit: the two must go in the same place, parts and all
+            foreach (ProwScan scan in new[] { ModelWith(), Homed(false), Homed(true), Homed(true, parts: true) })
+            {
+                ProwStatus st = ProwStatus.Of(Data.Value, scan);
+                Assert.NotEmpty(st.NoteOf);
+                foreach (Prow.SheetDef s in Data.Value.Sheets)
+                {
+                    Dictionary<string, Prow.Element> byId = s.Elements.Where(e => e.Id != null).ToDictionary(e => e.Id, StringComparer.Ordinal);
+                    foreach (KeyValuePair<string, string> kv in st.NoteOf)
+                    {
+                        Prow.Element arrow, note;
+                        if (!byId.TryGetValue(kv.Key, out arrow)) continue;
+                        Assert.True(byId.TryGetValue(kv.Value, out note), kv.Key + ": its note is on another sheet");
+                        Assert.Equal(ProwStatus.KeyOf(note, s, scan), ProwStatus.KeyOf(arrow, s, scan));
+                    }
+                }
+            }
+            // and with a part lined up there is something that goes in it, and something of the view left for the sheet
+            ProwScan parts = Homed(true, parts: true);
+            Prow.SheetDef piles = Sheet("S-0040");
+            Assert.Contains(piles.Elements, e => ProwStatus.KeyOf(e, piles, parts) == "S-0040-V1W");
+            Assert.Contains(piles.Elements, e => ProwStatus.KeyOf(e, piles, parts) == "S-0040-V1N");
+            Assert.Contains(piles.Elements, e => e.ViewId == "S-0040-V1" && ProwStatus.KeyOf(e, piles, parts) == "S-0040");
+            Assert.DoesNotContain(piles.Elements, e => ProwStatus.KeyOf(e, piles, parts) == "S-0040-V1");
+        }
+
         [Fact]
         public void A_job_carries_what_the_window_clicked()
         {
