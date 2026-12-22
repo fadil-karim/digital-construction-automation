@@ -1,0 +1,5 @@
+# The pictures tools\pictures.ps1 takes of the PRoW Bridge window (see Pictures.cs):
+#
+#   name | stage of the made-up model | width x height | steps for the window's Go method
+#
+window | empty | 1320x860 |

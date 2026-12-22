@@ -19,6 +19,11 @@ name: build
 #            v1.3 by itself, and the setup that was called DCAccelerate.
 # The package and the installer are kept as a workflow artifact, so a branch
 # build can be tried in Revit before it is released.
+#   window   (every branch but main) opens the PRoW Bridge window without
+#            Revit, on a made-up model, and pictures it (tools\pictures.ps1),
+#            so a change to the window can be looked at before it is
+#            released. The pictures are an artifact of the run and are in
+#            the job's log as well.
 #
 # A push to main is a release (CLAUDE.md, "Release flow"). When check and
 # package have passed for it,
@@ -131,6 +136,29 @@ jobs:
             dist/DCAccelerate.zip
             dist/DCForge.zip
           if-no-files-found: error
+
+  window:
+    if: github.ref != 'refs/heads/main'
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: |
+            8.0.x
+            10.0.x
+
+      - name: Picture the PRoW Bridge window
+        shell: pwsh
+        run: tools\pictures.ps1
+
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: window-${{ github.sha }}
+          path: dist/window
+          if-no-files-found: warn
 
   rehearse:
     if: github.event_name == 'push' && github.ref != 'refs/heads/main'
