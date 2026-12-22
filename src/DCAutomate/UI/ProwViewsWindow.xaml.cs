@@ -38,12 +38,19 @@ namespace DCAutomate.UI
         {
             public HashSet<string> Keys = new HashSet<string>();
             public bool Titles = true, Sketch, Snapshots, Draw = true, Place, Replace = true;
+            /// <summary>
+            /// The markups go into a drafting view, which gets every line AK
+            /// shows: the two kinds are not asked about. Always so for
+            /// Drafting Views; for Copy Markups where the active view is one.
+            /// </summary>
+            public bool Drafting;
             /// <summary>The types the markups take, by name: "" for PRoW's own.</summary>
             public string TextType = "", HatchType = "", MaskType = "", SolidType = "";
         }
 
         private readonly List<Node> _tree = new List<Node>();
         private readonly string _unit = "views";
+        private readonly bool _whole;
 
         public Choice Result { get; private set; }
 
@@ -68,6 +75,10 @@ namespace DCAutomate.UI
             BoxCopy.Visibility = mode == Mode.Copy ? Visibility.Visible : Visibility.Collapsed;
             BoxPlace.Visibility = mode == Mode.Place ? Visibility.Visible : Visibility.Collapsed;
             PanelWhat.Visibility = mode == Mode.Place ? Visibility.Collapsed : Visibility.Visible;
+            // a drafting view draws the sketches and the snapshots whatever was ticked: the two ticks are for a view of the model
+            _whole = mode == Mode.Draft || (mode == Mode.Copy && init.Drafting);
+            PanelKinds.Visibility = _whole ? Visibility.Collapsed : Visibility.Visible;
+            TxtWhole.Visibility = _whole ? Visibility.Visible : Visibility.Collapsed;
             TxtWhere.Text = where ?? "";
             ChkTitles.IsChecked = init.Titles;
             ChkSketch.IsChecked = init.Sketch;
@@ -214,6 +225,7 @@ namespace DCAutomate.UI
                 Titles = ChkTitles.IsChecked == true,
                 Sketch = ChkSketch.IsChecked == true,
                 Snapshots = ChkSnapshots.IsChecked == true,
+                Drafting = _whole,
                 Draw = ChkDraw.IsChecked == true,
                 Place = ChkPlace.IsChecked == true,
                 Replace = ChkReplace.IsChecked == true,

@@ -354,7 +354,7 @@ namespace DCAutomate.Tests
             Prow.Element bubble = s31.Elements.First(e => e.Mark == "grid" && e.Category != "arrow");
             var o = new ProwPlan.Options();
             Assert.True(ProwPlan.Wanted(bubble, o));                                  // a drafting view shows AK's marks
-            Assert.False(ProwPlan.Wanted(bubble, o.WithMarks(false)));                // a view of the model has its own
+            Assert.False(ProwPlan.Wanted(bubble, o.At(ProwPlan.Place.Model)));        // a view of the model has its own
             o.Out = new HashSet<string> { line.Id };
             Assert.False(ProwPlan.Wanted(line, o));
             o.Out = new HashSet<string> { "S-0031-V1" };
@@ -366,7 +366,7 @@ namespace DCAutomate.Tests
             Assert.False(ProwPlan.Wanted(sketch, kinds));
             kinds.In = new HashSet<string> { sketch.Id, bubble.Id };
             Assert.True(ProwPlan.Wanted(sketch, kinds));
-            Assert.True(ProwPlan.Wanted(bubble, kinds.WithMarks(false)));
+            Assert.True(ProwPlan.Wanted(bubble, kinds.At(ProwPlan.Place.Model)));
             // a pasted picture stays out whatever is ticked
             Prow.Element picture = Data.Value.Sheets.SelectMany(s => s.Elements).First(e => e.Category == "image");
             kinds.In.Add(picture.Id);
@@ -423,7 +423,7 @@ namespace DCAutomate.Tests
             if (head != null)
             {
                 Prow.Element n;
-                Assert.Equal(ProwPlan.Fate.Out, ProwPlan.FateOf(head, o.WithMarks(false), new Dictionary<Prow.Element, Prow.Element>(), out n));
+                Assert.Equal(ProwPlan.Fate.Out, ProwPlan.FateOf(head, o.At(ProwPlan.Place.Model), new Dictionary<Prow.Element, Prow.Element>(), out n));
                 Assert.Equal(ProwPlan.Fate.Draw, ProwPlan.FateOf(head, o, new Dictionary<Prow.Element, Prow.Element>(), out n));
             }
         }
@@ -693,7 +693,7 @@ namespace DCAutomate.Tests
             ProwScan scan = ModelWith();
             int before = ProwStatus.Of(Data.Value, scan).Sheet("S-0031").Total;
             scan.Choices.SetView("S-0031-V3", false);
-            Prow.Element one = Sheet("S-0031").Elements.First(e => e.ViewId == "S-0031-V2" && ProwPlan.Wanted(e, new ProwPlan.Options().WithMarks(false)));
+            Prow.Element one = Sheet("S-0031").Elements.First(e => e.ViewId == "S-0031-V2" && ProwPlan.Wanted(e, new ProwPlan.Options().At(ProwPlan.Place.Model)));
             scan.Choices.Set(one.Id, false);
             ProwStatus st = ProwStatus.Of(Data.Value, scan);
             ProwViewStatus off = st.Row("S-0031-V3");
@@ -866,25 +866,26 @@ namespace DCAutomate.Tests
                 int asked = 0;
                 foreach (Prow.SheetDef s in Data.Value.Sheets)
                 {
-                    var links = new Dictionary<bool, List<ProwPlan.ArrowLink>>();
-                    var notes = new Dictionary<bool, Dictionary<Prow.Element, Prow.Element>>();
-                    foreach (bool marks in new[] { true, false })
+                    var links = new Dictionary<ProwPlan.Place, List<ProwPlan.ArrowLink>>();
+                    var notes = new Dictionary<ProwPlan.Place, Dictionary<Prow.Element, Prow.Element>>();
+                    foreach (ProwPlan.Place at in new[] { ProwPlan.Place.Sheet, ProwPlan.Place.Drafting, ProwPlan.Place.Model })
                     {
-                        links[marks] = ProwPlan.LinkArrows(s, all.WithMarks(marks));
-                        notes[marks] = ProwPlan.NotesOfArrows(s, all.WithMarks(marks));
+                        links[at] = ProwPlan.LinkArrows(s, all.At(at));
+                        notes[at] = ProwPlan.NotesOfArrows(s, all.At(at));
                     }
                     foreach (Prow.Element e in s.Elements)
                     {
                         string key = ProwStatus.KeyOf(e, s, scan);
-                        ProwPlan.Options o = key == s.Id ? all : ProwStatus.OptionsFor(scan.HomeOf(key), s.ViewOrPart(key), all);
+                        ProwPlan.Place place = key == s.Id ? ProwPlan.Place.Sheet : ProwStatus.PlaceOf(scan.HomeOf(key), s.ViewOrPart(key));
+                        ProwPlan.Options o = all.At(place);
                         Prow.Element note;
-                        ProwPlan.Fate fate = ProwPlan.FateOf(e, o, notes[o.Marks], out note);
+                        ProwPlan.Fate fate = ProwPlan.FateOf(e, o, notes[place], out note);
                         // the window and the build agree on what is asked for
                         bool counted = st.Of(e.Id) == ProwMark.Left && !st.NoteOf.ContainsKey(e.Id);
                         Assert.True(counted == (fate == ProwPlan.Fate.Draw), e.Id + ": " + st.Of(e.Id) + " but " + fate);
                         if (fate != ProwPlan.Fate.Draw) continue;
                         asked++;
-                        ProwPlan.ElementPlan plan = ProwPlan.Build(e, Data.Value.Styles, e.Category == "arrow" ? null : links[o.Marks]);
+                        ProwPlan.ElementPlan plan = ProwPlan.Build(e, Data.Value.Styles, e.Category == "arrow" ? null : links[place]);
                         Assert.True(plan.Count > 0, e.Id + " is asked for and has nothing to draw");
                     }
                 }
@@ -919,6 +920,325 @@ namespace DCAutomate.Tests
             Assert.Contains(piles.Elements, e => ProwStatus.KeyOf(e, piles, parts) == "S-0040-V1N");
             Assert.Contains(piles.Elements, e => e.ViewId == "S-0040-V1" && ProwStatus.KeyOf(e, piles, parts) == "S-0040");
             Assert.DoesNotContain(piles.Elements, e => ProwStatus.KeyOf(e, piles, parts) == "S-0040-V1");
+        }
+
+        // ------------------------------------------------------------ a drafting view gets every line AK shows
+
+        private static readonly ProwPlan.Place[] AllPlaces = { ProwPlan.Place.Sheet, ProwPlan.Place.Drafting, ProwPlan.Place.Model };
+
+        /// <summary>A model with the kinds as a first scan finds them: AK's view titles on, sketches and copied content off.</summary>
+        private static ProwScan AsItComes()
+        {
+            ProwScan scan = ModelWith();
+            scan.Settings = new ProwSettings { Titles = true };
+            return scan;
+        }
+
+        /// <summary>The model with every view of the set drawn as a drafting view, the kinds as they come.</summary>
+        private static ProwScan AllDrafting()
+        {
+            ProwScan scan = AsItComes();
+            foreach (Prow.SheetDef s in Data.Value.Sheets)
+                foreach (Prow.ViewDef v in s.Views) scan.Homes[v.Id] = new ProwHome { Name = v.Name, OnSheet = true };
+            return scan;
+        }
+
+        /// <summary>It has lines, hatches or fills of its own, and nothing else took its place.</summary>
+        private static bool HasLineWork(Prow.Element e)
+        {
+            if (e.Excluded || e.Category == "image" || e.Category == "arrow") return false;
+            return e.Lines.Count + e.Regions.Count + e.Fills.Count + e.Ellipses.Count + e.Arcs.Count > 0;
+        }
+
+        [Fact]
+        public void The_two_kinds_speak_for_a_view_of_the_model_and_a_drafting_view_draws_them_anyway()
+        {
+            Prow.SheetDef s11 = Sheet("S-0011");
+            Prow.Element sketch = s11.Elements.First(e => e.ViewId == "S-0011-V4" && e.Category == "sketch" && !e.Excluded && !e.DefaultExport);
+            Prow.Element copied = s11.Elements.Single(e => e.Category == "snapshot" && !e.Excluded);
+            Assert.False(copied.DefaultExport);
+            var o = new ProwPlan.Options();
+            Assert.False(o.Drafting);
+            foreach (Prow.Element e in new[] { sketch, copied })
+            {
+                Assert.False(ProwPlan.Wanted(e, o));
+                Assert.False(ProwPlan.Wanted(e, o.At(ProwPlan.Place.Sheet)));            // as its kind says
+                Assert.False(ProwPlan.Wanted(e, o.At(ProwPlan.Place.Model)));            // the model shows the bridge itself
+                Assert.True(ProwPlan.Wanted(e, o.At(ProwPlan.Place.Drafting)));          // nothing else shows it there
+            }
+            // a kind that is switched on is drawn everywhere, and each kind speaks for itself
+            var sketches = new ProwPlan.Options { Sketch = true };
+            var copies = new ProwPlan.Options { Snapshots = true };
+            foreach (ProwPlan.Place place in AllPlaces)
+            {
+                Assert.True(ProwPlan.Wanted(sketch, sketches.At(place)));
+                Assert.True(ProwPlan.Wanted(copied, copies.At(place)));
+                Assert.Equal(place == ProwPlan.Place.Drafting, ProwPlan.Wanted(copied, sketches.At(place)));
+                Assert.Equal(place == ProwPlan.Place.Drafting, ProwPlan.Wanted(sketch, copies.At(place)));
+            }
+
+            // left out by hand or with its view, it stays out of a drafting view too
+            var byHand = new ProwPlan.Options { Out = new HashSet<string> { sketch.Id } }.At(ProwPlan.Place.Drafting);
+            Assert.False(ProwPlan.Wanted(sketch, byHand));
+            Assert.True(ProwPlan.TakenOut(sketch, byHand));
+            Assert.True(ProwPlan.Wanted(copied, byHand));
+            var viewOff = new ProwPlan.Options { Out = new HashSet<string> { "S-0011-V4" } }.At(ProwPlan.Place.Drafting);
+            Assert.False(ProwPlan.Wanted(sketch, viewOff));
+            // and what is never drawn is not drawn there either: a picture, a copied detail that was drawn again, an arrow
+            Prow.Element picture = Data.Value.Sheets.SelectMany(s => s.Elements).First(e => e.Category == "image");
+            Prow.Element replaced = Data.Value.Sheets.SelectMany(s => s.Elements).First(e => e.Category == "snapshot" && e.Excluded);
+            Prow.Element arrow = Data.Value.Sheets.SelectMany(s => s.Elements).First(e => e.Category == "arrow");
+            foreach (Prow.Element e in new[] { picture, replaced, arrow })
+                Assert.False(ProwPlan.Wanted(e, new ProwPlan.Options { Sketch = true, Snapshots = true }.At(ProwPlan.Place.Drafting)));
+            // a view title AK wrote is a kind of its own, in a drafting view as anywhere
+            Prow.Element title = s11.Elements.First(e => e.ViewTitle && e.ViewId == "S-0011-V4");
+            Assert.False(ProwPlan.Wanted(title, new ProwPlan.Options().At(ProwPlan.Place.Drafting)));
+            Assert.True(ProwPlan.Wanted(title, new ProwPlan.Options { Titles = true }.At(ProwPlan.Place.Drafting)));
+        }
+
+        [Fact]
+        public void The_options_of_a_place_keep_everything_else_as_it_was()
+        {
+            var o = new ProwPlan.Options
+            {
+                Sketch = true, Snapshots = true, Titles = true, TitleBlock = false,
+                Out = new HashSet<string> { "S-0031/1" }, In = new HashSet<string> { "S-0031/2" },
+            };
+            foreach (ProwPlan.Place place in AllPlaces)
+            {
+                ProwPlan.Options at = o.At(place);
+                Assert.NotSame(o, at);
+                Assert.True(at.Sketch && at.Snapshots && at.Titles && !at.TitleBlock);
+                Assert.Same(o.Out, at.Out);
+                Assert.Same(o.In, at.In);
+                Assert.Equal(place != ProwPlan.Place.Model, at.Marks);                    // AK's grids and section marks
+                Assert.Equal(place == ProwPlan.Place.Drafting, at.Drafting);              // the bridge AK sketched, whatever its kind
+                // and going on from one place to another forgets the first
+                foreach (ProwPlan.Place next in AllPlaces)
+                {
+                    Assert.Equal(next != ProwPlan.Place.Model, at.At(next).Marks);
+                    Assert.Equal(next == ProwPlan.Place.Drafting, at.At(next).Drafting);
+                }
+            }
+            var plain = new ProwPlan.Options().At(ProwPlan.Place.Sheet);
+            Assert.True(!plain.Sketch && !plain.Snapshots && !plain.Titles && plain.TitleBlock && plain.Marks && !plain.Drafting);
+            Assert.Null(plain.Out);
+            Assert.Null(plain.In);
+        }
+
+        [Fact]
+        public void A_place_is_the_sheet_a_drafting_view_or_a_view_of_the_model()
+        {
+            Prow.ViewDef plan = Sheet("S-0011").Views.Single(v => v.Id == "S-0011-V4");   // TYPICAL BEARING PLINTH DETAIL: a plan
+            Prow.ViewDef detail = Sheet("S-0011").Views.Single(v => v.Id == "S-0011-V3"); // EXAMPLE OF DETAIL: never cut from the model
+            Assert.True(plan.OfModel);
+            Assert.False(detail.OfModel);
+            Assert.Equal(ProwPlan.Place.Sheet, ProwStatus.PlaceOf(null, null));
+            // no home yet: what it will be
+            Assert.Equal(ProwPlan.Place.Model, ProwStatus.PlaceOf(null, plan));
+            Assert.Equal(ProwPlan.Place.Drafting, ProwStatus.PlaceOf(null, detail));
+            // with a home: what the home is, whatever the view could have been
+            Assert.Equal(ProwPlan.Place.Drafting, ProwStatus.PlaceOf(new ProwHome { Name = "S-0011 - TYPICAL BEARING PLINTH DETAIL" }, plan));
+            Assert.Equal(ProwPlan.Place.Model, ProwStatus.PlaceOf(new ProwHome { Name = "Level 1", Kind = "plan" }, plan));
+            Assert.Equal(ProwPlan.Place.Model, ProwStatus.PlaceOf(new ProwHome { Name = "Section 1", Kind = "section" }, detail));
+            Assert.Equal(ProwPlan.Place.Model, ProwStatus.PlaceOf(new ProwHome { Name = "North", Kind = "elevation" }, null));
+            Assert.Equal(ProwPlan.Place.Drafting, ProwStatus.PlaceOf(new ProwHome(), null));
+
+            ProwPlan.Options o = ProwStatus.OptionsFor(new ProwHome(), plan, new ProwPlan.Options());
+            Assert.True(o.Marks && o.Drafting);
+            o = ProwStatus.OptionsFor(new ProwHome { Kind = "plan" }, plan, new ProwPlan.Options());
+            Assert.True(!o.Marks && !o.Drafting);
+            o = ProwStatus.OptionsFor(null, null, new ProwPlan.Options());
+            Assert.True(o.Marks && !o.Drafting);
+        }
+
+        [Fact]
+        public void The_places_of_a_sheet_are_worked_out_once_and_as_the_rule_says()
+        {
+            foreach (string id in new[] { "S-0011", "S-0031" })
+            {
+                Prow.SheetDef s = Sheet(id);
+                var o = new ProwPlan.Options { Titles = true, TitleBlock = false };
+                var places = new ProwPlan.Places(s, o);
+                foreach (ProwPlan.Place place in AllPlaces)
+                {
+                    Assert.Same(places.Options(place), places.Options(place));
+                    Assert.Same(places.Notes(place), places.Notes(place));
+                    Assert.Equal(place != ProwPlan.Place.Model, places.Options(place).Marks);
+                    Assert.Equal(place == ProwPlan.Place.Drafting, places.Options(place).Drafting);
+                    Dictionary<Prow.Element, Prow.Element> notes = ProwPlan.NotesOfArrows(s, o.At(place));
+                    Assert.Equal(notes.Count, places.Notes(place).Count);
+                    foreach (Prow.Element e in s.Elements)
+                    {
+                        Prow.Element a, b;
+                        Assert.Equal(ProwPlan.FateOf(e, o.At(place), notes, out a), places.FateOf(e, place, out b));
+                        Assert.Same(a, b);
+                    }
+                }
+                // no options at all: the plain ones
+                Assert.False(new ProwPlan.Places(s, null).Options(ProwPlan.Place.Sheet).Sketch);
+            }
+        }
+
+        [Fact]
+        public void The_plinth_detail_gets_its_outline_in_a_drafting_view()
+        {
+            // the drawing that came back as dimensions, a note, grids and section marks around nothing: the plinth, the
+            // bearing and the abutment under them are sketched to scale, and that kind is off as it comes
+            Prow.SheetDef s11 = Sheet("S-0011");
+            List<Prow.Element> outline = s11.Elements.Where(e => e.ViewId == "S-0011-V4" && e.Category == "sketch" && !e.Excluded).ToList();
+            Assert.Equal(5, outline.Count);
+            Assert.All(outline, e => Assert.False(e.DefaultExport));
+            Assert.All(outline, e => Assert.True(e.Lines.Count > 0, e.Id));
+
+            ProwScan scan = AsItComes();
+            Assert.False(scan.Settings.Sketch);
+            scan.Homes["S-0011-V4"] = new ProwHome { Name = "S-0011 - TYPICAL BEARING PLINTH DETAIL", OnSheet = true };
+            ProwStatus st = ProwStatus.Of(Data.Value, scan);
+            Assert.All(outline, e => Assert.Equal(ProwMark.Left, st.Of(e.Id)));
+            // each of them is lines Revit can draw, and the build asks for them
+            ProwPlan.Options o = ProwStatus.OptionsFor(scan.Homes["S-0011-V4"], st.Row("S-0011-V4").View, scan.Settings.Options(scan.Choices));
+            foreach (Prow.Element e in outline)
+            {
+                Prow.Element note;
+                Assert.Equal(ProwPlan.Fate.Draw, ProwPlan.FateOf(e, o, ProwPlan.NotesOfArrows(s11, o), out note));
+                ProwPlan.ElementPlan plan = ProwPlan.Build(e, Data.Value.Styles);
+                Assert.True(plan.Curves.Count > 0, e.Id);
+            }
+            // and nothing of the view that can be drawn is left out
+            foreach (Prow.Element e in s11.Elements.Where(e => e.ViewId == "S-0011-V4" && !e.Excluded && e.Category != "image" && e.Category != "arrow"))
+                Assert.True(st.Of(e.Id) == ProwMark.Left, e.Id + " is " + st.Of(e.Id));
+
+            // lined up with a plan of the model instead, the model shows the plinth: the sketch waits for its kind
+            scan.Homes["S-0011-V4"] = new ProwHome { Name = "Bearing plinths", Kind = "plan", OnSheet = true, By = "grids B1 and BB" };
+            st = ProwStatus.Of(Data.Value, scan);
+            Assert.All(outline, e => Assert.Equal(ProwMark.Out, st.Of(e.Id)));
+            scan.Settings.Sketch = true;
+            st = ProwStatus.Of(Data.Value, scan);
+            Assert.All(outline, e => Assert.Equal(ProwMark.Left, st.Of(e.Id)));
+            // and one ticked on by hand is drawn there with the kind off
+            scan.Settings.Sketch = false;
+            scan.Choices.Set(outline[0].Id, true);
+            st = ProwStatus.Of(Data.Value, scan);
+            Assert.Equal(ProwMark.Left, st.Of(outline[0].Id));
+            Assert.Equal(ProwMark.Out, st.Of(outline[1].Id));
+        }
+
+        [Fact]
+        public void A_drafting_view_drawn_before_counts_its_missing_lines_as_to_draw()
+        {
+            // what was drawn in a drafting view up to now: everything but the bridge AK sketched to scale
+            Prow.SheetDef s11 = Sheet("S-0011");
+            ProwScan scan = AsItComes();
+            scan.Homes["S-0011-V4"] = new ProwHome { Name = "S-0011 - TYPICAL BEARING PLINTH DETAIL", OnSheet = true };
+            ProwPlan.Options before = scan.Settings.Options(scan.Choices).At(ProwPlan.Place.Sheet);
+            Assert.True(before.Marks && !before.Drafting);
+            Dictionary<Prow.Element, Prow.Element> notes = ProwPlan.NotesOfArrows(s11, before);
+            var drawn = new HashSet<string>(StringComparer.Ordinal);
+            foreach (Prow.Element e in s11.Elements.Where(e => e.ViewId == "S-0011-V4"))
+            {
+                Prow.Element note;
+                if (ProwPlan.FateOf(e, before, notes, out note) == ProwPlan.Fate.Draw) drawn.Add(e.Id);
+            }
+            // sixteen dimensions, the notes and the title, AK's two grids and the section marks: what the drawing showed
+            int had = drawn.Count;
+            Assert.Equal(31, had);
+            Assert.Equal(16, s11.Elements.Count(e => drawn.Contains(e.Id) && e.Category == "dim"));
+            Assert.DoesNotContain(s11.Elements.Where(e => drawn.Contains(e.Id)), e => e.Category == "sketch");
+            scan.Drawn["S-0011-V4"] = new HashSet<string>(drawn, StringComparer.Ordinal);
+
+            ProwViewStatus row = ProwStatus.Of(Data.Value, scan).Row("S-0011-V4");
+            Assert.Equal(ProwStep.NeedsDrawing, row.Step);
+            Assert.Equal(5, row.Left);
+            Assert.Equal(had, row.Done);
+            Assert.Equal("Draw 5 markups", row.Action("draw").Label);
+            Assert.Equal(ProwJobKind.Draw, row.Action("draw").Job.Kind);
+            Assert.StartsWith(had + " of " + (had + 5) + " drawn", row.Say);
+            // the build that follows asks for those five and nothing that is there already
+            ProwStatus st = ProwStatus.Of(Data.Value, scan);
+            List<Prow.Element> asked = s11.Elements.Where(e => e.ViewId == "S-0011-V4" && st.Of(e.Id) == ProwMark.Left && !st.NoteOf.ContainsKey(e.Id)).ToList();
+            Assert.Equal(5, asked.Count);
+            Assert.All(asked, e => Assert.Equal("sketch", e.Category));
+            Assert.All(asked, e => Assert.DoesNotContain(e.Id, drawn));
+
+            DrawAll(scan);
+            row = ProwStatus.Of(Data.Value, scan).Row("S-0011-V4");
+            Assert.Equal(ProwStep.Done, row.Step);
+            Assert.Equal(0, row.Left);
+            Assert.Equal(had + 5, row.Done);
+            Assert.StartsWith("All " + (had + 5) + " drawn in drafting view", row.Say);
+        }
+
+        [Fact]
+        public void In_drafting_views_no_line_AK_shows_is_left_out()
+        {
+            // every view of the set as a drafting view, with the kinds off as they come: whatever has lines, hatches or
+            // fills of its own, and was not replaced by something else, is drawn
+            ProwScan scan = AllDrafting();
+            Assert.False(scan.Settings.Sketch || scan.Settings.Snapshots);
+            ProwStatus st = ProwStatus.Of(Data.Value, scan);
+            int sketched = 0, copied = 0, lines = 0;
+            var views = new HashSet<string>(StringComparer.Ordinal);
+            foreach (Prow.SheetDef s in Data.Value.Sheets)
+                foreach (Prow.Element e in s.Elements)
+                {
+                    if (!HasLineWork(e)) continue;
+                    string key = ProwStatus.KeyOf(e, s, scan);
+                    if (key == s.Id)
+                    {
+                        // on the sheet itself there is no bridge: notes, tables and the title block's entries
+                        Assert.False(e.Category == "sketch" || e.Category == "snapshot", e.Id + " is drawn on the sheet itself");
+                        continue;
+                    }
+                    Assert.True(st.Of(e.Id) == ProwMark.Left, e.Id + " (" + e.Category + ") in " + key + " is " + st.Of(e.Id));
+                    lines++;
+                    if (e.DefaultExport) continue;
+                    views.Add(key);
+                    if (e.Category == "sketch") sketched++; else copied++;
+                }
+            // what the kinds held back before: the bridge and ground sketched to scale, and two copied drawings
+            Assert.Equal(470, sketched);
+            Assert.Equal(2, copied);
+            Assert.Equal(23, views.Count);
+            Assert.True(lines > 1500, lines.ToString());
+            // the details that are never cut from the model were always drafting views: they are among them
+            foreach (string id in new[] { "S-0011-V3", "S-0021-V2", "S-0021-V3", "S-0021-V4", "S-0021-V7", "S-0021-V8", "S-0021-V9" })
+            {
+                Assert.Contains(id, views);
+                Assert.False(Data.Value.Sheets.SelectMany(s => s.Views).Single(v => v.Id == id).OfModel, id);
+            }
+            // and nothing that has a view is held back for its kind at all
+            foreach (Prow.SheetDef s in Data.Value.Sheets)
+                foreach (Prow.Element e in s.Elements.Where(e => e.ViewId != null && !e.Excluded && e.Category != "image" && e.Category != "arrow"))
+                    Assert.True(st.Of(e.Id) != ProwMark.Out, e.Id + " is left out of " + e.ViewId);
+        }
+
+        [Fact]
+        public void In_views_of_the_model_the_bridge_AK_sketched_waits_for_its_kind()
+        {
+            // the plans, sections and elevations lined up with views of the model; the details in drafting views
+            ProwScan scan = Homed(true);
+            scan.Settings = new ProwSettings();
+            Assert.False(scan.Settings.Sketch || scan.Settings.Snapshots);
+            ProwStatus st = ProwStatus.Of(Data.Value, scan);
+            int waits = 0, drawn = 0;
+            foreach (Prow.SheetDef s in Data.Value.Sheets)
+                foreach (Prow.Element e in s.Elements.Where(e => !e.Excluded && !e.DefaultExport && (e.Category == "sketch" || e.Category == "snapshot")))
+                {
+                    Prow.ViewDef v = s.Views.Single(x => x.Id == e.ViewId);
+                    Assert.Equal(v.OfModel ? ProwMark.Out : ProwMark.Left, st.Of(e.Id));
+                    if (v.OfModel) waits++; else drawn++;
+                }
+            // seven details are never cut from the model (EXAMPLE OF DETAIL, the deck plates and the stiffener details)
+            Assert.Equal(89, drawn);
+            Assert.Equal(383, waits);
+            // the kind switched on draws them in the views of the model too
+            scan.Settings.Sketch = true;
+            scan.Settings.Snapshots = true;
+            st = ProwStatus.Of(Data.Value, scan);
+            foreach (Prow.SheetDef s in Data.Value.Sheets)
+                foreach (Prow.Element e in s.Elements.Where(e => !e.Excluded && (e.Category == "sketch" || e.Category == "snapshot")))
+                    Assert.True(st.Of(e.Id) == ProwMark.Left, e.Id + " is " + st.Of(e.Id));
         }
 
         [Fact]

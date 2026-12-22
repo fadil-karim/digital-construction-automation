@@ -15,7 +15,8 @@ namespace DCAutomate.Lib
     /// sketch and snapshot content only when asked for) and the owner's
     /// (no tags; dimensions only on annotation, never on the model;
     /// standard line styles, one black Arial text type per size, any
-    /// standard filled region type).
+    /// standard filled region type; a drafting view gets every line AK
+    /// shows, the bridge included - Options.Drafting).
     /// </summary>
     public static class ProwPlan
     {
@@ -23,10 +24,23 @@ namespace DCAutomate.Lib
 
         public sealed class Options
         {
-            /// <summary>Bridge and ground sketched to scale (layer MK-SKETCH), off by default.</summary>
+            /// <summary>
+            /// Bridge and ground sketched to scale (layer MK-SKETCH), off by
+            /// default: the drawing they stand for comes from the model. It
+            /// speaks for the views of the model and for the sheet; a drafting
+            /// view draws them whatever it says (Drafting).
+            /// </summary>
             public bool Sketch;
-            /// <summary>Content copied from other drawings (MK-SNAPSHOT) that nothing was drawn again from, off by default.</summary>
+            /// <summary>Content copied from other drawings (MK-SNAPSHOT) that nothing was drawn again from, off by default: as Sketch.</summary>
             public bool Snapshots;
+            /// <summary>
+            /// Drawn in a drafting view. Nothing but AK's drawing shows the
+            /// bridge there, so every line AK shows is drawn: the bridge and
+            /// ground sketched to scale and what was copied from other
+            /// drawings too, whatever Sketch and Snapshots say. Without them
+            /// such a view is dimensions and notes around nothing.
+            /// </summary>
+            public bool Drafting;
             /// <summary>The view titles written on the markups; the viewport shows its own title.</summary>
             public bool Titles;
             /// <summary>
@@ -54,13 +68,64 @@ namespace DCAutomate.Lib
             /// </summary>
             public bool TitleBlock = true;
 
-            /// <summary>The same options with another say on the marks.</summary>
-            public Options WithMarks(bool marks)
+            /// <summary>The same options for a place of another kind.</summary>
+            public Options At(Place place)
             {
                 return new Options
                 {
-                    Sketch = Sketch, Snapshots = Snapshots, Titles = Titles, Marks = marks, TitleBlock = TitleBlock, Out = Out, In = In,
+                    Sketch = Sketch, Snapshots = Snapshots, Titles = Titles, TitleBlock = TitleBlock, Out = Out, In = In,
+                    Marks = place != Place.Model, Drafting = place == Place.Drafting,
                 };
+            }
+        }
+
+        /// <summary>Where markups are drawn, as far as the rule tells one place from another.</summary>
+        public enum Place
+        {
+            /// <summary>On the sheet itself: AK's marks are drawn; sketches and copied content where their kind is switched on.</summary>
+            Sheet = 0,
+            /// <summary>In a drafting view: everything AK shows, because nothing else shows any of it there.</summary>
+            Drafting = 1,
+            /// <summary>
+            /// In a view of the model, which shows the bridge, its grids and its
+            /// section marks itself: AK's marks stay out, sketches and copied
+            /// content are drawn where their kind is switched on.
+            /// </summary>
+            Model = 2,
+        }
+
+        /// <summary>
+        /// The options of a sheet's places and the note each arrow is the
+        /// leader of there (NotesOfArrows), each worked out when it is first
+        /// asked for: what the window's count and a build both go by.
+        /// </summary>
+        public sealed class Places
+        {
+            private readonly Prow.SheetDef _sheet;
+            private readonly Options _o;
+            private readonly Options[] _options = new Options[3];
+            private readonly Dictionary<Prow.Element, Prow.Element>[] _notes = new Dictionary<Prow.Element, Prow.Element>[3];
+
+            public Places(Prow.SheetDef sheet, Options o)
+            {
+                _sheet = sheet;
+                _o = o ?? new Options();
+            }
+
+            public Options Options(Place place)
+            {
+                return _options[(int)place] ?? (_options[(int)place] = _o.At(place));
+            }
+
+            public Dictionary<Prow.Element, Prow.Element> Notes(Place place)
+            {
+                return _notes[(int)place] ?? (_notes[(int)place] = NotesOfArrows(_sheet, Options(place)));
+            }
+
+            /// <summary>What a build does with a markup that goes in a place of this kind; for a leader, the note it is drawn with.</summary>
+            public Fate FateOf(Prow.Element e, Place place, out Prow.Element note)
+            {
+                return ProwPlan.FateOf(e, Options(place), Notes(place), out note);
             }
         }
 
@@ -124,8 +189,8 @@ namespace DCAutomate.Lib
             if (!o.TitleBlock && Prow.ZoneOf(e) == Prow.Zone.TitleBlock) return false;
             if (e.ViewTitle && !o.Titles) return false;
             if (e.DefaultExport) return true;
-            if (e.Category == "sketch") return o.Sketch;
-            if (e.Category == "snapshot") return o.Snapshots;
+            if (e.Category == "sketch") return o.Sketch || o.Drafting;
+            if (e.Category == "snapshot") return o.Snapshots || o.Drafting;
             return false;
         }
 

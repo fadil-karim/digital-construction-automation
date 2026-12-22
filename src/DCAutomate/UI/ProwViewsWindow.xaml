@@ -76,10 +76,14 @@
                     <StackPanel x:Name="PanelWhat">
                         <CheckBox x:Name="ChkTitles" Content="View titles written on the markups"/>
                         <TextBlock Style="{StaticResource Hint}" Text="Leave them out where the viewport's own title shows the view's name."/>
-                        <CheckBox x:Name="ChkSketch" Content="Sketches to scale (bridge and ground drawn by hand)"/>
-                        <TextBlock Style="{StaticResource Hint}" Text="The dashboard leaves most of them out of the export; the drawing they stand for comes from the model."/>
-                        <CheckBox x:Name="ChkSnapshots" Content="Snapshots (content copied in from other drawings)"/>
-                        <TextBlock Style="{StaticResource Hint}" Text="Only the example detail on S-0011 and the deck plan on S-0021. The details pasted in as pictures are drawn again as lines, hatches, notes and dimensions, and come with their views."/>
+                        <StackPanel x:Name="PanelKinds">
+                            <CheckBox x:Name="ChkSketch" Content="Sketches to scale (bridge and ground drawn by hand)"/>
+                            <TextBlock Style="{StaticResource Hint}" Text="The dashboard leaves most of them out of the export; the drawing they stand for comes from the model."/>
+                            <CheckBox x:Name="ChkSnapshots" Content="Snapshots (content copied in from other drawings)"/>
+                            <TextBlock Style="{StaticResource Hint}" Text="Only the example detail on S-0011 and the deck plan on S-0021. The details pasted in as pictures are drawn again as lines, hatches, notes and dimensions, and come with their views."/>
+                        </StackPanel>
+                        <TextBlock x:Name="TxtWhole" Style="{StaticResource Hint}" Visibility="Collapsed"
+                                   Text="A drafting view gets every line AK shows in it, the bridge and ground sketched to scale and the content copied in from other drawings included: nothing else shows them there."/>
                     </StackPanel>
                     <Grid Margin="0,8,0,0">
                         <Grid.ColumnDefinitions>

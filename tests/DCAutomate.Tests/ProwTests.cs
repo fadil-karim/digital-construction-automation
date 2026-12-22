@@ -1497,13 +1497,15 @@ namespace DCAutomate.Tests
             // Copy Markups and Create Drafting Views draw by the rule the window counts by (ProwPlan.FateOf). With
             // their options - marks in, title block in, nothing ticked by hand - that is what they did up to v1.9:
             // pictures and what a redrawn detail replaced never; an arrow as its note's leader, else as lines;
-            // everything else where the options want it.
+            // everything else where the options want it. Into a drafting view they say so (Drafting), and the
+            // options then want the sketches and the snapshots too.
             int drawn = 0, leaders = 0, left = 0;
+            foreach (bool drafting in new[] { false, true })
             foreach (bool sketch in new[] { false, true })
                 foreach (bool snapshots in new[] { false, true })
                     foreach (bool titles in new[] { false, true })
                     {
-                        var o = new ProwPlan.Options { Sketch = sketch, Snapshots = snapshots, Titles = titles };
+                        var o = new ProwPlan.Options { Sketch = sketch, Snapshots = snapshots, Titles = titles, Drafting = drafting };
                         Assert.True(o.Marks && o.TitleBlock && o.Out == null && o.In == null);
                         foreach (Prow.SheetDef s in Data.Value.Sheets)
                         {

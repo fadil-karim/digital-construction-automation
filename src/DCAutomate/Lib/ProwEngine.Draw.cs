@@ -25,18 +25,13 @@ namespace DCAutomate.Lib
         {
             public readonly Prow.SheetDef Sheet;
             private readonly ProwScan _scan;
-            private readonly ProwPlan.Options _o, _on, _off;
-            private readonly Dictionary<Prow.Element, Prow.Element> _notesOn, _notesOff;
+            private readonly ProwPlan.Places _places;
 
             public Counted(Prow.SheetDef sheet, ProwScan scan)
             {
                 Sheet = sheet;
                 _scan = scan;
-                _o = scan.Settings.Options(scan.Choices);
-                _on = _o.WithMarks(true);
-                _off = _o.WithMarks(false);
-                _notesOn = ProwPlan.NotesOfArrows(sheet, _on);
-                _notesOff = ProwPlan.NotesOfArrows(sheet, _off);
+                _places = new ProwPlan.Places(sheet, scan.Settings.Options(scan.Choices));
             }
 
             /// <summary>Where a markup is drawn: the sheet's id, a view's or a part's.</summary>
@@ -45,14 +40,18 @@ namespace DCAutomate.Lib
             /// <summary>A place the sheet has: itself, one of its views, a part of one.</summary>
             public bool Has(string key) { return key == Sheet.Id || Sheet.ViewOrPart(key) != null; }
 
-            /// <summary>AK's grid bubbles and section marks are drawn there: everywhere but in a view of the model, which has its own.</summary>
-            public bool Marks(string key)
+            /// <summary>
+            /// What the place is to the rule: the sheet itself; a view of the
+            /// model, which has its own grids, section marks and bridge; or a
+            /// drafting view, where everything AK shows is drawn.
+            /// </summary>
+            public ProwPlan.Place PlaceOf(string key)
             {
-                if (key == Sheet.Id) return true;
-                return ProwStatus.OptionsFor(_scan.HomeOf(key), Sheet.ViewOrPart(key), _o).Marks;
+                if (key == Sheet.Id) return ProwPlan.Place.Sheet;
+                return ProwStatus.PlaceOf(_scan.HomeOf(key), Sheet.ViewOrPart(key));
             }
 
-            public ProwPlan.Options Options(string key) { return Marks(key) ? _on : _off; }
+            public ProwPlan.Options Options(string key) { return _places.Options(PlaceOf(key)); }
 
             /// <summary>What becomes of a markup where it goes; for a leader, the note it is drawn with.</summary>
             public ProwPlan.Fate FateOf(Prow.Element e, out Prow.Element note)
@@ -60,8 +59,7 @@ namespace DCAutomate.Lib
                 note = null;
                 string key = KeyOf(e);
                 if (!Has(key)) return ProwPlan.Fate.Nothing;
-                bool marks = Marks(key);
-                return ProwPlan.FateOf(e, marks ? _on : _off, marks ? _notesOn : _notesOff, out note);
+                return _places.FateOf(e, PlaceOf(key), out note);
             }
 
             public bool Wanted(Prow.Element e)

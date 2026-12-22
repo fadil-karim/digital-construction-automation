@@ -260,7 +260,7 @@ namespace DCAutomate.Tests
             ProwBoard.Item sketch = Board.Value.Sheets.SelectMany(s => Board.Value.Sheet(s.Id).Items)
                 .First(it => it.Category == "sketch" && it.Superseded == null && st.Of(it.Id) == ProwMark.Out && !scan.Choices.Out.Contains(it.Id) && !scan.Choices.ViewsOut.Contains(it.ViewId ?? ""));
             d = of(sketch.Id);
-            Assert.Equal("Bridge or ground sketched to scale: the kind is switched off.", d.Why);
+            Assert.Equal("Bridge or ground sketched to scale: a view of the model shows the model's own. The kind is switched off.", d.Why);
             Assert.True(d.CanTick && !d.Tick && !d.ByHand);
 
             // a picture and what was drawn again from it; a sketch the model's bridge replaced
@@ -299,7 +299,10 @@ namespace DCAutomate.Tests
             Assert.Contains("A grid AK drew: a view of the model shows the model's own.", whys);
             Assert.Contains("A section mark AK drew: a view of the model shows the model's own.", whys);
             Assert.Contains("A view title AK wrote: the viewport shows its own. The kind is switched off.", whys);
-            Assert.Contains("Content copied from another drawing: the kind is switched off.", whys);
+            Assert.Contains("Content copied from another drawing: a view of the model shows the model's own. The kind is switched off.", whys);
+            // only a view of the model leaves the bridge AK sketched to its kind: a drafting view draws it whatever the kind says
+            Assert.DoesNotContain("Bridge or ground sketched to scale: the kind is switched off.", whys);
+            Assert.DoesNotContain("Content copied from another drawing: the kind is switched off.", whys);
             Assert.DoesNotContain("Left out.", whys);                              // every markup that is out has its reason
         }
 

@@ -12,6 +12,7 @@ start       | midway | 1320x860     |
 sheet       | midway | 1320x860     | sheet:S-0031
 plan        | midway | 1320x860     | view:S-0031-V1; zoom:view
 section     | midway | 1320x860     | view:S-0031-V4; zoom:view
+outline     | midway | 1320x860     | view:S-0021-V4; zoom:view
 markup      | midway | 1320x860     | markup:S-0031/17; zoom:markup
 failed      | midway | 1320x860     | markup:S-0015/6; zoom:markup
 ticked      | midway | 1320x860     | markup:S-0011/16; zoom:markup

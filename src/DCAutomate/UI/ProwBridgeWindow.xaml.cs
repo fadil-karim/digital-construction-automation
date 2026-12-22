@@ -35,6 +35,8 @@ namespace DCAutomate.UI
     public partial class ProwBridgeWindow : Window
     {
         private const string NoModel = "No project is open in Revit.";
+        /// <summary>Under the three kinds: which of them a drafting view does not wait for.</summary>
+        private const string KindsHint = "A drafting view gets the first two anyway. Everything else is drawn unless you leave it out.";
         private const string NoModelLine =
             "No project is open in Revit: nothing can be built or drawn. The sheets can be read, and the exports and the hand-over page work.";
 
@@ -588,7 +590,7 @@ namespace DCAutomate.UI
             ChkSketch.IsChecked = _scan.Settings.Sketch;
             ChkSnapshots.IsChecked = _scan.Settings.Snapshots;
             ChkTitles.IsChecked = _scan.Settings.Titles;
-            TxtKinds.Text = model || !_scanned ? "Everything else is drawn unless you leave it out." : NoModel;
+            TxtKinds.Text = model || !_scanned ? KindsHint : NoModel;
             RefreshHandover();
             if (busy) StartTimer();
         }

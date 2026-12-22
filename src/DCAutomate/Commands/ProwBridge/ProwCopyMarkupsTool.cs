@@ -27,12 +27,15 @@ namespace DCAutomate.Commands
     /// dimensions the model); numbered and bulleted notes become Revit
     /// lists; lines take the standard line styles. Text, hatches, white boxes
     /// and solid fills take the types chosen - General Notes - (Opaque) and
-    /// White where the model has them. A sheet's notes outside its views are
-    /// offered on their own, and the title block's entries (number, title,
-    /// status) apart from them, unticked: the title block writes those from
-    /// the sheet's parameters. A note the sheet has already by hand or in a
-    /// legend (the safety box) is not doubled. Copying again replaces what
-    /// was copied from the same markups. One undo step.
+    /// White where the model has them. The bridge and ground sketched to scale
+    /// and the content copied from other drawings are drawn where ticked - and
+    /// always in a drafting view, where nothing else shows them. A sheet's
+    /// notes outside its views are offered on their own, and the title
+    /// block's entries (number, title, status) apart from them, unticked: the
+    /// title block writes those from the sheet's parameters. A note the sheet
+    /// has already by hand or in a legend (the safety box) is not doubled.
+    /// Copying again replaces what was copied from the same markups. One undo
+    /// step.
     /// </summary>
     /// <remarks>
     /// Not a ribbon button any more: the window opens it (ProwSession), and the
@@ -160,6 +163,8 @@ namespace DCAutomate.Commands
                 Sketch = settings.GetBool(ProwRevit.SETTINGS_SKETCH, false),
                 Snapshots = settings.GetBool(ProwRevit.SETTINGS_SNAPSHOTS, false),
                 Replace = settings.GetBool(ProwRevit.SETTINGS_REPLACE, true),
+                // a drafting view gets every line AK shows: nothing else shows the bridge there
+                Drafting = view is ViewDrafting,
             };
             List<string> textTypes, regionTypes;
             ProwTypeChoice.Init(Doc, settings, init, out textTypes, out regionTypes);
@@ -181,7 +186,7 @@ namespace DCAutomate.Commands
             catch (Exception)
             {
             }
-            var opts = new ProwPlan.Options { Titles = choice.Titles, Sketch = choice.Sketch, Snapshots = choice.Snapshots };
+            var opts = new ProwPlan.Options { Titles = choice.Titles, Sketch = choice.Sketch, Snapshots = choice.Snapshots, Drafting = choice.Drafting };
             Func<Prow.SheetDef, Prow.Element, bool> chosen = (s, e) => choice.Keys.Contains(KeyOf(s, e));
 
             // -----------------------------------------------------------------

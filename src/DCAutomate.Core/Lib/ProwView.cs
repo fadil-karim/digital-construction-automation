@@ -334,8 +334,11 @@ namespace DCAutomate.Lib
                 return (e.Mark == "grid" ? "A grid" : "A section mark") + " AK drew: a view of the model shows the model's own.";
             if (e.Category != "arrow" && Prow.ZoneOf(e) == Prow.Zone.TitleBlock) return "A field of the title block: the sheet's parameters say it.";
             if (e.ViewTitle && !scan.Settings.Titles) return "A view title AK wrote: the viewport shows its own. The kind is switched off.";
-            if (e.Category == "sketch" && !scan.Settings.Sketch) return "Bridge or ground sketched to scale: the kind is switched off.";
-            if (e.Category == "snapshot" && !scan.Settings.Snapshots) return "Content copied from another drawing: the kind is switched off.";
+            // in a drafting view these two are drawn whatever the kinds say, so this is a view of the model or the sheet
+            if (e.Category == "sketch" && !scan.Settings.Sketch)
+                return "Bridge or ground sketched to scale: " + (model ? "a view of the model shows the model's own. The" : "the") + " kind is switched off.";
+            if (e.Category == "snapshot" && !scan.Settings.Snapshots)
+                return "Content copied from another drawing: " + (model ? "a view of the model shows the model's own. The" : "the") + " kind is switched off.";
             return "Left out.";
         }
 

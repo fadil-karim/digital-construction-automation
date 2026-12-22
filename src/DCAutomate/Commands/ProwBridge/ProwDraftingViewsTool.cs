@@ -18,7 +18,10 @@ namespace DCAutomate.Commands
     /// the markups gives another.
     ///
     /// With "Draw each view's markups" the view gets its markups as Revit
-    /// annotation, its bottom-left corner at the view's origin: every note in
+    /// annotation, its bottom-left corner at the view's origin - every line
+    /// AK shows in it, the bridge and ground sketched to scale and the
+    /// content copied from other drawings included, because nothing else
+    /// shows them in a drafting view: every note in
     /// the text type chosen (General Notes - (Opaque) where the model has
     /// it), numbered and bulleted notes as Revit lists, hatches and white
     /// boxes in the filled region type chosen (White where the model has
@@ -86,8 +89,6 @@ namespace DCAutomate.Commands
             var init = new ProwViewsWindow.Choice
             {
                 Titles = settings.GetBool(ProwRevit.SETTINGS_TITLES, true),
-                Sketch = settings.GetBool(ProwRevit.SETTINGS_SKETCH, false),
-                Snapshots = settings.GetBool(ProwRevit.SETTINGS_SNAPSHOTS, false),
                 Draw = settings.GetBool(ProwRevit.SETTINGS_DRAW, true),
                 Place = settings.GetBool(ProwRevit.SETTINGS_PLACE, false),
             };
@@ -105,8 +106,6 @@ namespace DCAutomate.Commands
             {
                 settings[ProwRevit.SETTINGS_DRAFT_VIEWS] = new JArr(choice.Keys.OrderBy(k => k, StringComparer.Ordinal).Cast<object>());
                 settings[ProwRevit.SETTINGS_TITLES] = choice.Titles;
-                settings[ProwRevit.SETTINGS_SKETCH] = choice.Sketch;
-                settings[ProwRevit.SETTINGS_SNAPSHOTS] = choice.Snapshots;
                 settings[ProwRevit.SETTINGS_DRAW] = choice.Draw;
                 settings[ProwRevit.SETTINGS_PLACE] = choice.Place;
                 Config.SaveSettings(settings);
@@ -114,7 +113,9 @@ namespace DCAutomate.Commands
             catch (Exception)
             {
             }
-            var opts = new ProwPlan.Options { Titles = choice.Titles, Sketch = choice.Sketch, Snapshots = choice.Snapshots };
+            // a drafting view gets every line AK shows, the bridge and ground sketched to scale and the copied
+            // content included: the two kinds are not asked about here, and what Copy Markups saved for them stays
+            var opts = new ProwPlan.Options { Titles = choice.Titles, Drafting = choice.Drafting };
 
             // -----------------------------------------------------------------
             // 2. Make, draw and place

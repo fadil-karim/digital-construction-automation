@@ -476,14 +476,24 @@ namespace DCAutomate.Lib
         }
 
         /// <summary>
-        /// The options a place draws with: in a view of the model AK's grid
-        /// bubbles and section marks stay out - the model has its own. A view
-        /// with no home yet counts as what it will be.
+        /// What a place is to the rule (ProwPlan.Place). In a view of the
+        /// model AK's grid bubbles and section marks stay out - the model has
+        /// its own - and the bridge AK sketched is drawn only where that kind
+        /// is switched on. In a drafting view all of it is drawn: nothing
+        /// else shows it there. A view with no home yet counts as what it
+        /// will be; no view at all is the sheet itself.
         /// </summary>
+        public static ProwPlan.Place PlaceOf(ProwHome home, Prow.ViewDef view)
+        {
+            if (home == null && view == null) return ProwPlan.Place.Sheet;
+            bool model = home != null ? home.OfModel : view.OfModel;
+            return model ? ProwPlan.Place.Model : ProwPlan.Place.Drafting;
+        }
+
+        /// <summary>The options a place draws with (PlaceOf).</summary>
         public static ProwPlan.Options OptionsFor(ProwHome home, Prow.ViewDef view, ProwPlan.Options o)
         {
-            bool model = home != null ? home.OfModel : view != null && view.OfModel;
-            return o.WithMarks(!model);
+            return o.At(PlaceOf(home, view));
         }
 
         /// <summary>Whether a Revit view of this kind can be the home of a PRoW view of that kind.</summary>
@@ -517,7 +527,6 @@ namespace DCAutomate.Lib
             scan = scan ?? new ProwScan();
             var st = new ProwStatus();
             ProwPlan.Options o = scan.Settings.Options(scan.Choices);
-            ProwPlan.Options marksOn = o.WithMarks(true), marksOff = o.WithMarks(false);
             int noSheet = 0, toLineUp = 0, heights = 0;
             foreach (Prow.SheetDef sheet in data.Sheets)
             {
@@ -542,17 +551,15 @@ namespace DCAutomate.Lib
                 }
 
                 // every markup: where it goes, whether it is wanted there, whether it is there
-                Dictionary<Prow.Element, Prow.Element> notesOn = ProwPlan.NotesOfArrows(sheet, marksOn),
-                                                       notesOff = ProwPlan.NotesOfArrows(sheet, marksOff);
+                var places = new ProwPlan.Places(sheet, o);
                 var leaders = new List<KeyValuePair<Prow.Element, Prow.Element>>();
                 foreach (Prow.Element e in sheet.Elements)
                 {
                     string key = KeyOf(e, sheet, scan);
                     ProwViewStatus row;
                     if (!rows.TryGetValue(key, out row)) { st.Marks[e.Id] = ProwMark.None; continue; }
-                    bool marks = OptionsFor(row.Home, row.View, o).Marks;
                     Prow.Element note;
-                    ProwPlan.Fate fate = ProwPlan.FateOf(e, marks ? marksOn : marksOff, marks ? notesOn : notesOff, out note);
+                    ProwPlan.Fate fate = places.FateOf(e, PlaceOf(row.Home, row.View), out note);
                     if (fate == ProwPlan.Fate.Nothing) { st.Marks[e.Id] = ProwMark.None; continue; }
                     if (fate == ProwPlan.Fate.Out)
                     {
@@ -851,7 +858,7 @@ namespace DCAutomate.Lib
                 row.Actions.Add(new ProwAction
                 {
                     Id = "drafting", Label = "Draw it as a drafting view instead",
-                    Tip = "A drafting view with everything AK drew, not cut from the model - as this panel did before.",
+                    Tip = "A drafting view with everything AK drew, the bridge and ground AK sketched included - not cut from the model.",
                     Job = new ProwJob { Kind = ProwJobKind.BuildMissing, View = v.Id, How = "drafting" },
                 });
                 row.Actions.Add(toggle);
