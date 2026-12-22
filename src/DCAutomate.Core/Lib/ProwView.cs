@@ -137,6 +137,47 @@ namespace DCAutomate.Lib
             return s;
         }
 
+        /// <summary>
+        /// The colour of a row by how far it is (#rrggbb): green when it is
+        /// done, red where something can be built or drawn now, amber where
+        /// somebody has to do something first, grey when it is left out.
+        /// </summary>
+        public static string StepColour(ProwStep step)
+        {
+            switch (step)
+            {
+                case ProwStep.Done: return MarkColour(ProwMark.Done);
+                case ProwStep.Off: return MarkColour(ProwMark.Out);
+                case ProwStep.CanBuild:
+                case ProwStep.NeedsDrawing:
+                case ProwStep.NeedsPlacing: return MarkColour(ProwMark.Left);
+                default: return MarkColour(ProwMark.Waiting);
+            }
+        }
+
+        /// <summary>
+        /// A view's frame on the page as the window draws it: x0, y0, x1, y1
+        /// in PDF points with y down, from the view's rectangle in the Revit
+        /// data (millimetres, y up).
+        /// </summary>
+        public static double[] Frame(ProwBoard.SheetInfo sheet, Prow.ViewDef v)
+        {
+            if (sheet == null || v == null) return null;
+            return new[] { v.Rect.X0 / ProwBoard.PT, sheet.H - v.Rect.Y1 / ProwBoard.PT, v.Rect.X1 / ProwBoard.PT, sheet.H - v.Rect.Y0 / ProwBoard.PT };
+        }
+
+        /// <summary>"HTR-GHD-PR-BD-DR-S-0031 · New drawing · 299 markups · calibrated 1:20".</summary>
+        public static string SheetLine(ProwBoard.SheetInfo sheet)
+        {
+            if (sheet == null) return "";
+            ProwBoard.ExistingSheet ex = sheet.Existing;
+            string s = sheet.Number + " \u00b7 " +
+                       (ex == null ? "New drawing" : "Edit of \u201c" + ex.Title + "\u201d" + (string.IsNullOrEmpty(ex.Revision) ? "" : " " + ex.Revision)) +
+                       " \u00b7 " + (sheet.N > 0 ? N(sheet.N) + " markup" + (sheet.N == 1 ? "" : "s") : "no markups");
+            if (sheet.Scale.HasValue && sheet.Scale.Value >= 1) s += " \u00b7 calibrated 1:" + F(sheet.Scale.Value, "0.##");
+            return s;
+        }
+
         /// <summary>"12 / 40": drawn of wanted; "" where nothing is wanted.</summary>
         public static string Progress(ProwViewStatus row)
         {
@@ -581,16 +622,20 @@ namespace DCAutomate.Lib
 
         /// <summary>
         /// "412 line and region groups and 170 text lines on 6 layers · model
-        /// 1:20 · origin at the picked point · the drawn area only".
+        /// 1:20 · origin at the picked point · the drawn area only"; for a
+        /// view (<paramref name="view"/>) "… · origin at the view's base
+        /// point · what lies in the view only".
         /// </summary>
-        public static string ExportSummary(ExportCount c, double scale, bool pickedBase, bool area)
+        public static string ExportSummary(ExportCount c, double scale, bool pickedBase, bool area, bool view = false)
         {
-            if (c == null || !c.Any) return "Nothing to export: every layer is switched off, or the area is empty.";
+            if (c == null || !c.Any)
+                return view ? "Nothing to export: nothing of this view is on the layers that are on."
+                            : "Nothing to export: every layer is switched off, or the area is empty.";
             return N(c.Paths) + " line and region group" + (c.Paths == 1 ? "" : "s") + " and " + N(c.Texts) + " text line" + (c.Texts == 1 ? "" : "s") +
                    " on " + N(c.Layers) + " layer" + (c.Layers == 1 ? "" : "s") +
                    " \u00b7 " + (scale > 1 ? "model 1:" + F(scale, "0.##") : "sheet 1:1") +
-                   " \u00b7 origin at " + (pickedBase ? "the picked point" : "the sheet's bottom-left") +
-                   (area ? " \u00b7 the drawn area only" : "");
+                   " \u00b7 origin at " + (!pickedBase ? "the sheet's bottom-left" : view ? "the view's base point" : "the picked point") +
+                   (view ? " \u00b7 what lies in the view only" : area ? " \u00b7 the drawn area only" : "");
         }
 
         /// <summary>"Area 120.5 × 80.0 mm on the sheet."</summary>

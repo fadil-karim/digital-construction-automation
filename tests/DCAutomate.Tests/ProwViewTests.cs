@@ -113,6 +113,58 @@ namespace DCAutomate.Tests
             Assert.Equal("", ProwView.Progress(null));
         }
 
+        [Fact]
+        public void A_row_has_the_colour_of_how_far_it_is()
+        {
+            foreach (ProwStep step in (ProwStep[])Enum.GetValues(typeof(ProwStep)))
+                Assert.Matches("^#[0-9a-f]{6}$", ProwView.StepColour(step));
+            Assert.Equal(ProwView.MarkColour(ProwMark.Done), ProwView.StepColour(ProwStep.Done));
+            Assert.Equal(ProwView.MarkColour(ProwMark.Out), ProwView.StepColour(ProwStep.Off));
+            Assert.Equal(ProwView.MarkColour(ProwMark.Left), ProwView.StepColour(ProwStep.NeedsDrawing));
+            Assert.Equal(ProwView.MarkColour(ProwMark.Left), ProwView.StepColour(ProwStep.CanBuild));
+            Assert.Equal(ProwView.MarkColour(ProwMark.Left), ProwView.StepColour(ProwStep.NeedsPlacing));
+            Assert.Equal(ProwView.MarkColour(ProwMark.Waiting), ProwView.StepColour(ProwStep.NeedsHeight));
+            Assert.Equal(ProwView.MarkColour(ProwMark.Waiting), ProwView.StepColour(ProwStep.NeedsView));
+            Assert.Equal(ProwView.MarkColour(ProwMark.Waiting), ProwView.StepColour(ProwStep.NeedsSheet));
+        }
+
+        [Fact]
+        public void A_views_frame_is_where_the_exports_have_it()
+        {
+            int n = 0;
+            foreach (ProwBoard.SheetInfo info in Board.Value.Sheets)
+            {
+                Prow.SheetDef def = Data.Value.Sheet(info.Id);
+                foreach (ProwBoard.View v in Board.Value.Sheet(info.Id).Views)
+                {
+                    double[] f = ProwView.Frame(info, def.View(v.Id));
+                    Assert.NotNull(f);
+                    for (int i = 0; i < 4; i++) Assert.True(Math.Abs(f[i] - v.Rect[i]) < 0.05, v.Id + " " + i + ": " + f[i] + " and " + v.Rect[i]);
+                    n++;
+                }
+                // a part lies inside its view
+                foreach (Prow.ViewDef whole in def.Views)
+                    foreach (Prow.ViewDef part in whole.Parts)
+                    {
+                        double[] w = ProwView.Frame(info, whole), p = ProwView.Frame(info, part);
+                        Assert.True(p[0] >= w[0] - .05 && p[1] >= w[1] - .05 && p[2] <= w[2] + .05 && p[3] <= w[3] + .05, part.Id);
+                        Assert.True(p[2] > p[0] && p[3] > p[1], part.Id);
+                    }
+            }
+            Assert.True(n > 40, n.ToString());
+            Assert.Null(ProwView.Frame(null, Data.Value.Sheet("S-0031").Views[0]));
+            Assert.Null(ProwView.Frame(Board.Value.Info("S-0031"), null));
+        }
+
+        [Fact]
+        public void A_sheet_says_what_it_is_in_a_line()
+        {
+            Assert.Equal("HTR-GHD-PR-BD-DR-S-0031 \u00b7 New drawing \u00b7 299 markups \u00b7 calibrated 1:20", ProwView.SheetLine(Board.Value.Info("S-0031")));
+            Assert.Equal("HTR-GHD-PR-BD-DR-S-0010 \u00b7 Edit of \u201cGeneral arrangement\u201d P02 \u00b7 no markups", ProwView.SheetLine(Board.Value.Info("S-0010")));
+            Assert.Equal("HTR-GHD-PR-BD-DR-S-0021 \u00b7 Edit of \u201cSteelwork GA sheet 2\u201d \u00b7 472 markups \u00b7 calibrated 1:50", ProwView.SheetLine(Board.Value.Info("S-0021")));
+            Assert.Equal("", ProwView.SheetLine(null));
+        }
+
         // ------------------------------------------------------------ one markup
 
         [Theory]
@@ -532,6 +584,11 @@ namespace DCAutomate.Tests
                          " layers \u00b7 model 1:20 \u00b7 origin at the picked point \u00b7 the drawn area only", summary);
             Assert.EndsWith("sheet 1:1 \u00b7 origin at the sheet's bottom-left", ProwView.ExportSummary(all, 1, false, false));
             Assert.StartsWith("1 line and region group and 1 text line on 1 layer ", ProwView.ExportSummary(new ProwView.ExportCount { Paths = 1, Texts = 1, Layers = 1 }, 1, false, false));
+
+            // a view says so itself: its own base point, what lies in it
+            Assert.EndsWith("model 1:20 \u00b7 origin at the view's base point \u00b7 what lies in the view only", ProwView.ExportSummary(inView, 20, true, true, true));
+            Assert.EndsWith("sheet 1:1 \u00b7 origin at the sheet's bottom-left \u00b7 what lies in the view only", ProwView.ExportSummary(inView, 1, false, true, true));
+            Assert.StartsWith("Nothing to export: nothing of this view", ProwView.ExportSummary(none, 20, true, true, true));
         }
 
         [Fact]
