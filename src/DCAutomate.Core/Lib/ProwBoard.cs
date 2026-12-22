@@ -382,8 +382,8 @@ namespace DCAutomate.Lib
                     var one = new Hatch { Id = h.GetStr("id"), Name = h.GetStr("name"), What = h.GetStr("what"), Where = h.GetStr("where") };
                     foreach (JArr l in Arr(h, "lines"))
                     {
-                        one.Lines.Add(new[] { Prow.D(l[0]), Prow.D(l[1]), Prow.D(l[2]), Prow.D(l[3]), Prow.D(l[4]) });
-                        one.Dashes.Add(((JArr)l[5]).Select(Prow.D).ToArray());
+                        one.Lines.Add(new[] { Num(l[0]), Num(l[1]), Num(l[2]), Num(l[3]), Num(l[4]) });
+                        one.Dashes.Add(((JArr)l[5]).Select(Num).ToArray());
                     }
                     _hatches.Add(one);
                 }
@@ -409,6 +409,10 @@ namespace DCAutomate.Lib
         /// </summary>
         public static bool Included(Item it, ProwChoices choices)
         {
+            // the page: const o = (S.ovr[id] || {})[it.nm || it.i];
+            //           if (o === 'x') return false; if (o === 'i') return it.cat !== 'image'; return !it.ex && !it.sup;
+            // S.ovr goes by the markup's name in the PDF, the choices by its number on the sheet: the same
+            // thing while no two markups of a sheet share a name (ProwDxfTests holds the data to that).
             bool? say = choices != null ? choices.Of(it.Id, it.ViewId) : null;
             if (say == false) return false;
             if (say == true) return it.Category != "image";
@@ -422,7 +426,7 @@ namespace DCAutomate.Lib
             var info = new SheetInfo
             {
                 Id = r.GetStr("id"), File = r.GetStr("file"), Number = r.GetStr("number"), Title = r.GetStr("title"),
-                Status = r.GetStr("status", "new"), W = Prow.D(r.Get("w")), H = Prow.D(r.Get("h")), PxPt = Prow.D(r.Get("pxpt")),
+                Status = r.GetStr("status", "new"), W = Num(r.Get("w")), H = Num(r.Get("h")), PxPt = Num(r.Get("pxpt")),
                 Clean = r.GetStr("clean"), Marked = r.GetStr("marked"), Thumb = r.GetStr("thumb"), N = r.GetInt("n"),
                 Scale = DN(r.Get("scale")), Raw = r,
             };
@@ -464,7 +468,7 @@ namespace DCAutomate.Lib
                         break;
                 }
             }
-            sheet.Regions = sheet.Items.SelectMany(it => it.Paths).Select(p => p.RegionLayer).Where(l => l != null)
+            sheet.Regions = sheet.Items.SelectMany(it => it.Paths).Select(p => p.RegionLayer).Where(l => !string.IsNullOrEmpty(l))
                                  .Distinct().OrderBy(l => l, StringComparer.Ordinal).ToList();
             return sheet;
         }
@@ -473,20 +477,20 @@ namespace DCAutomate.Lib
         {
             var p = new Pattern
             {
-                Id = r.GetStr("id"), Name = r.GetStr("name"), X = Prow.D(r.Get("x")), Y = Prow.D(r.Get("y")),
-                W = Prow.D(r.Get("w")), H = Prow.D(r.Get("h")), Background = r.GetStr("bg"), Matrix = Nums(r.Get("m")),
+                Id = r.GetStr("id"), Name = r.GetStr("name"), X = Num(r.Get("x")), Y = Num(r.Get("y")),
+                W = Num(r.Get("w")), H = Num(r.Get("h")), Background = r.GetStr("bg"), Matrix = Nums(r.Get("m")),
             };
             foreach (JObj g in Arr(r, "g")) p.Paths.Add(ReadPath(g));
             JObj dxf = r.Get("dxf") as JObj;
             if (dxf != null)
             {
-                p.Dxf = new DxfPattern { Name = dxf.GetStr("name"), Scale = dxf.Get("scale") != null ? Prow.D(dxf.Get("scale")) : 1, Angle = Prow.D(dxf.Get("angle")) };
+                p.Dxf = new DxfPattern { Name = dxf.GetStr("name"), Scale = dxf.Get("scale") != null ? Num(dxf.Get("scale")) : 1, Angle = Num(dxf.Get("angle")) };
                 foreach (JArr l in Arr(dxf, "lines"))
                 {
                     p.Dxf.Lines.Add(new DxfLine
                     {
-                        Angle = Prow.D(l[0]), X = Prow.D(l[1]), Y = Prow.D(l[2]), StepX = Prow.D(l[3]), StepY = Prow.D(l[4]),
-                        Dashes = ((JArr)l[5]).Select(Prow.D).ToArray(),
+                        Angle = Num(l[0]), X = Num(l[1]), Y = Num(l[2]), StepX = Num(l[3]), StepY = Num(l[4]),
+                        Dashes = ((JArr)l[5]).Select(Num).ToArray(),
                     });
                 }
             }
@@ -497,7 +501,7 @@ namespace DCAutomate.Lib
         {
             return new Path
             {
-                D = g.GetStr("d", ""), Stroke = g.GetStr("s"), Fill = g.GetStr("f"), Width = Prow.D(g.Get("w")),
+                D = g.GetStr("d", ""), Stroke = g.GetStr("s"), Fill = g.GetStr("f"), Width = Num(g.Get("w")),
                 Layer = g.GetStr("l"), Role = g.GetStr("r"), RegionLayer = g.GetStr("rl"), PatternFill = g.GetStr("pf"),
                 FillRule = g.GetStr("fr"), Dash = Nums(g.Get("da")), Ellipse = Nums(g.Get("e")),
                 FillOpacity = DN(g.Get("fo")), StrokeOpacity = DN(g.Get("so")), Box = Nums(g.Get("bb")),
@@ -505,7 +509,9 @@ namespace DCAutomate.Lib
         }
 
         private static readonly Regex WhiteRx = new Regex("^#f[a-f0-9]f[a-f0-9]f[a-f0-9]$", RegexOptions.IgnoreCase);
-        private static readonly Regex MeasuredRx = new Regex(@"\d\s*(sq\s*)?(mm|m|cm)$");
+        // the page's /\d\s*(sq\s*)?(mm|m|cm)$/: its digits, its white space, and the very end of the text
+        private const string JsSpace = "[\\t\\n\\v\\f\\r \\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]";
+        private static readonly Regex MeasuredRx = new Regex("[0-9]" + JsSpace + "*(sq" + JsSpace + "*)?(mm|m|cm)\\z", RegexOptions.CultureInvariant);
 
         /// <summary>A colour so near white that it only hides what is under it (every channel above 249).</summary>
         public static bool NearWhite(string hex)
@@ -521,7 +527,7 @@ namespace DCAutomate.Lib
             var it = new Item
             {
                 SheetId = sheetId, I = r.GetInt("i"), Name = r.GetStr("nm"), Kind = r.GetStr("k", ""), Category = r.GetStr("cat", ""),
-                Layer = r.GetStr("lay"), Excluded = r.GetStr("ex"), Superseded = r.GetStr("sup"), ViewId = r.GetStr("v"),
+                Layer = r.GetStr("lay"), Excluded = Reason(r.Get("ex")), Superseded = Reason(r.Get("sup")), ViewId = r.GetStr("v"),
                 Mark = r.GetStr("mk"), ViewTitle = Py.Truthy(r.Get("vt")), Redrawn = Py.Truthy(r.Get("rd")),
                 Comment = r.GetStr("ct"), Box = Nums(r.Get("bb")), Rect = Nums(r.Get("rect")),
                 Author = r.GetStr("au", "") ?? "", Date = r.GetStr("dt", "") ?? "", PdfType = r.GetStr("t", "") ?? "",
@@ -535,28 +541,40 @@ namespace DCAutomate.Lib
             {
                 it.Texts.Add(new Text
                 {
-                    S = t.GetStr("s", ""), X = Prow.D(t.Get("x")), Y = Prow.D(t.Get("y")), Dx = Prow.D(t.Get("dx")), Dy = Prow.D(t.Get("dy")),
-                    Size = Prow.D(t.Get("z")), Font = t.GetStr("f", "sans"), FontName = t.GetStr("fn"), Colour = t.GetStr("c"),
-                    Width = Prow.D(t.Get("w")), WidthFactor = t.Get("wf") != null ? Prow.D(t.Get("wf")) : 1.0,
-                    Ascent = Prow.D(t.Get("asc")), Descent = Prow.D(t.Get("desc")), Layer = t.GetStr("l"),
+                    S = t.GetStr("s", ""), X = Num(t.Get("x")), Y = Num(t.Get("y")), Dx = Num(t.Get("dx")), Dy = Num(t.Get("dy")),
+                    Size = Num(t.Get("z")), Font = t.GetStr("f", "sans"), FontName = t.GetStr("fn"), Colour = t.GetStr("c"),
+                    Width = Num(t.Get("w")), WidthFactor = t.Get("wf") != null ? Num(t.Get("wf")) : 1.0,
+                    Ascent = Num(t.Get("asc")), Descent = Num(t.Get("desc")), Layer = t.GetStr("l"),
                 });
             }
+            // the page asks !g.pf, !g.s, !g.f: a colour or a pattern that is "" is none
             it.OnlyMask = it.Texts.Count == 0 && it.Category != "image" &&
-                          it.Paths.All(g => g.Role == "mask" || (g.PatternFill == null && (g.Stroke == null || NearWhite(g.Stroke)) &&
-                                                                 (g.Fill == null || NearWhite(g.Fill))));
+                          it.Paths.All(g => g.Role == "mask" || (string.IsNullOrEmpty(g.PatternFill) && (string.IsNullOrEmpty(g.Stroke) || NearWhite(g.Stroke)) &&
+                                                                 (string.IsNullOrEmpty(g.Fill) || NearWhite(g.Fill))));
             it.Label = LabelOf(it);
             return it;
         }
 
+        /// <summary>
+        /// The dashboard's own label, to the letter (its numbers and its idea
+        /// of white space are JavaScript's: Js).
+        /// </summary>
         private static string LabelOf(Item it)
         {
-            string size = Py.Fmt("{0} × {1} mm on sheet", ((it.Box[2] - it.Box[0]) * PT).ToString("F0", CultureInfo.InvariantCulture),
-                                 ((it.Box[3] - it.Box[1]) * PT).ToString("F0", CultureInfo.InvariantCulture));
-            string words = string.Join(" ", it.Texts.Select(t => t.S.Trim()).Where(s => s.Length > 0));
+            string size = Py.Fmt("{0} × {1} mm on sheet", Js.ToFixed((it.Box[2] - it.Box[0]) * PT, 0), Js.ToFixed((it.Box[3] - it.Box[1]) * PT, 0));
+            string words = string.Join(" ", it.Texts.Select(t => Js.Trim(t.S)).Where(s => s.Length > 0));
             string label = words.Length > 0 ? words
                 : !string.IsNullOrEmpty(it.Comment) && MeasuredRx.IsMatch(it.Comment) ? size + " · measured " + it.Comment
                 : !string.IsNullOrEmpty(it.Comment) ? it.Comment : size;
-            return Regex.Replace(label, @"\s+", " ").Trim();
+            var sb = new System.Text.StringBuilder(label.Length);
+            bool gap = false;                                           // .replace(/\s+/g, ' ').trim()
+            foreach (char c in label)
+            {
+                if (Js.IsSpace(c)) { gap = sb.Length > 0; continue; }
+                if (gap) { sb.Append(' '); gap = false; }
+                sb.Append(c);
+            }
+            return sb.ToString();
         }
 
         private static DxfTemplate ReadTemplate(JObj doc)
@@ -572,8 +590,8 @@ namespace DCAutomate.Lib
                     JArr at = (JArr)l[1], step = (JArr)l[2];
                     lines.Add(new DxfLine
                     {
-                        Angle = Prow.D(l[0]), X = Prow.D(at[0]), Y = Prow.D(at[1]), StepX = Prow.D(step[0]), StepY = Prow.D(step[1]),
-                        Dashes = ((JArr)l[3]).Select(Prow.D).ToArray(),
+                        Angle = Num(l[0]), X = Num(at[0]), Y = Num(at[1]), StepX = Num(step[0]), StepY = Num(step[1]),
+                        Dashes = ((JArr)l[3]).Select(Num).ToArray(),
                     });
                 }
                 t.Patterns[kv.Key] = lines;
@@ -620,12 +638,37 @@ namespace DCAutomate.Lib
             return a != null ? (IEnumerable<object>)a : new object[0];
         }
 
-        private static double? DN(object v) { return v == null ? (double?)null : Prow.D(v); }
+        /// <summary>
+        /// A number of the data. The data's numbers are short decimals, and a
+        /// browser reads each as the double nearest to it; .NET Framework's
+        /// reader (Revit 2022-2024) is a step off now and then, which
+        /// Js.OfDecimal15 puts right. On a runtime that reads exactly this
+        /// changes nothing (ProwDxfTests goes through every number of the
+        /// data to see that).
+        /// </summary>
+        private static double Num(object v) { return Js.OfDecimal15(Prow.D(v)); }
+
+        /// <summary>
+        /// The words of "ex" and "sup": null for what the page takes as "no"
+        /// (nothing, "", 0, false), so that null is the page's !it.ex.
+        /// </summary>
+        private static string Reason(object v)
+        {
+            if (v == null) return null;
+            string s = v as string;
+            if (s != null) return s.Length > 0 ? s : null;
+            if (v is bool) return (bool)v ? "true" : null;
+            if (v is JObj || v is JArr) return "yes";
+            double d = Prow.D(v);
+            return d == 0 || double.IsNaN(d) ? null : Js.Str(d);
+        }
+
+        private static double? DN(object v) { return v == null ? (double?)null : Num(v); }
 
         private static double[] Nums(object v)
         {
             JArr a = v as JArr;
-            return a == null ? null : a.Select(Prow.D).ToArray();
+            return a == null ? null : a.Select(Num).ToArray();
         }
     }
 }
