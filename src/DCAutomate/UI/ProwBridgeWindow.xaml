@@ -196,9 +196,14 @@
                             </Border>
                         </Grid>
 
-                        <!-- the exports of the sheet in front -->
-                        <ScrollViewer x:Name="PaneExport" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                            <StackPanel Margin="12,10,12,14">
+                        <!-- the exports of the sheet in front: what to write scrolls, the buttons that write it stay in sight -->
+                        <Grid x:Name="PaneExport" Visibility="Collapsed">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="*"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+                        <ScrollViewer x:Name="ScrollExport" Grid.Row="0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                            <StackPanel Margin="12,10,12,6">
                                 <TextBlock FontSize="14" FontWeight="SemiBold" Text="Export"/>
                                 <TextBlock x:Name="TxtExportSheet" Style="{StaticResource Note}" Margin="0,2,0,10" Text=""/>
 
@@ -258,24 +263,24 @@
                                     </StackPanel>
                                 </GroupBox>
 
-                                <TextBlock x:Name="TxtExportSum" TextWrapping="Wrap" Margin="0,0,0,8" Text=""/>
-                                <Button x:Name="BtnExportDxf" HorizontalAlignment="Left" Padding="12,5" FontWeight="SemiBold"
-                                        Content="Save the DXF file&#x2026;" Click="on_export_dxf"/>
-
-                                <GroupBox Header="Other files" Margin="0,16,0,8">
-                                    <StackPanel>
-                                        <TextBlock Style="{StaticResource Note}"
-                                                   Text="The words of every markup of every sheet as a list for a spreadsheet, and every hatch on the PDFs as a fill pattern file for Revit."/>
-                                        <WrapPanel Margin="0,8,0,0">
-                                            <Button x:Name="BtnExportCsv" Style="{StaticResource SmallButton}" Margin="0,0,6,4" Content="Save the text list&#x2026;" Click="on_export_csv"/>
-                                            <Button x:Name="BtnExportPat" Style="{StaticResource SmallButton}" Margin="0,0,0,4" Content="Save the hatch pattern file&#x2026;" Click="on_export_pat"/>
-                                        </WrapPanel>
-                                    </StackPanel>
-                                </GroupBox>
-
-                                <TextBlock x:Name="TxtExportMsg" TextWrapping="Wrap" Text=""/>
                             </StackPanel>
                         </ScrollViewer>
+                            <Border Grid.Row="1" BorderBrush="#DDDDDD" BorderThickness="0,1,0,0" Background="#FAFAFA" Padding="12,8,12,10">
+                                <StackPanel>
+                                    <TextBlock x:Name="TxtExportSum" TextWrapping="Wrap" Margin="0,0,0,7" Text=""/>
+                                    <Button x:Name="BtnExportDxf" HorizontalAlignment="Left" Padding="12,5" FontWeight="SemiBold"
+                                            Content="Save the DXF file&#x2026;" Click="on_export_dxf"/>
+                                    <TextBlock Style="{StaticResource Note}" Margin="0,10,0,4" Text="Other files"/>
+                                    <WrapPanel>
+                                        <Button x:Name="BtnExportCsv" Style="{StaticResource SmallButton}" Margin="0,0,6,4" Content="Save the text list&#x2026;" Click="on_export_csv"
+                                                ToolTip="The words of every markup of every sheet, as a list for a spreadsheet (CSV)."/>
+                                        <Button x:Name="BtnExportPat" Style="{StaticResource SmallButton}" Margin="0,0,0,4" Content="Save the hatch pattern file&#x2026;" Click="on_export_pat"
+                                                ToolTip="Every hatch on the PDFs as a fill pattern file for Revit."/>
+                                    </WrapPanel>
+                                    <TextBlock x:Name="TxtExportMsg" TextWrapping="Wrap" Margin="0,4,0,0" Text="" Visibility="Collapsed"/>
+                                </StackPanel>
+                            </Border>
+                        </Grid>
                     </Grid>
                 </Border>
             </Grid>

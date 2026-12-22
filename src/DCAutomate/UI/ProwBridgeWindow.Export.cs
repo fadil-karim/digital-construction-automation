@@ -54,7 +54,11 @@ namespace DCAutomate.UI
                         CmbView.Items.Add(new ComboBoxItem { Content = v.Title + ScaleOf(v.Scale), Tag = v.Id });
                 _exScale = _info != null && _info.Scale.HasValue && _info.Scale.Value >= 1 ? _info.Scale.Value : 1;
                 TxtScale.Text = _exScale.ToString("0.##", CultureInfo.InvariantCulture);
-                if (TxtExportMsg != null) TxtExportMsg.Text = "";
+                if (TxtExportMsg != null)
+                {
+                    TxtExportMsg.Text = "";
+                    TxtExportMsg.Visibility = Visibility.Collapsed;
+                }
             }
             finally { _filling = false; }
             if (_exScope == "view")
@@ -445,6 +449,7 @@ namespace DCAutomate.UI
         {
             TxtExportMsg.Text = text ?? "";
             TxtExportMsg.Foreground = ProwUi.Brush(ok ? ProwUi.Ink : ProwUi.Red);
+            TxtExportMsg.Visibility = string.IsNullOrEmpty(text) ? Visibility.Collapsed : Visibility.Visible;      // it takes no room under the buttons while it says nothing
             Say(text, ok, report, "the export");
         }
 

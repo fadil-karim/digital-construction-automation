@@ -884,7 +884,7 @@ namespace DCAutomate.UI
                     break;
                 case "scroll":
                 {
-                    ScrollViewer list = _page == "handover" ? PaneHandover : _page == "export" ? PaneExport : ScrollViews;
+                    ScrollViewer list = _page == "handover" ? PaneHandover : _page == "export" ? ScrollExport : ScrollViews;
                     list.UpdateLayout();
                     double to;
                     if (low == "end") list.ScrollToEnd();
