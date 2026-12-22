@@ -1,0 +1,46 @@
+v1.10 is out. PRoW Bridge is now one button and one window, and the browser dashboard is gone.
+
+The pictures above are the real window, run on the Windows build server against a made-up model, so the numbers in them aren't yours.
+
+**What's in it**
+
+- **A window that stays open beside Revit.** Sheets down the left with what's left on each. The marked-up sheet in the middle: wheel to zoom, drag to move. The sheet's views on the right, each with a button for what it needs next. The top line says how far along you are and what only you can do.
+- **Build what's missing.** One click and one undo. It makes the missing drafting views, cuts the sections that are ready, makes the hatches, draws every markup that isn't drawn yet and puts every view on its sheet.
+- **Lining up.** Put your plan on its sheet, or just open it, and press *Line up*. It goes by AK's grids, moves your plan to where AK drew it unless it's pinned, and draws the markups on top. Your scale and crop are never touched. If the grids can't settle it, you click two points in the window and the same two in Revit.
+- **Real sections.** Once a plan is lined up, A-A, B-B and C-C get *Build section*: cut on AK's mark, looking the way the arrows point, at AK's 1:20, named in caps. Then *Set height…*: one click on AK's sketch and the same point in Revit. The section is cropped, placed where AK drew it and gets everything AK drew on top. The drafting view it replaces comes off the sheet and stays in the model.
+- **No mark from AK?** Use *Pick the cut…*, as for Section A on S-0030: click the two ends, then the side it looks at. Marks on a section build the same way once that section has its height.
+- **Leaving things out.** Click a markup and untick *Draw this*, or untick a whole view. The ticks are kept in the model.
+- **Hatches.** The first build makes the 25 fill patterns and a region type for each, so there's nothing to import.
+- **Export and Hand-over pages.** The DXF export, the text list (CSV), the pattern file, the register and the checks from the dashboard.
+
+The four old dialogs are under *More*. If the window ever fails to open, the button offers them instead.
+
+**To get it:** *DCAutomate > Install Update*, restart Revit, click *PRoW Bridge*. Your v1.9 drafting views carry on as they are, and nothing gets drawn twice.
+
+**Ask AK about these.** I found them in the marks:
+
+1. **Section A-A, both abutments:** it's drawn as seen from the opposite side to the arrows on the plan. I build it to match the drawing. If the arrows are right, flip the section in Revit.
+2. **Section C-C, both abutments:** the mark is about 200 past the end of the abutment, so it looks at that end from outside. Drag the section line in if it should cut.
+3. **S-0032:** its three sections are titled WEST ABUTMENT on the north abutment's sheet, so that's what they get named.
+4. **S-0033, east abutment joint plan:** the grid bubble says BA. I treat it as BB.
+
+**Checked:** it builds for all six Revit years with no warnings, and the 2,865 tests pass on Linux and on Windows. The real window opens on the build server and I went through all of its pictures. The DXF files and the text list come out byte for byte as the dashboard saved them. All 45 dialogs load in every build and the three installer trials pass. The release carries `DCAutomate-Setup.exe`, `DCAutomate.zip`, `DCAccelerate.zip` and `DCForge.zip`.
+
+**Not checked: none of this has run in Revit.** That's the whole Revit side of a new window, so treat the first go as the test and expect something to need fixing. Each thing it does is one undo step, and a copy of the model is the safe place to start. Try these in order:
+
+1. The window opens, and its totals match what v1.9 already drew.
+2. *Line up* on one plan. Do the markups land on the model?
+3. *Build section* on A-A, then *Set height…*. Is it in the right place, the right way round and on the sheet?
+4. *Build what's missing on this sheet* on one sheet, before the big button.
+5. One hatch against the PDF.
+
+If something's off, send me a photo or the text from *Show the report* > *Copy*. The full list is in `docs/REVIT-CHECKLIST.md`.
+
+**Still parked, as you asked:** loading a PDF in the window yourself, and filling in AK's XXX levels and N/E coordinates. Say when.
+
+The release text:
+
+```
+Tag: v1.10  —  Title: PRoW Bridge becomes one window that builds real sections
+Description: PRoW Bridge is now one window that stays open beside Revit: it shows every marked-up sheet and what is still left to draw, and builds whatever needs no click from you in a single step. Put a plan on its sheet and the window lines it up with the engineer's drawing by the grids, then cuts the sections marked on it - or on a section - as real Revit sections: named, at the scale they were drawn and, after one click for the height, placed where they were drawn with the engineer's lines, hatches, notes and dimensions on top. The browser dashboard is gone; its DXF export, text list and hand-over checks live in the window now, and the hatches come in as proper Revit fill patterns.
+```
