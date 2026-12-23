@@ -476,17 +476,33 @@ namespace DCAutomate.Lib
                 }, 1.0, Py.Fmt("on sheet {0} where they are on the PDF", sheet.SheetNumber));
             }
 
-            /// <summary>In a view on a sheet: through its viewport, so the markups land where they are on the PDF.</summary>
-            public static Mapper ForViewport(Document doc, View view, Viewport vp, ViewSheet sheet)
+            /// <summary>
+            /// In a view on a sheet: through its viewport, so the markups land
+            /// where they are on the PDF. The markups of a view built at another
+            /// scale than it is sketched at (<paramref name="of"/>) are true to
+            /// the model instead, about the middle of where that view is on the PDF.
+            /// </summary>
+            public static Mapper ForViewport(Document doc, View view, Viewport vp, ViewSheet sheet, Prow.ViewDef of = null)
             {
                 P o = PageOrigin(doc, sheet);
                 SheetProjection proj = ProjectionOf(doc, view, vp);
+                string nearly = SheetProjection.Exact ? "" : " (as near as Revit 2022 tells: check them against the PDF)";
+                if (of != null && of.Rescaled && view.Scale > 0)
+                {
+                    P c = of.Rect.Centre;
+                    double k = of.DrawScale / view.Scale;
+                    return new Mapper(p =>
+                    {
+                        P s = Prow.ToSheet(c + (p - c) * k, o);
+                        return proj.ToModel(new XYZ(s.X, s.Y, 0));
+                    }, of.DrawScale, Py.Fmt("through the view's viewport on sheet {0}, true to the model about the middle of where {1} is on the PDF{2}",
+                                            sheet.SheetNumber, of.Id, nearly));
+                }
                 return new Mapper(p =>
                 {
                     P s = Prow.ToSheet(p, o);
                     return proj.ToModel(new XYZ(s.X, s.Y, 0));
-                }, view.Scale, Py.Fmt("through the view's viewport on sheet {0}, where they are on the PDF{1}", sheet.SheetNumber,
-                                      SheetProjection.Exact ? "" : " (as near as Revit 2022 tells: check them against the PDF)"));
+                }, view.Scale, Py.Fmt("through the view's viewport on sheet {0}, where they are on the PDF{1}", sheet.SheetNumber, nearly));
             }
 
             /// <summary>In a view of its own: a paper point at the view's origin, the drawing at a scale.</summary>
@@ -1932,19 +1948,26 @@ namespace DCAutomate.Lib
 
         /// <summary>
         /// Paper to a drafting view made for a PRoW view: the view's corner
-        /// at the view's origin, the drawing at the view's scale (its exact
-        /// one while the view keeps the scale it was made with).
+        /// at the view's origin, the drawing at the scale
+        /// <see cref="Prow.ViewDef.MapScale"/> gives for the view's (the exact
+        /// scale of the sketch while the view keeps the scale it was made
+        /// with). A view built at another scale than it is sketched at is
+        /// true to the model at any scale, larger or smaller than on the PDF
+        /// about its middle (<see cref="Prow.ViewDef.DraftingOrigin"/>).
         /// </summary>
         public static Mapper DraftingMapper(View view, Prow.ViewDef vd)
         {
-            double scale = view.Scale == vd.RevitScale ? vd.DrawScale : view.Scale;
-            return Mapper.Local(view, vd.Origin, scale, Py.Fmt("with the view's corner at its origin, 1:{0}", view.Scale));
+            return Mapper.Local(view, vd.DraftingOrigin, vd.MapScale(view.Scale),
+                                Py.Fmt("with the view's corner at its origin, 1:{0}", view.Scale));
         }
 
         /// <summary>
         /// Place a drafting view on its sheet where the PRoW view is on the
         /// PDF: the viewport goes on, then moves so the view's corner lands
-        /// on the page's. Needs an open transaction.
+        /// on the page's. A view built at another scale than it is sketched
+        /// at - S-0033's joint plans, S-0030's section - is larger or smaller
+        /// than on the PDF and goes by its middle instead, so that it stays
+        /// centred on its place. Needs an open transaction.
         /// </summary>
         public static Viewport PlaceInPlace(Document doc, ViewSheet sheet, View view, Prow.ViewDef vd, Mapper local)
         {
@@ -1955,8 +1978,8 @@ namespace DCAutomate.Lib
             doc.Regenerate();
             try
             {
-                XYZ at = ProjectionOf(doc, view, vp).ToSheet(local.At(vd.Origin));
-                P want = Prow.ToSheet(vd.Origin, page);
+                XYZ at = ProjectionOf(doc, view, vp).ToSheet(local.At(vd.SheetAnchor));
+                P want = Prow.ToSheet(vd.SheetAnchor, page);
                 var move = new XYZ(want.X - at.X, want.Y - at.Y, 0);
                 if (!move.IsZeroLength()) ElementTransformUtils.MoveElement(doc, vp.Id, move);
             }
@@ -1984,7 +2007,8 @@ namespace DCAutomate.Lib
         /// Put a drafting view made for a PRoW view on its drawing's sheet,
         /// where the view is on the PDF; what happened, in words. A view the
         /// markups were drawn in goes by its corner, which is the view's
-        /// origin; any other - drawn by hand - is centred on where the view
+        /// origin (by its middle where it is not the size it has on the
+        /// PDF); any other - drawn by hand - is centred on where the view
         /// is on the PDF. A view already on a sheet stays where it is. Needs
         /// an open transaction.
         /// </summary>

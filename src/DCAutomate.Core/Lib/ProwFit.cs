@@ -457,16 +457,20 @@ namespace DCAutomate.Lib
         /// A view that is on its sheet as the PDF shows it: the model points
         /// that a point of the page, the point one foot of paper to its right
         /// and the point one foot above it fall on through the viewport. Null
-        /// where they do not say (a view seen edge on).
+        /// where they do not say (a view seen edge on). A view built at
+        /// another scale than it is sketched at is not on its sheet as the
+        /// PDF shows it: with <paramref name="trueScale"/> the page lies on the
+        /// model at that scale about the point given, true to the model.
         /// </summary>
-        public static Record ByPlaced(string viewId, P page, V3 at, V3 right, V3 up)
+        public static Record ByPlaced(string viewId, P page, V3 at, V3 right, V3 up, double trueScale = 0)
         {
             V3 dx = right - at, dy = up - at;
             double sx = dx.Length, sy = dy.Length;
             if (sx < 1e-9 || sy < 1e-9) return null;
             return new Record
             {
-                View = viewId, P0 = page, M0 = at, X = dx.Unit, Y = dy.Unit, Scale = (sx + sy) / 2, By = "its place on the sheet", HeightSet = true,
+                View = viewId, P0 = page, M0 = at, X = dx.Unit, Y = dy.Unit, Scale = trueScale > 0 ? trueScale : (sx + sy) / 2,
+                By = "its place on the sheet", HeightSet = true,
             };
         }
 

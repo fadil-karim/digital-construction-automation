@@ -176,8 +176,10 @@ namespace DCAutomate.Lib
             try
             {
                 doc.Regenerate();
-                XYZ at = ProwRevit.ProjectionOf(doc, view, vp).ToSheet(ProwRevit.Xyz(rec.M0));
-                P want = Prow.ToSheet(rec.P0, page);
+                // a view that is not the size it has on the PDF stays about the middle of its place there
+                P anchor = vd.Rescaled ? vd.Rect.Centre : rec.P0;
+                XYZ at = ProwRevit.ProjectionOf(doc, view, vp).ToSheet(ProwRevit.Xyz(rec.At(anchor)));
+                P want = Prow.ToSheet(anchor, page);
                 var move = new XYZ(want.X - at.X, want.Y - at.Y, 0);
                 moved = move.GetLength() * Prow.MmPerFoot;
                 if (!move.IsZeroLength()) ElementTransformUtils.MoveElement(doc, vp.Id, move);
@@ -312,7 +314,8 @@ namespace DCAutomate.Lib
                 ProwRevit.SheetProjection proj = ProwRevit.ProjectionOf(j.Doc, view, vp);
                 P page = vd.Rect.Centre, s = Prow.ToSheet(page, ProwRevit.PageOrigin(j.Doc, sheet));
                 XYZ at = proj.ToModel(new XYZ(s.X, s.Y, 0)), right = proj.ToModel(new XYZ(s.X + 1, s.Y, 0)), up = proj.ToModel(new XYZ(s.X, s.Y + 1, 0));
-                ProwFit.Record rec = ProwFit.ByPlaced(vd.Id, page, OnPlane(at, frame), OnPlane(right, frame), OnPlane(up, frame));
+                ProwFit.Record rec = ProwFit.ByPlaced(vd.Id, page, OnPlane(at, frame), OnPlane(right, frame), OnPlane(up, frame),
+                                                      vd.Rescaled ? vd.DrawScale : 0);
                 if (rec == null) whyNot = "Revit does not say how '" + view.Name + "' lies on the sheet";
                 return rec;
             }
@@ -426,8 +429,12 @@ namespace DCAutomate.Lib
                 {
                     rec = ByPlaced(j, sd, vd, view, frame, out notPlaced);
                     if (rec != null)
-                        says.Add("It was lined up by where it is on the sheet: the markups land where they are on the PDF. " +
-                                 "If the view is not where AK drew it, line it up by clicking instead." +
+                        says.Add((vd.Rescaled
+                                     ? "It was lined up by where it is on the sheet: the middle of AK's drawing is taken to lie on the middle of its " +
+                                       "place on the PDF, and the markups are drawn true to the model, not at the size AK sketched them. " +
+                                       "If they do not lie on the model, line it up by clicking instead."
+                                     : "It was lined up by where it is on the sheet: the markups land where they are on the PDF. " +
+                                       "If the view is not where AK drew it, line it up by clicking instead.") +
                                  (ProwRevit.SheetProjection.Exact ? "" : " Revit 2022 tells its place only roughly: check it against the PDF."));
                 }
                 if (rec == null)

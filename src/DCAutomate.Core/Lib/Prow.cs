@@ -276,20 +276,79 @@ namespace DCAutomate.Lib
             public double? Scale;
             /// <summary>The scale its title gives, where the view is drawn at another one (S-0031's 1:25 sections are 1:20 on the sheet).</summary>
             public double? TitleScale;
+            /// <summary>
+            /// The scale a drafting view or a section of it is made at, where it is
+            /// sketched at no drawing scale: S-0033's joint plans are S-0031's at
+            /// 86.6 % (Scale 23.094, built 1:20) and S-0030's section is sketched
+            /// 1:54.25 under a title that says 1:100. Scale stays what turns the
+            /// page's millimetres into the model's.
+            /// </summary>
+            public double? BuildScale;
             /// <summary>The scale its dimensions measure true at, where that is not their own calibration.</summary>
             public double? Measure;
             /// <summary>The paper point that is 0,0 in the view.</summary>
             public P Origin;
             public HashSet<string> TitleElements = new HashSet<string>(StringComparer.Ordinal);
 
-            /// <summary>The scale a drafting view of it gets: the view's, rounded; 100 where it has none.</summary>
+            /// <summary>
+            /// Built at another scale than it is sketched at (<see cref="BuildScale"/>):
+            /// true to the model whatever scale its Revit view stands at, so larger
+            /// or smaller than on the PDF, about the middle of the view.
+            /// </summary>
+            public bool Rescaled { get { return BuildScale.HasValue && BuildScale.Value >= 1; } }
+
+            /// <summary>
+            /// The scale a drafting view of it gets: the one it is to be built at
+            /// where the data gives one, else the view's, rounded; 100 where it has none.
+            /// </summary>
             public int RevitScale
             {
-                get { return Scale.HasValue && Scale.Value >= 1 ? (int)Math.Round(Scale.Value) : 100; }
+                get
+                {
+                    if (Rescaled) return (int)Math.Round(BuildScale.Value);
+                    return Scale.HasValue && Scale.Value >= 1 ? (int)Math.Round(Scale.Value) : 100;
+                }
             }
 
             /// <summary>Model mm per paper mm in the drafting view: the exact scale (S-0015 keeps 113.32).</summary>
             public double DrawScale { get { return Scale.HasValue && Scale.Value >= 1 ? Scale.Value : RevitScale; } }
+
+            /// <summary>
+            /// Model mm per paper mm for a drafting view of it that stands at
+            /// 1:<paramref name="viewScale"/>: the exact scale of the sketch while
+            /// the view keeps the scale it was made with; at another scale the
+            /// markups keep their place on paper. A view built at another scale
+            /// than it is sketched at has no place on paper to keep and is true to
+            /// the model at any scale.
+            /// </summary>
+            public double MapScale(int viewScale)
+            {
+                return Rescaled || viewScale == RevitScale ? DrawScale : viewScale;
+            }
+
+            /// <summary>
+            /// The paper point that is 0,0 in a drafting view of it: the view's
+            /// origin. A view built at another scale than it is sketched at comes
+            /// out larger or smaller than on the PDF about the middle of the view,
+            /// which stays where a view drawn at the size of the PDF has it - so
+            /// such a view keeps its place on a sheet it is on already.
+            /// </summary>
+            public P DraftingOrigin
+            {
+                get
+                {
+                    if (!Rescaled) return Origin;
+                    P c = Rect.Centre;
+                    return c - (c - Origin) * (RevitScale / DrawScale);
+                }
+            }
+
+            /// <summary>
+            /// The paper point by which a drafting view of it is put on its sheet:
+            /// the view's corner, or the middle of a view that is not the size it
+            /// has on the PDF.
+            /// </summary>
+            public P SheetAnchor { get { return Rescaled ? Rect.Centre : Origin; } }
 
             /// <summary>The drafting view's name, in capitals: "S-0031 - WEST ABUTMENT SECTION A-A".</summary>
             public string Name { get { return ViewName(SheetId, Title); } }
@@ -986,7 +1045,7 @@ namespace DCAutomate.Lib
         /// </summary>
         public static P ToDrafting(P paper, ViewDef view)
         {
-            return (paper - view.Origin) * (view.DrawScale / MmPerFoot);
+            return (paper - view.DraftingOrigin) * (view.DrawScale / MmPerFoot);
         }
 
         /// <summary>
@@ -1113,6 +1172,7 @@ namespace DCAutomate.Lib
                     Id = v.GetStr("id"), SheetId = sheet.Id, Title = v.GetStr("title"), Note = v.GetStr("note", ""),
                     Rect = new Box(D(r[0]), D(r[1]), D(r[2]), D(r[3])),
                     Scale = DN(v.Get("scale")), TitleScale = DN(v.Get("title_scale")), Measure = DN(v.Get("measure")),
+                    BuildScale = DN(v.Get("build_scale")),
                 };
                 JArr o = v.Get("origin_mm") as JArr;
                 view.Origin = o != null ? Pt(o) : new P(view.Rect.X0, view.Rect.Y0);
@@ -1136,6 +1196,7 @@ namespace DCAutomate.Lib
                         Id = p.GetStr("id"), SheetId = sheet.Id, Title = p.GetStr("title"), Note = "", PartOf = view.Id,
                         Kind = view.Kind, Rect = new Box(D(pr[0]), D(pr[1]), D(pr[2]), D(pr[3])),
                         Scale = view.Scale, TitleScale = view.TitleScale, Measure = view.Measure,
+                        BuildScale = view.BuildScale,
                     };
                     part.Origin = new P(part.Rect.X0, part.Rect.Y0);
                     part.Grids = LoadGrids(p);

@@ -242,23 +242,22 @@ namespace DCAutomate.Commands
                                         Prow.DataSet data, HashSet<string> keys)
         {
             if (sheet != null) return ProwRevit.Mapper.ForSheet(Doc, sheet);
+            List<Prow.ViewDef> ticked = data.Sheets.SelectMany(s => s.Views).Where(v => keys.Contains(v.Id)).ToList();
+            Prow.ViewDef reference = named ?? (ticked.Count == 1 && !keys.Any(Outside) ? ticked[0] : null);
             if (vp != null && hostSheet != null)
             {
                 try
                 {
-                    return ProwRevit.Mapper.ForViewport(Doc, view, vp, hostSheet);
+                    return ProwRevit.Mapper.ForViewport(Doc, view, vp, hostSheet, reference);
                 }
                 catch (Exception)
                 {
                     // a view Revit gives no projection for: as if on no sheet
                 }
             }
-            List<Prow.ViewDef> ticked = data.Sheets.SelectMany(s => s.Views).Where(v => keys.Contains(v.Id)).ToList();
-            Prow.ViewDef reference = named ?? (ticked.Count == 1 && !keys.Any(Outside) ? ticked[0] : null);
             if (reference != null)
             {
-                double scale = view.Scale == reference.RevitScale ? reference.DrawScale : view.Scale;
-                return ProwRevit.Mapper.Local(view, reference.Origin, scale,
+                return ProwRevit.Mapper.Local(view, reference.DraftingOrigin, reference.MapScale(view.Scale),
                                               Py.Fmt("with the corner of {0} at the view's origin, 1:{1}", reference.Id, view.Scale));
             }
             return ProwRevit.Mapper.Local(view, new P(0, 0), view.Scale,
