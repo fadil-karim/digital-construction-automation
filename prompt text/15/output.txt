@@ -1,0 +1,65 @@
+v1.14 is out with its four files. The plan views now stand on the model.
+
+**How I read it**
+
+I took the model as right and corrected the plans to it. The model I have is the IFC from your markups zip, written by Revit on 21 December (its 230th save). If yours has moved on since, send me a fresh IFC export and I'll run it again.
+
+**What was off, and what I did**
+
+- **S-0033, both joint plans.** The worst ones. AK copied the S-0031 and S-0032 plans in at 86.6% and measured them as 1:20, so 950 read 823 and 5,400 read 4,676. They now read 950, 5,400, 1,000, 700, 650, 350 and 300, and they build true at 1:20. On the west plan the three joint plates sat 60 to 170 mm out. They're where AK's typed 1550, 1550 and 3300 put them, and those three are real dimensions now.
+- **S-0030, layout plan.** It wasn't to any one scale: each abutment was about 1:32, but the two stood only half as far apart as that scale needs. I redrew it from the model at 1:100, with the model's grids and its three gabion walls. Section A under it was sketched at about 1:54 under a 1:100 title. It now builds at 1:100, so each abutment sits under its own on the plan.
+- **S-0040, pile layout.** The 435 from truss line to pile centre is 450. Four dimensions.
+- **S-0032.** One 945 is 950.
+- **S-0011, plinth detail.** Two dimensions without a figure measured 245 and 348. They measure 250 and 350.
+- **The rest of S-0031, S-0032, S-0040 and S-0011.** Already to scale, within 11 mm of the model. Corners and dimension ends now sit exactly on the lines, so every dimension measures what it says.
+
+286 markups moved in all. Click one that moved 5 mm or more, or reads differently, and the panel shows what the PDF had under *Moved*. Tick *PDF as marked up* to see the page as AK left it.
+
+**B1 and B2 are swapped on AK's plans**
+
+On AK's plans the north truss line is B1. In the model, and in AK's own sections, north is B2. I followed the model and renamed the bubbles.
+
+- In v1.13 this made a plan lined up by its grids land turned half round, and section A-A cut at the mirrored spot. That's fixed. If you lined a plan up by its grids in v1.13, use *Forget this view* and line it up again. Lined up by clicking or by its place on the sheet, it was fine.
+- One for AK: the bearing plan on S-0011 has the fixed bearing (1.6) and the guided one (1.2) on that north line. If AK set them out by the name B1, they belong on the other truss line.
+- If it's the model that's wrong, tell me and I'll flip it back.
+
+**Left as AK drew it**
+
+These differ from the model but look deliberate, so I didn't change them. They're listed under *Hand-over and checks*.
+
+- Deck 3,300 wide. The model has 3,280.
+- End beams RHS 200x100x16 on S-0033's joint details. The model has UB254x146x43.
+- 1,556 from the underside of the pile cap to the top of the wall on the abutment sections. The model has 1,545 west and 1,211 east.
+- Plinths, bearing plates and joint plates. The model has none, so they follow AK's figures.
+- The wall south of the east abutment on S-0030. The model has no gabion wall there.
+- The model's east abutment sits 3.5 mm nearer the span than AK's 350 and 650 from grid BB. The plans keep AK's.
+
+I left the sections alone, since you said plans. Say so and I'll put them on the model's levels too.
+
+**In Revit**
+
+- Views you already built: *Draw again* on the view's row.
+- S-0033's two plans come out 15% bigger than on the PDF. They grow from their middle, so the top section mark ends about 5 mm from the sheet edge and the east plan touches the notes column. Nudge them down or set the views to 1:25. They stay true at any scale.
+- S-0030's section comes out a bit over half its PDF size. Its notes keep their size, so they sit closer together.
+- The window still shows those three views at the PDF's size.
+
+**To get it**
+
+*DCAutomate > Install Update*, then restart Revit.
+
+**Not tested in Revit**
+
+It builds for all six Revit years and passes 2,913 tests. Eleven of them hold the plans to the model file: every abutment corner, pile and figure. The build server opened the real window and I looked at its pictures of the corrected plans. Please look at these in Revit:
+
+1. S-0033's joint plans: do the dimensions read 950 and 5400 as plain Revit dimensions?
+2. Line S-0031's plan up by its grids. Is AK's back wall on the model's, with the plinths towards the span?
+3. S-0030: does the plan sit on the model, and the section under the plan?
+
+The release text:
+
+```
+Tag: v1.14  —  Title: The plans now stand on the model's lines
+Description: The plan views the engineer sketched by eye are corrected to the Revit model: corners and dimension ends sit on the model's lines, figures that were only indicative read what the model has, the joint plans that were a shrunken copy build true at 1:20 and the layout plan is drawn again from the model at 1:100. The grid bubbles B1 and B2 carry the model's names, so a plan lined up by its grids lands the right way round, and every markup that moved says what the PDF had when you click it. What looks deliberate is left as drawn and listed among the checks.
+```
+
+Still open from before: want me to redraw the piling rig on S-0015 as line work, the way I did the other pasted details?
