@@ -17,6 +17,10 @@ What it does, and nothing else:
   * hatches.py: gives every hatch its true lines and writes them as a Revit pattern file
     (revit/PRoW hatches.pat, also offered on the dashboard's Handover page);
   * items.py: brings the dashboard's copy of the sheets into line with all that;
+  * to_model.py: puts the plans that were sketched by eye on the lines of the model (model.json,
+    which read_model.py reads from the model's IFC file) and of the engineer's own figures
+    (plans.json): corners, dimension ends and the figures that go with them, grid names, and the
+    whole of S-0030's plan, on the Revit data and the dashboard's copy alike;
   * writes what the PRoW Bridge window draws from: the dashboard's data as plain JSON, its
     pictures as PNG (Windows draws those without a codec of its own to install; the pictures of
     the sheets as Revit has them today are left out), and its Handover page as data
@@ -37,9 +41,10 @@ PAGE = sys.argv[sys.argv.index('--page') + 1] if '--page' in sys.argv else None
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)            # `python3 -I` leaves the script's own folder out
 sys.dont_write_bytecode = True
-import details, handover, hatches, items  # noqa: E402
+import details, handover, hatches, items, to_model  # noqa: E402
 
 H = 594.078                         # the sheets' height, mm
+MONTHS = ('January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December')
 VIEWS = json.load(open(os.path.join(HERE, 'views.json'), encoding='utf-8'))
 TITLE_BLOCK_X = 697.0      # the title block column starts here on every sheet
 NEAR_MM = 12.0             # an element just outside a view still belongs to it
@@ -101,6 +106,8 @@ def add_views(sid, d):
                 'title_elements': ['%s/%d' % (sid, n) for n in v.get('title_els', [])]}
         if 'title_scale' in v:
             view['title_scale'] = v['title_scale']
+        if 'build_scale' in v:
+            view['build_scale'] = v['build_scale']
         if 'measure' in v:
             view['measure'] = v['measure']
         if 'kind' in v:
@@ -120,6 +127,8 @@ def add_views(sid, d):
 
 
 KINDS = ('plan', 'section', 'elevation', 'schedule', 'notes')
+SAYS = 'The bubble on the PDF says %s; in the model this is grid %s, and that is its name here.'
+SAY_BOTH = 'The PDF has the bubbles of %s and %s the other way round than the model; they are named here as the model has them.'
 ON_LINE_MM = 0.6            # a grid lies along the line AK drew for it to within this
 AT_MARK_MM = 2.0            # an end of a section line lies this near a point of its mark
 
@@ -158,6 +167,15 @@ def marks(sid, d, v, view):
             if near is None or near > ON_LINE_MM:
                 raise here('grid %s is not along a line of its elements (%s mm off)' % (g['name'], near))
             one = {'name': g['name'], 'line_mm': g['line']}
+            if g.get('says'):
+                # the model's name, with a word on what the PDF says: one for two that changed places
+                pair = next((x for x in listed if x.get('says') == g['name'] and x['name'] == g['says']), None)
+                if pair is None:
+                    one['note'] = SAYS % (g['says'], g['name'])
+                elif listed.index(pair) > listed.index(g):
+                    one['note'] = SAY_BOTH % tuple(sorted((g['name'], g['says'])))
+                if g.get('note'):
+                    raise here('grid %s has a note and says %s' % (g['name'], g['says']))
             if g.get('note'):
                 one['note'] = g['note']
             out.append(one)
@@ -328,10 +346,18 @@ def main():
     new, moved = details.build(styles, sheets, index)
     for d in sheets.values():
         add_parts(d)
+    off = to_model.check()
     for sid, recs in boards.items():
         board_details(sid, sheets[sid], recs, styles, {h['id']: h for h in every}, new.get(sid), moved)
         if sid in VIEWS:
+            for line in to_model.build(sid, sheets[sid], recs, VIEWS[sid]):
+                print(line)
             board_views(sid, sheets[sid], recs)
+    for (at, what), mm in sorted(off.items()):
+        print('%s abutment: the model has %s %s mm from where the plans have it' % (at, what, mm))
+    if '--moved' in sys.argv:
+        for i, how, far, says in to_model.LOG:
+            print('%-12s %-12s %6.1f  %s' % (i, how, far, says))
     template = load(db_src, 'data', 'dxf-template.json')
     with_layers(template, [x for x in styles['layers'] if x['name'] in {n for n, _ in details.LAYERS}])
     listed = load(db_src, 'data', 'sheets.json')
@@ -448,19 +474,51 @@ def handover_edits(blocks):
     for r in gone:
         rows.remove(r)
     rows.append({'name': 'Revit build', 'runs': [{'s': 'PRoW Bridge draws the markups in Revit from this data: millimetres, '
-                                                        'per sheet and per view, each view at the scale it was sketched at.'}]})
+                                                        'per sheet and per view, each view true to size. Most are built at the '
+                                                        'scale they are sketched at; S-0033\'s joint plans (1:20) and S-0030\'s '
+                                                        'plan and section (1:100) at the scale they are meant at.'}]})
     checks = next(b for b in blocks if b['t'] == 'checks')['items']
     one = lambda title, words: checks.append({'title': title, 'runs': [{'s': words}]})
-    one('Section A-A is drawn from the other side',
-        'On S-0031 and S-0032 the arrows of section A-A point one way and the section is drawn as it looks from the other: '
-        'B1 and B2 change places. PRoW Bridge builds it to match the drawing, so in Revit it looks the other way than the '
-        'arrows on the plan. Worth a word with AK; flip the section in Revit if the arrows are what is right.')
+    scales = [c for c in checks if c['title'] == 'Sketches are calibrated 1:20, not the title scale']
+    if len(scales) != 1:
+        raise SystemExit('index.html: the check on the sketches\' scale is not as expected')
+    scales[0]['runs'].append({'s': ' S-0033\'s two joint plans are the exception: they are S-0031\'s and S-0032\'s plans at 86.6 %, '
+                                   'which is 1:23.094, so their Bluebeam figures read 86.6 % of the lengths. A DXF of one of them '
+                                   'is made at that scale and comes out true.'})
+    made = to_model.MODEL['from']
+    day = '%d %s %s' % (int(made['written'][8:10]), MONTHS[int(made['written'][5:7]) - 1], made['written'][:4])
+    one('Plans put on the model\'s lines',
+        'AK sketched the plans by eye and over prints, and some of their dimensions were indicative. They are corrected to '
+        'the Revit model as it was exported on %s (its IFC file, save %d): %d markups, of which the ones that went 5 mm or '
+        'more or read differently now say so. S-0033\'s joint plans are built true at 1:20 and their dimensions read what '
+        'the model has (950, 5,400, 1,000, 300, 700, 650, 350), with the joint plates where AK\'s 1550, 1550 and 3300 put '
+        'them. S-0030\'s plan was sketched to no one scale: it is drawn again at 1:100, and its section, sketched at about '
+        '1:54, is built true at 1:100. S-0040\'s 435 from grid to pile is the model\'s 450, S-0032\'s 945 is 950, and the two '
+        'dimensions without a figure on S-0011\'s plinth detail measure 250 and 350. Elsewhere corners and dimension ends that '
+        'were a few millimetres off are on their lines. If the model has changed since that export, the plans want '
+        'correcting again from a new one.' % (day, made['saves'], len({i for i, _, _, _ in to_model.LOG})))
+    one('Left as AK drew it, where the model has something else',
+        'Not changed to the model, because it looks meant: the deck 3,300 wide (3,280 in the model); the 10 mm between the '
+        'joint\'s hatched strip and the first deck panel on S-0033; the abutment sections on S-0031 and S-0032, which give 1,556 '
+        'from the underside of the pile cap to the top of the wall where the model has 1,545 at the west abutment and 1,211 '
+        'at the east (S-0032\'s sections are copies of S-0031\'s); the bearing plinths, bearing plates and joint plates, which '
+        'the model does not have; and the wall south of the east abutment on S-0030\'s plan, where the model has no gabion '
+        'wall. The model\'s east abutment stands 3.5 mm nearer the span than the 350 and 650 from grid BB that the plans '
+        'keep. S-0020\'s markups lie on a print of the bridge at 22.5 m and stay where AK put them.')
+    one('B1 and B2 change places on the plans',
+        'On the plans of S-0011, S-0031, S-0032, S-0033 and S-0040 the bubble on the north truss line says B1 and the one on '
+        'the south line says B2. In the model the north line is B2, and sections A-A on S-0031 and S-0032 are drawn that way '
+        'too. PRoW Bridge follows the model: the bubbles on those plans carry the model\'s names, so a plan lines up on the '
+        'model\'s grids the right way round (by the names on the PDF it lands turned half round) and sections A-A are cut '
+        'where their marks are, looking the way their arrows point. One for AK: the bearing location plan on S-0011 has the '
+        'fixed bearing (TYPE 1.6) and the one held in one axis (TYPE 1.2) on that north line. If they were set out by the '
+        'name B1 and not by the side of the bridge, they belong on the other truss line.')
     one('Section C-C is marked beyond the abutment',
         'On S-0031 and S-0032 the C-C mark sits about 200 mm beyond the end of the abutment, so a section cut there shows '
         'that end from outside and cuts nothing. It is built where it is marked; drag its line in Revit if it should cut the abutment.')
     one('BA on the far abutment',
-        'The plan of the east abutment on S-0033 and the north abutment on S-0040 carry a BA bubble. That abutment is on '
-        'grid BB (S-0011, S-0032), and that is the grid PRoW Bridge lines those plans up on.')
+        'On the PDF the plan of the east abutment on S-0033 and the north abutment on S-0040 carry a BA bubble. That abutment '
+        'is on grid BB (S-0011, S-0032): the bubble says BB here, and BB is the grid PRoW Bridge lines those plans up on.')
 
 
 PATCHES = [
@@ -617,11 +675,20 @@ SCHEMA_PATCHES = [
 S-0015's come with the data; the others' are from `tools/prow/views.json` (`title_elements`: the
 elements that are the view's own title). Those also say, where it is so:
 
+* `title_scale`: the scale in the view's title, where the view is sketched at another one.
+* `build_scale`: the scale the view is to be made at in Revit, where its `scale` is no drawing
+  scale: S-0033's joint plans are S-0031's and S-0032's at 86.6 % (`scale` 23.094, built 1:20) and
+  S-0030's section is sketched at 1:54.25 (built 1:100). `scale` stays what turns the page's
+  millimetres into the model's, so what is built is true to size and larger or smaller than on the
+  page; its notes keep their paper size.
 * `kind`: `"plan"`, `"section"` or `"elevation"` for a view of the model, `"schedule"` or `"notes"`
   for a table or a block of notes. A view without one is a detail, a key or a sketch: drawn, not cut
   from the model.
 * `grids[]`: `{"name": "B1", "line_mm": [[x, y], [x, y]], "note"?}`: a grid AK drew on the view, by
-  the name it has in the model (where the bubble on the PDF says another, `note` says so).
+  the name it has in the model. Where the bubble on the PDF says another (the plans have B1 and B2
+  the other way round than the model), `note` says so and the bubble's text is the model's name.
+  S-0030's plan, which is drawn again, lists the model's grids where they run through it although
+  none is drawn there (`note`).
 * `cuts[]`: `{"letter": "A", "line_mm": [[x, y], [x, y]], "look": [dx, dy], "to": "S-0031-V2" | null,
   "note"?}`: a section marked on the view. Its line runs from the head of the mark to its tail,
   `look` is the way its arrows point (a unit vector, y up) and `to` the view on the same sheet
@@ -662,7 +729,8 @@ and its `notes` the one Revit note it makes.
   letters of a section mark. In a view of the model these are the model's own grids and
   sections, so they are not drawn again there.
 * `moved`: what the bridge redraw on S-0015 did to this markup (moved under a post, snapped to
-  the 1,250 grid, …), or that a note of S-0033 went along with the detail drawn again."""),
+  the 1,250 grid, …), that a note of S-0033 went along with the detail drawn again, or what
+  putting the plans on the model's lines did to it (below)."""),
     (""" "cap_top_left_mm": [28.088, 485.566]}
 ```
 """, """ "cap_top_left_mm": [28.088, 485.566], "centred": true?}
@@ -678,7 +746,19 @@ anticlockwise from the first angle to the second.
 **Region** (a filled region):
 """),
     ("""## Fidelity notes
-""", """**Note** (the notes copied in from other drawings, and the cells of the schedule of bearings): the
+""", """**The plans and the model.** AK sketched the plans by eye and over prints, and some of their
+dimensions were indicative. `tools/prow/to_model.py` puts them on the lines of the model
+(`tools/prow/model.json`, which `read_model.py` reads from the model's IFC file; its `from` says
+which file and which save) and, where the model has nothing, of AK's own figures
+(`tools/prow/plans.json` lists the lines and the plans). A corner within 15 mm of a line is on it,
+the ends of a dimension are on the lines they were clicked beside and its figure says what it
+measures there, a grid's bubble, line and name are the model's. S-0033's joint plates and the three
+dimensions beside them are where AK's typed 1550, 1550 and 3300 put them (the typed figures are
+`excluded`: their dimensions carry them now), and S-0030's plan is drawn again to the model at
+1:100. A markup that went 5 mm or more, or reads differently, says so in `moved`. What the model
+has otherwise than AK is listed in the hand-over's checks, not changed.
+
+**Note** (the notes copied in from other drawings, and the cells of the schedule of bearings): the
 Revit notes the element's text makes up, so that nobody has to guess from the lines. `texts` still
 holds the lines as they are on the PDF.
 

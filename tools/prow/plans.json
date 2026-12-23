@@ -1,0 +1,126 @@
+{
+ "about": "What tools/prow/to_model.py puts the plan views of the markups on: the lines of the model (tools/prow/model.json), and the engineer's own figures where the model has nothing. Millimetres at an abutment: `across` from its grid (BA or BB) into the span, `along` from grid B1 towards B2.",
+ "tolerance_mm": 15,
+ "lines": {
+  "abutment": {
+   "across": [
+    {"at": -650, "is": "the back of the abutment", "model": "abutment"},
+    {"at": -350, "is": "the front of the back wall", "model": "wall"},
+    {"at": -150, "is": "the bearing plate, 300 across", "from": "S-0031"},
+    {"at": -100, "is": "the bearing, 200 square, and the end of the deck", "from": "S-0031"},
+    {"at": 0, "is": "the abutment's grid", "model": "grid"},
+    {"at": 100, "is": "the bearing, 200 square", "from": "S-0031"},
+    {"at": 150, "is": "the bearing plate, 300 across", "from": "S-0031"},
+    {"at": 250, "is": "the front of the bearing plinth, 600 from the back wall", "from": "S-0031"},
+    {"at": 350, "is": "the front of the abutment", "model": "abutment"}
+   ],
+   "along": [
+    {"at": -950, "is": "the end of the abutment", "model": "abutment"},
+    {"at": -650, "is": "the inside of the return wall", "model": "wall"},
+    {"at": -200, "is": "the bearing plate, 400 along", "from": "S-0031"},
+    {"at": -100, "is": "the bearing, 200 square", "from": "S-0031"},
+    {"at": 0, "is": "grid B1", "model": "grid"},
+    {"at": 100, "is": "the bearing, 200 square, and the edge of the 3300 deck", "from": "S-0031"},
+    {"at": 200, "is": "the bearing plate, 400 along", "from": "S-0031"},
+    {"at": 300, "is": "the end of the bearing plinth, 950 from the return wall", "from": "S-0031"},
+    {"at": 3200, "is": "the end of the bearing plinth, 950 from the return wall", "from": "S-0031"},
+    {"at": 3300, "is": "the bearing plate, 400 along", "from": "S-0031"},
+    {"at": 3400, "is": "the bearing, 200 square, and the edge of the 3300 deck", "from": "S-0031"},
+    {"at": 3500, "is": "grid B2", "model": "grid"},
+    {"at": 3600, "is": "the bearing, 200 square", "from": "S-0031"},
+    {"at": 3700, "is": "the bearing plate, 400 along", "from": "S-0031"},
+    {"at": 4150, "is": "the inside of the return wall", "model": "wall"},
+    {"at": 4450, "is": "the end of the abutment", "model": "abutment"}
+   ]
+  },
+  "piles": {
+   "across": [
+    {"at": -450, "is": "the side of the piles, 600 across", "model": "pile"},
+    {"at": -150, "is": "the middle of the piles", "model": "pile"},
+    {"at": 150, "is": "the side of the piles, 600 across", "model": "pile"}
+   ],
+   "along": [
+    {"at": -750, "is": "the side of the pile", "model": "pile"},
+    {"at": -450, "is": "the middle of the pile", "model": "pile"},
+    {"at": -150, "is": "the side of the pile", "model": "pile"},
+    {"at": 3650, "is": "the side of the pile", "model": "pile"},
+    {"at": 3950, "is": "the middle of the pile", "model": "pile"},
+    {"at": 4250, "is": "the side of the pile", "model": "pile"}
+   ]
+  },
+  "joint": {
+   "across": [
+    {"at": -500, "is": "the back of the 400 long joint plates", "from": "S-0033"},
+    {"at": 1350, "is": "the end of the first deck panel, 1250 long", "from": "S-0033"}
+   ],
+   "along": [
+    {"at": 1750, "is": "the middle of the bridge, between B1 and B2", "from": "S-0033"}
+   ]
+  }
+ },
+ "plans": {
+  "S-0031-V1": {"at": "west", "scale": 20, "origin": [112.78, 300.96], "u": [1, 0], "v": [0, 1], "lines": ["abutment"]},
+  "S-0032-V1": {"at": "east", "scale": 20, "origin": [594.82, 300.96], "u": [-1, 0], "v": [0, 1], "lines": ["abutment"]},
+  "S-0033-V1": {"at": "west", "scale": 23.094, "origin": [146.6, 330.5], "u": [1, 0], "v": [0, 1], "lines": ["abutment", "joint"],
+   "sketched": "The PDF reads {old}: the plan is sketched at 86.6 % of 1:20 and Bluebeam measured it as 1:20. True to the model it measures {new}.",
+   "keep": {"S-0033/77": {"across": [90]}},
+   "put": {
+    "S-0033/140": {"box": [-500, 3200, -100, 3400], "why": "Sketched 170 mm out of place: put where AK's 1550, 1550 and 3300 have the joint plates."},
+    "S-0033/141": {"box": [-500, 1650, -100, 1850], "why": "Sketched 60 mm out of place: put where AK's 1550, 1550 and 3300 have the joint plates."},
+    "S-0033/142": {"box": [-500, 100, -100, 300], "why": "Sketched 130 mm out of place: put where AK's 1550, 1550 and 3300 have the joint plates."},
+    "S-0033/143": {"ends": [200, 1750], "takes": "S-0033/148", "why": "Measured {old} on the sketch; it runs between the middles of the joint plates now and measures the 1550 AK typed beside it."},
+    "S-0033/144": {"ends": [1750, 3300], "takes": "S-0033/147", "why": "Measured {old} on the sketch; it runs between the middles of the joint plates now and measures the 1550 AK typed beside it."},
+    "S-0033/145": {"ends": [100, 3400], "takes": "S-0033/146", "why": "Measured {old} on the sketch; it runs over the three joint plates now and measures the 3300 AK typed beside it."},
+    "S-0033/78": {"tip": [-150, 260], "why": "Its leader went along with the joint plate it points at."}
+   }
+  },
+  "S-0033-V3": {"at": "east", "scale": 23.094, "origin": [563.6, 327.9], "u": [-1, 0], "v": [0, 1], "lines": ["abutment", "joint"],
+   "sketched": "The PDF reads {old}: the plan is sketched at 86.6 % of 1:20 and Bluebeam measured it as 1:20. True to the model it measures {new}.",
+   "keep": {"S-0033/136": {"across": [89]}}},
+  "S-0040-V1W": {"at": "west", "scale": 20, "origin": [154.72, 297.54], "u": [1, 0], "v": [0, 1], "lines": ["abutment", "piles"]},
+  "S-0040-V1N": {"at": "east", "scale": 20, "origin": [605.51, 297.5], "u": [-1, 0], "v": [0, 1], "lines": ["abutment", "piles"]},
+  "S-0011-V4": {"at": "east", "scale": 20, "origin": [535.87, 295.7], "origin_at": [0, 3500], "u": [0, -1], "v": [-1, 0], "lines": ["abutment"]}
+ },
+ "taken": "Its figure is on the dimension beside it, which measures it now",
+ "redrawn": {
+  "S-0030-V1": {
+   "scale": 100,
+   "origin": [229.5, 400],
+   "why": "Sketched to no one scale: each abutment about 1:32, the two of them half as far apart as that makes them. Drawn again to the model at 1:100.",
+   "boxes": {
+    "S-0030/23": {"box": [-650, -950, 350, 4450], "is": "the west abutment", "model": "abutment"},
+    "S-0030/24": {"box": [-350, -650, 350, 4150], "is": "inside its walls", "model": "wall"},
+    "S-0030/25": {"box": [-150, 3300, 150, 3700], "is": "the bearing plate on B2, 300 x 400 as on S-0031"},
+    "S-0030/26": {"box": [-110, 3358, 110, 3642], "is": "the bearing on B2, in the proportion of the sketch"},
+    "S-0030/27": {"box": [-150, -200, 150, 200], "is": "the bearing plate on B1, 300 x 400 as on S-0031"},
+    "S-0030/28": {"box": [-110, -142, 110, 142], "is": "the bearing on B1, in the proportion of the sketch"},
+    "S-0030/29": {"box": [27150, -950, 28150, 4450], "is": "the east abutment", "model": "abutment"},
+    "S-0030/30": {"box": [27150, -650, 27850, 4150], "is": "inside its walls", "model": "wall"},
+    "S-0030/31": {"box": [27350, 3300, 27650, 3700], "is": "the bearing plate on B2, 300 x 400 as on S-0031"},
+    "S-0030/32": {"box": [27390, 3358, 27610, 3642], "is": "the bearing on B2, in the proportion of the sketch"},
+    "S-0030/33": {"box": [27350, -200, 27650, 200], "is": "the bearing plate on B1, 300 x 400 as on S-0031"},
+    "S-0030/34": {"box": [27390, -142, 27610, 142], "is": "the bearing on B1, in the proportion of the sketch"}
+   },
+   "rings": {
+    "S-0030/41": {"points": [[350, 4450], [-650, 4450], [-650, 4082], [-3386.5, 8821.1], [-2477.3, 9346.2]], "is": "the gabion wall north of the west abutment", "model": "gabion wall"},
+    "S-0030/42": {"points": [[344.8, -950], [-650, -950], [-650, -573.9], [-3190.5, -5002.3], [-2279.8, -5524.8]], "is": "the gabion wall south of the west abutment", "model": "gabion wall"},
+    "S-0030/45": {"points": [[27148.4, 4450], [28150, 4450], [28150, 4084.8], [32439.5, 11514.4], [31530.2, 12039.4]], "is": "the gabion wall north of the east abutment", "model": "gabion wall"},
+    "S-0030/46": {"points": [[27150, -950], [28150, -950], [30140, -950], [30140, -1680], [27150, -1680]], "is": "the wall AK sketched south of the east abutment, at the size sketched",
+     "why": "Sketched to no one scale; drawn again at 1:100 at the size AK sketched it. The model has no wall here."}
+   },
+   "notes": {
+    "S-0030/43": {"at": [-2700, 1750], "leaders": [{"land_mm": 6, "tip": [-1481, -3092]}, {"land_mm": 6, "tip": [-1578, 6752]}]},
+    "S-0030/44": {"at": [5200, 7500], "leaders": [{"land_mm": 6, "tip": [-1578, 6752]}]},
+    "S-0030/48": {"tip": [11600, 4150]}
+   },
+   "stays": ["S-0030/22"],
+   "grid_note": "Not drawn on the PDF: where the model's grid runs through the plan as it is drawn again.",
+   "grids": [
+    {"name": "BA", "line": [[0, -950], [0, 4450]]},
+    {"name": "BB", "line": [[27500, -950], [27500, 4450]]},
+    {"name": "B1", "line": [[-650, 0], [28150, 0]]},
+    {"name": "B2", "line": [[-650, 3500], [28150, 3500]]}
+   ]
+  }
+ }
+}

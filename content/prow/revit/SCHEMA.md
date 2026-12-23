@@ -64,11 +64,20 @@ only: the model dimensions, scales and the checks behind the redraw.
 S-0015's come with the data; the others' are from `tools/prow/views.json` (`title_elements`: the
 elements that are the view's own title). Those also say, where it is so:
 
+* `title_scale`: the scale in the view's title, where the view is sketched at another one.
+* `build_scale`: the scale the view is to be made at in Revit, where its `scale` is no drawing
+  scale: S-0033's joint plans are S-0031's and S-0032's at 86.6 % (`scale` 23.094, built 1:20) and
+  S-0030's section is sketched at 1:54.25 (built 1:100). `scale` stays what turns the page's
+  millimetres into the model's, so what is built is true to size and larger or smaller than on the
+  page; its notes keep their paper size.
 * `kind`: `"plan"`, `"section"` or `"elevation"` for a view of the model, `"schedule"` or `"notes"`
   for a table or a block of notes. A view without one is a detail, a key or a sketch: drawn, not cut
   from the model.
 * `grids[]`: `{"name": "B1", "line_mm": [[x, y], [x, y]], "note"?}`: a grid AK drew on the view, by
-  the name it has in the model (where the bubble on the PDF says another, `note` says so).
+  the name it has in the model. Where the bubble on the PDF says another (the plans have B1 and B2
+  the other way round than the model), `note` says so and the bubble's text is the model's name.
+  S-0030's plan, which is drawn again, lists the model's grids where they run through it although
+  none is drawn there (`note`).
 * `cuts[]`: `{"letter": "A", "line_mm": [[x, y], [x, y]], "look": [dx, dy], "to": "S-0031-V2" | null,
   "note"?}`: a section marked on the view. Its line runs from the head of the mark to its tail,
   `look` is the way its arrows point (a unit vector, y up) and `to` the view on the same sheet
@@ -136,7 +145,8 @@ and its `notes` the one Revit note it makes.
   letters of a section mark. In a view of the model these are the model's own grids and
   sections, so they are not drawn again there.
 * `moved`: what the bridge redraw on S-0015 did to this markup (moved under a post, snapped to
-  the 1,250 grid, …), or that a note of S-0033 went along with the detail drawn again.
+  the 1,250 grid, …), that a note of S-0033 went along with the detail drawn again, or what
+  putting the plans on the model's lines did to it (below).
 
 **Text**: one line of text. Multi-line notes are several Text entries in reading order; joining
 them into one Revit note (`\r` between lines) is fine where they share x and line spacing.
@@ -185,6 +195,18 @@ behind it. Build it as a masking region drawn before the element's own lines.
 **Leader**: `{"points": [[x, y], …], "tip": [x, y]}`. A callout leader from Bluebeam: the
 polyline from the text box to the arrow tip. **Never draw it.** Use it to add a native leader to the
 element's text note (`End` = `tip`, `Elbow` = the point before the tip).
+
+**The plans and the model.** AK sketched the plans by eye and over prints, and some of their
+dimensions were indicative. `tools/prow/to_model.py` puts them on the lines of the model
+(`tools/prow/model.json`, which `read_model.py` reads from the model's IFC file; its `from` says
+which file and which save) and, where the model has nothing, of AK's own figures
+(`tools/prow/plans.json` lists the lines and the plans). A corner within 15 mm of a line is on it,
+the ends of a dimension are on the lines they were clicked beside and its figure says what it
+measures there, a grid's bubble, line and name are the model's. S-0033's joint plates and the three
+dimensions beside them are where AK's typed 1550, 1550 and 3300 put them (the typed figures are
+`excluded`: their dimensions carry them now), and S-0030's plan is drawn again to the model at
+1:100. A markup that went 5 mm or more, or reads differently, says so in `moved`. What the model
+has otherwise than AK is listed in the hand-over's checks, not changed.
 
 **Note** (the notes copied in from other drawings, and the cells of the schedule of bearings): the
 Revit notes the element's text makes up, so that nobody has to guess from the lines. `texts` still

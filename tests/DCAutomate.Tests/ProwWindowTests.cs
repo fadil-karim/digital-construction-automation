@@ -64,7 +64,11 @@ namespace DCAutomate.Tests
                 Assert.Equal(1, Math.Sqrt(c.Look.X * c.Look.X + c.Look.Y * c.Look.Y), 6);
                 Assert.True(plan.Rect.Contains(c.A) || plan.Rect.Contains(c.B));
             }
-            Assert.Contains("other side of the cut", plan.Cuts[0].Note);
+            // the bubbles of B1 and B2 stand the other way round on the PDF: the names are the model's, and it is said once
+            Assert.Contains("the other way round than the model", b1.Note);
+            Assert.True(string.IsNullOrEmpty(plan.Grids[1].Note));
+            Assert.True(b1.A.Y < plan.Grids[1].A.Y);                                 // B1 is the south line, B2 the north one
+            Assert.True(string.IsNullOrEmpty(plan.Cuts[0].Note));                    // section A-A is drawn the way its arrows point
         }
 
         [Fact]
@@ -242,7 +246,8 @@ namespace DCAutomate.Tests
                     Assert.Equal(bv.Rect[3], back[1], 6);
                 }
             }
-            Assert.Equal(1531 + 551, texts);                                     // the schedule of bearings has 551 pieces of text
+            // the schedule of bearings has 551 pieces of text; three dimensions on S-0033 carry the figure AK typed beside them
+            Assert.Equal(1531 + 551 + 3, texts);
             Assert.Equal(14396 + 184, paths);                                    // and 184 rules
             ProwBoard.Sheet s15 = Board.Value.Sheet("S-0015");
             Assert.Equal(1262, s15.Items.Count(it => it.Flattened));
@@ -275,9 +280,13 @@ namespace DCAutomate.Tests
             Assert.Single(page, b => b.Type == "register");
             Assert.Single(page, b => b.Type == "hatches");
             ProwBoard.HandoverBlock checks = Assert.Single(page, b => b.Type == "checks");
-            // the sixteenth came with the schedule of bearings: the cell its PDF cuts off (ProwScheduleTests)
-            Assert.Equal(15 + 1, checks.Checks.Count);
-            Assert.Contains(checks.Checks, c => c.Name == "Section A-A is drawn from the other side");
+            // the sixteenth came with the schedule of bearings: the cell its PDF cuts off (ProwScheduleTests);
+            // two more with the plans put on the model's lines - what was corrected, and what was left as AK drew it
+            Assert.Equal(15 + 1 + 2, checks.Checks.Count);
+            Assert.Contains(checks.Checks, c => c.Name == "Plans put on the model's lines");
+            Assert.Contains(checks.Checks, c => c.Name == "Left as AK drew it, where the model has something else");
+            Assert.Contains(checks.Checks, c => c.Name == "B1 and B2 change places on the plans");
+            Assert.DoesNotContain(checks.Checks, c => c.Name == "Section A-A is drawn from the other side");
             Assert.All(checks.Checks, c => Assert.NotEmpty(c.Runs));
             ProwBoard.HandoverBlock table = Assert.Single(page, b => b.Type == "table");
             Assert.Equal(5, table.Rows.Count);

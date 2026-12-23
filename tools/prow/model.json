@@ -1,0 +1,241 @@
+{
+ "from": {
+  "file": "HTR-GHD-PR-B2-M3-S-0001.ifc",
+  "written": "2026-12-21T11:28:36+00:00",
+  "by": "Autodesk Revit 26.5.10.38 (ENG) - IFC 26.1.0.23",
+  "saves": 230
+ },
+ "frame": "millimetres; x from grid BA along grid B1 towards BB, y from B1 towards B2, z as in the model",
+ "grids": {
+  "BA": 0.0,
+  "BB": 27499.9,
+  "B1": 0.0,
+  "B2": 3500.0
+ },
+ "bearing_deg": -2.5344,
+ "parts": [
+  {
+   "what": "abutment",
+   "type": "West Abutment2:West Abutment",
+   "id": 797000,
+   "x": [-650.0, 350.0],
+   "y": [-950.0, 4450.0],
+   "z": [2220.0, 4220.0]
+  },
+  {
+   "what": "pile cap",
+   "type": "FT-GHD-Pile Cap-Multi_Piles-UK:1700x1000x660mm",
+   "id": 831297,
+   "x": [-650.0, 350.0],
+   "y": [-950.0, 4450.0],
+   "z": [3560.0, 4220.0]
+  },
+  {
+   "what": "pile",
+   "type": "FT-GHD-Pile-Round:600 BORED PILE",
+   "id": 831298,
+   "x": [-449.9, 149.9],
+   "y": [-749.5, -150.0],
+   "z": [-3940.0, 3560.0],
+   "centre": [-150.0, -450.0],
+   "diameter": 600
+  },
+  {
+   "what": "pile",
+   "type": "FT-GHD-Pile-Round:600 BORED PILE",
+   "id": 831299,
+   "x": [-449.9, 149.9],
+   "y": [3650.5, 4250.0],
+   "z": [-3940.0, 3560.0],
+   "centre": [-150.0, 3950.0],
+   "diameter": 600
+  },
+  {
+   "what": "blinding",
+   "type": "Floor:F-GHD-75  Concrete Blinding",
+   "id": 796984,
+   "x": [-1149.5, 850.5],
+   "y": [-1450.0, 4950.0],
+   "z": [1845.0, 1920.0]
+  },
+  {
+   "what": "base slab",
+   "type": "Floor:F-GHD-300 Cast in situ Concrete",
+   "id": 796981,
+   "x": [-1149.5, 850.5],
+   "y": [-1450.0, 4950.0],
+   "z": [1920.0, 2220.0]
+  },
+  {
+   "what": "wall",
+   "type": "Basic Wall:W-GHD-300 Cast Insitu Concrete",
+   "id": 797002,
+   "x": [-650.0, -350.0],
+   "y": [-950.0, 4150.0],
+   "z": [4220.0, 5105.0]
+  },
+  {
+   "what": "wall",
+   "type": "Basic Wall:W-GHD-300 Cast Insitu Concrete",
+   "id": 797003,
+   "x": [-350.0, 350.0],
+   "y": [-950.0, -650.0],
+   "z": [4220.0, 5105.0]
+  },
+  {
+   "what": "wall",
+   "type": "Basic Wall:W-GHD-300 Cast Insitu Concrete",
+   "id": 797001,
+   "x": [-650.0, 350.0],
+   "y": [4150.0, 4450.0],
+   "z": [4220.0, 5105.0]
+  },
+  {
+   "what": "gabion wall",
+   "type": "Basic Wall:W-GHD-1050 Gabion",
+   "id": 836740,
+   "x": [-3190.5, 344.8],
+   "y": [-5524.8, -573.9],
+   "z": [3560.0, 5105.0],
+   "ring": [[-3190.5, -5002.3], [-650.0, -573.9], [-650.0, -950.0], [344.8, -950.0], [-2279.8, -5524.8]]
+  },
+  {
+   "what": "gabion wall",
+   "type": "Basic Wall:W-GHD-1050 Gabion",
+   "id": 836962,
+   "x": [-3386.5, 350.0],
+   "y": [4082.0, 9346.2],
+   "z": [3560.0, 5105.0],
+   "ring": [[-3386.5, 8821.1], [-2477.3, 9346.2], [350.0, 4450.0], [-650.0, 4450.0], [-650.0, 4082.0]]
+  },
+  {
+   "what": "deck plate",
+   "type": "Floor:F-GHD-6 PLATE",
+   "id": 813205,
+   "x": [-100.0, 27599.9],
+   "y": [110.0, 3390.0],
+   "z": [4914.0, 5105.0]
+  },
+  {
+   "what": "end beam",
+   "type": "ADSK_UK_UB-Universal Beams:UB254x146x43",
+   "id": 797334,
+   "x": [-75.4, 73.6],
+   "y": [112.7, 3387.3],
+   "z": [4838.2, 5098.8]
+  },
+  {
+   "what": "bollard",
+   "type": "Bollard:300x1200mm",
+   "id": 856377,
+   "x": [-649.5, -350.0],
+   "y": [1600.1, 1899.9],
+   "z": [5105.0, 6305.0],
+   "centre": [-500.0, 1750.0],
+   "diameter": 300
+  },
+  {
+   "what": "abutment",
+   "type": "West Abutment1:West Abutment",
+   "id": 797209,
+   "x": [27146.4, 28146.4],
+   "y": [-950.0, 4450.0],
+   "z": [2368.7, 4368.7]
+  },
+  {
+   "what": "pile cap",
+   "type": "FT-GHD-Pile Cap-Multi_Piles-UK:1700x1000x660mm",
+   "id": 823912,
+   "x": [27146.4, 28146.4],
+   "y": [-950.0, 4450.0],
+   "z": [3708.7, 4368.7]
+  },
+  {
+   "what": "pile",
+   "type": "FT-GHD-Pile-Round:600 BORED PILE",
+   "id": 823913,
+   "x": [27346.6, 27946.3],
+   "y": [-749.5, -150.0],
+   "z": [-4171.3, 3708.7],
+   "centre": [27646.4, -450.0],
+   "diameter": 600
+  },
+  {
+   "what": "pile",
+   "type": "FT-GHD-Pile-Round:600 BORED PILE",
+   "id": 823914,
+   "x": [27346.6, 27946.3],
+   "y": [3650.5, 4250.0],
+   "z": [-4171.3, 3708.7],
+   "centre": [27646.4, 3950.0],
+   "diameter": 600
+  },
+  {
+   "what": "blinding",
+   "type": "Floor:F-GHD-75  Concrete Blinding",
+   "id": 797193,
+   "x": [26645.9, 28645.9],
+   "y": [-1450.0, 4950.0],
+   "z": [1993.7, 2068.7]
+  },
+  {
+   "what": "base slab",
+   "type": "Floor:F-GHD-300 Cast in situ Concrete",
+   "id": 797190,
+   "x": [26645.9, 28645.9],
+   "y": [-1450.0, 4950.0],
+   "z": [2068.7, 2368.7]
+  },
+  {
+   "what": "wall",
+   "type": "Basic Wall:W-GHD-300 Cast Insitu Concrete",
+   "id": 797210,
+   "x": [27146.4, 28146.4],
+   "y": [-950.0, -650.0],
+   "z": [4368.7, 4920.0]
+  },
+  {
+   "what": "wall",
+   "type": "Basic Wall:W-GHD-300 Cast Insitu Concrete",
+   "id": 797211,
+   "x": [27846.4, 28146.4],
+   "y": [-650.0, 4450.0],
+   "z": [4368.7, 4920.0]
+  },
+  {
+   "what": "wall",
+   "type": "Basic Wall:W-GHD-300 Cast Insitu Concrete",
+   "id": 797212,
+   "x": [27146.4, 27846.4],
+   "y": [4150.0, 4450.0],
+   "z": [4368.7, 4920.0]
+  },
+  {
+   "what": "gabion wall",
+   "type": "Basic Wall:W-GHD-1050 Gabion",
+   "id": 837116,
+   "x": [27144.8, 32435.9],
+   "y": [4084.8, 12039.4],
+   "z": [3708.7, 4920.0],
+   "ring": [[27144.8, 4450.0], [31526.6, 12039.4], [32435.9, 11514.4], [28146.4, 4084.8], [28146.4, 4450.0]]
+  },
+  {
+   "what": "end beam",
+   "type": "ADSK_UK_UB-Universal Beams:UB254x146x43",
+   "id": 797302,
+   "x": [27424.5, 27573.5],
+   "y": [112.7, 3387.2],
+   "z": [4654.6, 4915.2]
+  },
+  {
+   "what": "bollard",
+   "type": "Bollard:300x1200mm",
+   "id": 858387,
+   "x": [27846.9, 28146.4],
+   "y": [1600.1, 1899.9],
+   "z": [4920.0, 6120.0],
+   "centre": [27996.4, 1750.0],
+   "diameter": 300
+  }
+ ]
+}

@@ -38,6 +38,13 @@ handoverend | midway | 1320x860     | page:handover; scroll:end
 schedule    | midway | 1320x860     | view:S-0011-V6; zoom:view
 schedcells  | midway | 1320x860     | markup:S-0011/211; zoom:markup; look:drawn
 schedfoot   | midway | 1320x860     | markup:S-0011/556; zoom:markup; look:drawn
+layout      | midway | 1320x860     | view:S-0030-V1; zoom:view
+layoutsec   | midway | 1320x860     | view:S-0030-V2; zoom:view
+joint       | midway | 1320x860     | view:S-0033-V1; zoom:view
+jointeast   | midway | 1320x860     | view:S-0033-V3; zoom:view; look:drawn
+moved       | midway | 1320x860     | markup:S-0040/31; zoom:markup
+bubble      | midway | 1320x860     | markup:S-0031/168; zoom:markup
+replaced    | midway | 1320x860     | markup:S-0033/146; zoom:markup; notdrawn:on
 empty       | empty  | 1320x860     | sheet:S-0031
 sheets      | sheets | 1320x860     | sheet:S-0031
 done        | done   | 1320x860     | sheet:S-0031

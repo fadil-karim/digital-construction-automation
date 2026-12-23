@@ -13,14 +13,16 @@ namespace DCAutomate.Tests
     /// PRoW Bridge: AK's drawings laid on a model. The drawings are the real
     /// ones (content/prow/revit); the model is made up here - a bridge with
     /// grid BA at one abutment, BB forty metres on at the other, and B1 and
-    /// B2 running from one to the other as far apart as AK drew them.
+    /// B2 running from one to the other 3,500 apart with B2 the north one,
+    /// as the Revit model has them (AK's plans have the two bubbles the
+    /// other way round; the data carries the model's names).
     /// </summary>
     public class ProwFitTests
     {
         private static readonly Lazy<Prow.DataSet> Data = new Lazy<Prow.DataSet>(
             () => Prow.Load(Path.Combine(FrameworkCoreTests.RepoRoot(), "content", "prow", "revit")));
 
-        private const double B1_MM = 3503.6;        // B1 above B2: (476.14 - 300.96) mm at 1:20
+        private const double B2_MM = 3500.0;        // B2 north of B1: (475.96 - 300.96) mm at 1:20, the plans being on the model's lines
         private const double BB_MM = 40000.0;       // BB east of BA
 
         private static Prow.SheetDef Sheet(string id) { return Data.Value.Sheet(id); }
@@ -47,8 +49,8 @@ namespace DCAutomate.Tests
             {
                 new ProwFit.GridLine("BA", at(0, -3000), at(0, 7000)),
                 new ProwFit.GridLine("BB", at(BB_MM, -3000), at(BB_MM, 7000)),
-                new ProwFit.GridLine("B1", at(-5000, B1_MM), at(BB_MM + 5000, B1_MM)),
-                new ProwFit.GridLine("B2", at(-5000, 0), at(BB_MM + 5000, 0)),
+                new ProwFit.GridLine("B1", at(-5000, 0), at(BB_MM + 5000, 0)),
+                new ProwFit.GridLine("B2", at(-5000, B2_MM), at(BB_MM + 5000, B2_MM)),
             };
         }
 
@@ -79,8 +81,8 @@ namespace DCAutomate.Tests
             Assert.Equal(0.0, fit.Angle, 6);
             Assert.InRange(fit.ResidualMm, 0, 0.5);
             Assert.Null(fit.Remark);
-            P top = fit.At(new P(112.78, 476.14)), bottom = fit.At(new P(112.78, 300.96));
-            Near(0, top.X); Near(B1_MM, top.Y);
+            P top = fit.At(new P(112.78, 475.96)), bottom = fit.At(new P(112.78, 300.96));
+            Near(0, top.X); Near(B2_MM, top.Y);
             Near(0, bottom.X); Near(0, bottom.Y);
             // a point 100 mm right of BA on the page is 2 m east of it in the model
             Near(2000, fit.At(new P(212.78, 300.96)).X);
@@ -91,8 +93,25 @@ namespace DCAutomate.Tests
             Assert.False(rec.Made);
             Same(new V3(1, 0, 0), rec.X);
             Same(new V3(0, 1, 0), rec.Y);
-            Near(B1_MM, rec.At(new P(112.78, 476.14)).Y);
+            Near(B2_MM, rec.At(new P(112.78, 475.96)).Y);
             Assert.Equal(0.0, rec.Turn(new V3(1, 0, 0), new V3(0, 1, 0)), 9);
+        }
+
+        [Fact]
+        public void By_the_names_on_the_PDF_the_plan_would_lie_turned_half_round()
+        {
+            // AK's bubbles have B1 on the north line and B2 on the south one; the model has them the other way.
+            // Lined up by those names the plan fits just as well - upside down, the back of the abutment in the span
+            List<Prow.GridDef> asOnThePdf = View("S-0031-V1").Grids.Select(g => new Prow.GridDef
+            {
+                Name = g.Name == "B1" ? "B2" : g.Name == "B2" ? "B1" : g.Name, A = g.A, B = g.B,
+            }).ToList();
+            ProwFit.PlanFit fit = ProwFit.ByGrids(asOnThePdf, Bridge(), new ProwFit.Frame(), 20);
+            Assert.True(fit.Ok, fit.Why);
+            Assert.Equal(Math.PI, Math.Abs(fit.Angle), 6);
+            Assert.InRange(fit.ResidualMm, 0, 0.5);
+            Near(650, fit.At(new P(112.78 - 32.5, 388)).X);                  // 650 mm behind BA on the page: 650 mm into the span
+            Near(-650, ProwFit.ByGrids(View("S-0031-V1").Grids, Bridge(), new ProwFit.Frame(), 20).At(new P(112.78 - 32.5, 388)).X);
         }
 
         [Theory]
@@ -108,9 +127,9 @@ namespace DCAutomate.Tests
             Assert.Equal(0.0, Math.Sin(fit.Angle - want), 6);
             Assert.True(Math.Cos(fit.Angle - want) > 0.999);
             double c = Math.Cos(want), s = Math.Sin(want);
-            P top = fit.At(new P(112.78, 476.14));
-            Near(-B1_MM * s + 30480, top.X);
-            Near(B1_MM * c - 15240, top.Y);
+            P top = fit.At(new P(112.78, 475.96));
+            Near(-B2_MM * s + 30480, top.X);
+            Near(B2_MM * c - 15240, top.Y);
 
             // a text along the page's x is turned as much in a view that looks north, and not at all in one turned with the model
             ProwFit.Record rec = fit.ToRecord(new ProwFit.Frame(), "S-0031-V1");
@@ -119,7 +138,7 @@ namespace DCAutomate.Tests
             ProwFit.PlanFit inView = ProwFit.ByGrids(View("S-0031-V1").Grids, model, turned, 20);
             Assert.True(inView.Ok, inView.Why);
             Assert.Equal(0.0, inView.Angle, 6);
-            Near(B1_MM, inView.At(new P(112.78, 476.14)).Y);
+            Near(B2_MM, inView.At(new P(112.78, 475.96)).Y);
             ProwFit.Record same = inView.ToRecord(turned, "S-0031-V1");
             Same(rec.At(new P(60, 500)), same.At(new P(60, 500)), 1e-6);
             Assert.Equal(0.0, same.Turn(turned.R, turned.U), 6);
@@ -170,15 +189,15 @@ namespace DCAutomate.Tests
         [Fact]
         public void Grids_laid_out_otherwise_than_on_the_drawing_are_refused()
         {
-            // a model whose B1 is twice as far from B2 as AK drew it
+            // a model whose B2 is twice as far from B1 as AK drew it
             List<ProwFit.GridLine> model = Bridge();
-            model[2] = new ProwFit.GridLine("B1", Pt(-5000, 2 * B1_MM), Pt(BB_MM + 5000, 2 * B1_MM));
+            model[3] = new ProwFit.GridLine("B2", Pt(-5000, 2 * B2_MM), Pt(BB_MM + 5000, 2 * B2_MM));
             ProwFit.PlanFit fit = ProwFit.ByGrids(View("S-0031-V1").Grids, model, new ProwFit.Frame(), 20);
             Assert.False(fit.Ok);
             Assert.Contains("do not lie in the model as they do on AK's drawing", fit.Why);
 
             // forty millimetres out is taken, and said
-            model[2] = new ProwFit.GridLine("B1", Pt(-5000, B1_MM + 80), Pt(BB_MM + 5000, B1_MM + 80));
+            model[3] = new ProwFit.GridLine("B2", Pt(-5000, B2_MM + 80), Pt(BB_MM + 5000, B2_MM + 80));
             ProwFit.PlanFit near = ProwFit.ByGrids(View("S-0031-V1").Grids, model, new ProwFit.Frame(), 20);
             Assert.True(near.Ok, near.Why);
             Assert.InRange(near.ResidualMm, 39, 41);
@@ -189,17 +208,17 @@ namespace DCAutomate.Tests
         [Fact]
         public void One_crossing_gives_the_place_and_the_grid_lines_the_turn()
         {
-            // S-0011's detail plan: BB across the page, B1 up it - a quarter turn from the abutment plans
+            // S-0011's detail plan: BB across the page, B2 up it (the bubble on the PDF says B1) - a quarter turn from the abutment plans
             Prow.ViewDef detail = View("S-0011-V4");
-            Assert.Equal(new[] { "BB", "B1" }, detail.Grids.Select(g => g.Name));
-            V3 crossing = Pt(BB_MM, B1_MM);
+            Assert.Equal(new[] { "BB", "B2" }, detail.Grids.Select(g => g.Name));
+            V3 crossing = Pt(BB_MM, B2_MM);
 
             // a view turned like the drawing: no turn left
             var turned = new ProwFit.Frame(V3.Zero, new V3(0, -1, 0), new V3(1, 0, 0));
             ProwFit.PlanFit fit = ProwFit.ByGrids(detail.Grids, Bridge(), turned, 20);
             Assert.True(fit.Ok, fit.Why);
             Assert.Equal(1, fit.Crossings);
-            Assert.Equal("grids BB and B1", fit.By);
+            Assert.Equal("grids BB and B2", fit.By);
             Assert.Equal(0.0, fit.Angle, 6);
             Assert.Contains("cross once", fit.Remark);
             Assert.DoesNotContain("upside down", fit.Remark);
@@ -248,8 +267,8 @@ namespace DCAutomate.Tests
         {
             List<ProwFit.GridLine> model = Bridge(30);
             double c = Math.Cos(Math.PI / 6), s = Math.Sin(Math.PI / 6);
-            P p1 = new P(112.78, 476.14), p2 = new P(112.78, 300.96);
-            V3 m1 = Pt(-B1_MM * s, B1_MM * c), m2 = Pt(0, 0);
+            P p1 = new P(112.78, 475.96), p2 = new P(112.78, 300.96);
+            V3 m1 = Pt(-B2_MM * s, B2_MM * c), m2 = Pt(0, 0);
             ProwFit.PlanFit fit = ProwFit.ByClicks(p1, p2, m1, m2, new ProwFit.Frame(), 20);
             Assert.True(fit.Ok, fit.Why);
             Assert.Equal("two clicks", fit.By);
@@ -258,16 +277,16 @@ namespace DCAutomate.Tests
             ProwFit.PlanFit grids = ProwFit.ByGrids(View("S-0031-V1").Grids, model, new ProwFit.Frame(), 20);
             Assert.InRange(fit.At(new P(40, 520)).DistanceTo(grids.At(new P(40, 520))) * Prow.MmPerFoot, 0, 1);
 
-            // 3% further apart: taken, with a word about it
-            ProwFit.PlanFit loose = ProwFit.ByClicks(p1, p2, m1 * 1.03, m2, new ProwFit.Frame(), 20);
+            // 2.8% further apart: taken, with a word about it
+            ProwFit.PlanFit loose = ProwFit.ByClicks(p1, p2, m1 * 1.028, m2, new ProwFit.Frame(), 20);
             Assert.True(loose.Ok, loose.Why);
-            Assert.Contains("105 mm further apart in the model", loose.Remark);
-            Assert.Equal("The two points clicked are 53 mm out against AK's drawing",
+            Assert.Contains("98 mm further apart in the model", loose.Remark);
+            Assert.Equal("The two points clicked are 49 mm out against AK's drawing",
                          ProwFit.NoteOf(loose.ToRecord(new ProwFit.Frame(), "S-0031-V1"), 20, 20, 0));
 
             ProwFit.PlanFit wrong = ProwFit.ByClicks(p1, p2, m1 * 2, m2, new ProwFit.Frame(), 20);
             Assert.False(wrong.Ok);
-            Assert.Equal("The two points are 7,007 mm apart in the model and 3,504 mm on AK's drawing at 1:20: they are not the same two points.", wrong.Why);
+            Assert.Equal("The two points are 7,000 mm apart in the model and 3,500 mm on AK's drawing at 1:20: they are not the same two points.", wrong.Why);
             Assert.False(ProwFit.ByClicks(p1, new P(113, 475), m1, m2, new ProwFit.Frame(), 20).Ok);
             Assert.False(ProwFit.ByClicks(p1, p2, m1, m1, new ProwFit.Frame(), 20).Ok);
         }
@@ -286,6 +305,15 @@ namespace DCAutomate.Tests
             Same(at + new V3(0, Ft(2500), 0), rec.At(new P(197, 379)), 1e-9);
             Assert.Equal("At 1:25; AK drew this at 1:20", ProwFit.NoteOf(rec, 20, 25, 0));
             Assert.Null(ProwFit.ByPlaced("S-0031-V1", new P(0, 0), at, at, at + new V3(0, 0, 1)));
+
+            // a view built at another scale than it is sketched at is not on its sheet as the PDF shows it:
+            // the page lies on the model at the scale of the sketch about the point given, whatever the viewport's
+            ProwFit.Record joint = ProwFit.ByPlaced("S-0033-V1", new P(129, 399), at, at + new V3(20, 0, 0), at + new V3(0, 20, 0), 23.094);
+            Assert.Equal("its place on the sheet", joint.By);
+            Assert.Equal(23.094, joint.Scale, 9);
+            Same(at, joint.At(new P(129, 399)));
+            Same(at + new V3(Ft(2309.4), 0, 0), joint.At(new P(229, 399)), 1e-9);
+            Assert.Null(ProwFit.NoteOf(joint, 20, 20, 0));
 
             ProwFit.Record one = ProwFit.ByClick("S-0031-V2", new P(400, 420), at, new ProwFit.Frame(at, new V3(0, -1, 0), V3.Up), 20);
             Assert.Equal("one click", one.By);
@@ -330,7 +358,7 @@ namespace DCAutomate.Tests
         // ------------------------------------------------------------ sections from AK's marks
 
         [Fact]
-        public void Section_A_A_is_cut_where_AK_marked_it_and_seen_from_the_side_AK_drew_it_from()
+        public void Section_A_A_is_cut_where_AK_marked_it_looking_the_way_its_arrows_point()
         {
             Prow.ViewDef plan = View("S-0031-V1"), drawing = View("S-0031-V2");
             Prow.CutDef a = plan.Cuts.Single(c => c.Letter == "A");
@@ -342,25 +370,27 @@ namespace DCAutomate.Tests
             Near(291.4, f.Origin.X); Near(2042.1, f.Origin.Y);               // 14.57 mm right of BA on the page, mid-cut
             Near((570.25 - 235.88) * 20, f.Width);
             Same(new V3(-1, 0, 0), f.Look);                                  // the arrows point at BA
-            Same(new V3(0, 1, 0), f.Right);                                  // so B1 would be on the right
+            Same(new V3(0, 1, 0), f.Right);                                  // so B2, the north line, is on the right
 
             ProwFit.Record rec = ProwFit.Settle(f, drawing, Bridge());
-            Assert.True(f.Flipped);                                          // AK's drawing has B1 on the left
-            Assert.Contains("grids B1 and B2", f.Remark);
-            Same(new V3(1, 0, 0), f.Look);
-            Same(new V3(0, -1, 0), f.Right);
+            Assert.False(f.Flipped);                                         // and AK's drawing has B1 on the left, B2 on the right
+            Assert.Null(f.Remark);
+            Same(new V3(-1, 0, 0), f.Look);
+            Same(new V3(0, 1, 0), f.Right);
             Assert.Equal("S-0031-V2", rec.View);
-            Assert.True(rec.Made && rec.Flipped && rec.AlongSet);
+            Assert.True(rec.Made && rec.AlongSet);
+            Assert.False(rec.Flipped);
             Assert.False(rec.HeightSet);
             Assert.Equal(20.0, rec.Scale);
             Same(f.Right, rec.X);
             Same(V3.Up, rec.Y);
-            Assert.InRange(rec.ResidualMm, 0, 1);
+            // the sections are as AK sketched them: their grids stand 3,504 apart, the model's 3,500
+            Assert.InRange(rec.ResidualMm, 1, 3);
             V3 b1 = rec.At(new P(393.75, 400)), b2 = rec.At(new P(568.97, 400));
-            Near(B1_MM, b1.Y); Near(291.4, b1.X);                            // grid B1 of the drawing on grid B1 of the model, in the cut's plane
-            Near(0, b2.Y); Near(291.4, b2.X);
+            Near(0, b1.Y, 3); Near(291.4, b1.X);                             // grid B1 of the drawing on grid B1 of the model, in the cut's plane
+            Near(B2_MM, b2.Y, 3); Near(291.4, b2.X);
             Near(2000, rec.At(new P(393.75, 400)).Z - rec.At(new P(393.75, 300)).Z);
-            Assert.Equal("Seen from the other side than the arrows of AK's mark, as AK's drawing of it is", ProwFit.NoteOf(rec, 20, 20, 0));
+            Assert.Null(ProwFit.NoteOf(rec, 20, 20, 0));
         }
 
         [Fact]
@@ -373,30 +403,35 @@ namespace DCAutomate.Tests
             Near(BB_MM - 292, f.Origin.X);
             Same(new V3(1, 0, 0), f.Look);                                   // the arrows point at BB
             ProwFit.Record rec = ProwFit.Settle(f, drawing, Bridge());
-            Assert.True(f.Flipped);
-            Same(new V3(-1, 0, 0), f.Look);
-            Same(new V3(0, 1, 0), f.Right);
-            Near(B1_MM, rec.At(new P(313.85, 400)).Y);
-            Near(0, rec.At(new P(138.62, 400)).Y);
-            Assert.InRange(rec.ResidualMm, 0, 1);
+            Assert.False(f.Flipped);                                         // B2 on the left, B1 on the right, as AK drew it
+            Same(new V3(1, 0, 0), f.Look);
+            Same(new V3(0, -1, 0), f.Right);
+            Near(0, rec.At(new P(313.85, 400)).Y, 3);
+            Near(B2_MM, rec.At(new P(138.62, 400)).Y, 3);
+            Assert.InRange(rec.ResidualMm, 1, 3);
         }
 
         [Fact]
-        public void A_drawing_that_agrees_with_its_arrows_is_left_as_marked()
+        public void A_drawing_seen_from_the_other_side_than_its_arrows_turns_the_section_round()
         {
+            // the same section drawn from behind: B2 on the left, B1 on the right
             Prow.ViewDef plan = View("S-0031-V1");
             Prow.CutDef a = plan.Cuts.Single(c => c.Letter == "A");
             var drawing = new Prow.ViewDef { Id = "S-0031-V2", SheetId = "S-0031", Kind = "section", Scale = 20, Rect = new Prow.Box(200, 300, 660, 560) };
             drawing.Grids.Add(new Prow.GridDef { Name = "B2", A = new P(393.75, 517), B = new P(393.75, 358) });
             drawing.Grids.Add(new Prow.GridDef { Name = "B1", A = new P(568.97, 517), B = new P(568.97, 358) });
             ProwFit.SectionFrame f = ProwFit.FromCut(WestPlan(), a, plan.Kind, Ft(10000));
-            ProwFit.Record rec = ProwFit.Settle(f, drawing, Bridge());
-            Assert.False(f.Flipped);
-            Assert.False(rec.Flipped);
-            Assert.Null(f.Remark);
             Same(new V3(-1, 0, 0), f.Look);
-            Near(B1_MM, rec.At(new P(568.97, 400)).Y);
-            Near(0, rec.At(new P(393.75, 400)).Y);
+            ProwFit.Record rec = ProwFit.Settle(f, drawing, Bridge());
+            Assert.True(f.Flipped);                                          // what is built matches the drawing, not the arrows
+            Assert.True(rec.Flipped);
+            Assert.Contains("grids B2 and B1", f.Remark);
+            Same(new V3(1, 0, 0), f.Look);
+            Same(new V3(0, -1, 0), f.Right);
+            Same(f.Right, rec.X);
+            Near(B2_MM, rec.At(new P(393.75, 400)).Y, 3);
+            Near(0, rec.At(new P(568.97, 400)).Y, 3);
+            Assert.Equal("Seen from the other side than the arrows of AK's mark, as AK's drawing of it is", ProwFit.NoteOf(rec, 20, 20, 0));
         }
 
         [Fact]
@@ -454,7 +489,7 @@ namespace DCAutomate.Tests
             ProwFit.Record set = ProwFit.WithHeight(rec, page, rec.At(page) + f.Right * 0.8 + V3.Up * 11.5);
             Assert.True(set.HeightSet);
             Same(rec.At(page) + V3.Up * 11.5, set.At(page), 1e-9);
-            Near(B1_MM, set.At(new P(393.75, 400)).Y);                       // still on its grids
+            Near(0, set.At(new P(393.75, 400)).Y, 3);                        // still on its grids
             Near(2000, set.At(new P(450, 580)).Z - set.At(page).Z);
         }
 

@@ -639,11 +639,11 @@ namespace DCAutomate.Tests
             ProwPlan.DimOp d = ProwPlan.DimensionOf(El("S-0031/16"));
             Assert.NotNull(d);
             Assert.Equal(76.779, d.P1.X, 6);
-            Assert.Equal(476.151, d.P1.Y, 6);
-            Assert.Equal(523.649, d.P2.Y, 6);
+            Assert.Equal(475.96, d.P1.Y, 6);         // on the model's lines: 476.151 and 523.649 on the PDF
+            Assert.Equal(523.46, d.P2.Y, 6);
             Assert.Equal(-1, d.Witness.X, 6);
             Assert.Equal(76.779 - 54.927, d.Offset, 6);
-            Assert.Equal(47.498, d.PaperLength, 6);
+            Assert.Equal(47.5, d.PaperLength, 6);
             Assert.Equal("950 mm", d.Text);
             Assert.Equal(20.0, d.Calibration);
         }
@@ -651,20 +651,27 @@ namespace DCAutomate.Tests
         [Fact]
         public void Every_dimension_is_understood_and_measures_what_it_says()
         {
-            int numbers = 0;
-            foreach (Prow.Element e in Data.Value.Sheets.SelectMany(s => s.Elements).Where(e => e.Category == "dim"))
-            {
-                ProwPlan.DimOp d = ProwPlan.DimensionOf(e);
-                Assert.True(d != null, e.Id);
-                double? n = ProwPlan.DimNumber(d.Text);
-                if (n == null || d.Calibration == null) continue;
-                numbers++;
-                Assert.True(Math.Abs(n.Value - d.PaperLength * d.Calibration.Value) <= Math.Max(1.5, 0.006 * n.Value),
-                            e.Id + " " + d.Text);
-                // where the view is at the calibration, Revit's own figure is right
-                Assert.Null(ProwPlan.DimOverride(d, d.Calibration.Value, null));
-            }
-            Assert.Equal(232, numbers);
+            int numbers = 0, corrected = 0;
+            foreach (Prow.SheetDef s in Data.Value.Sheets)
+                foreach (Prow.Element e in s.Elements.Where(e => e.Category == "dim"))
+                {
+                    ProwPlan.DimOp d = ProwPlan.DimensionOf(e);
+                    Assert.True(d != null, e.Id);
+                    double? n = ProwPlan.DimNumber(d.Text);
+                    if (n == null || d.Calibration == null) continue;
+                    numbers++;
+                    // a figure measures at the calibration Bluebeam had - but on S-0033's joint plans, sketched at 86.6 % of it:
+                    // there the figures are the model's, and measure at the scale the sketch really has
+                    Prow.ViewDef v = e.ViewId != null ? s.View(e.ViewId) : null;
+                    bool own = v != null && v.Rescaled;
+                    double at = own ? v.DrawScale : d.Calibration.Value;
+                    if (own) corrected++;
+                    Assert.True(Math.Abs(n.Value - d.PaperLength * at) <= Math.Max(1.5, 0.006 * n.Value), e.Id + " " + d.Text);
+                    // where the view is at that scale, Revit's own figure is right
+                    Assert.Null(ProwPlan.DimOverride(d, at, null));
+                }
+            Assert.Equal(232 + 3, numbers);      // three on S-0033 had no figure: they carry the one AK typed beside them
+            Assert.Equal(11 + 8, corrected);     // the west joint plan's and the east one's
         }
 
         [Fact]
@@ -692,8 +699,8 @@ namespace DCAutomate.Tests
                     Assert.True(put == null, e.Id + " would need " + put + " in place of " +
                                              Math.Round(d.PaperLength * v.DrawScale) + " at 1:" + v.DrawScale);
                 }
-            Assert.Equal(17, blanks);
-            Assert.Equal(233 + 43, numbers);     // 232 measured in Bluebeam, S-0020's "500" typed, 43 of the details drawn again
+            Assert.Equal(17 - 3, blanks);        // three on S-0033 carry the figure AK typed beside them now
+            Assert.Equal(233 + 3 + 43, numbers); // 232 measured in Bluebeam, those three, S-0020's "500" typed, 43 of the details drawn again
         }
 
         [Fact]
@@ -809,7 +816,7 @@ namespace DCAutomate.Tests
             Assert.Empty(p.Curves);                  // the frame is the note's border
             ProwPlan.LeaderOp l = Assert.Single(note.Leaders);
             Assert.Equal(544.23, l.Tip.X, 6);
-            Assert.Equal(303.096, l.Tip.Y, 6);
+            Assert.Equal(303.2, l.Tip.Y, 6);         // on the face of the plinth: 303.096 on the PDF
             Assert.True(l.Elbow.HasValue);
             Assert.Equal(572.382, l.Elbow.Value.X, 6);
             Assert.True(l.Left);
@@ -1207,7 +1214,9 @@ namespace DCAutomate.Tests
             List<Prow.Element> all = Data.Value.Sheets.SelectMany(s => s.Elements).ToList();
             Assert.Equal(5, all.Count(e => e.Category == "image"));
             Assert.All(all.Where(e => e.Category == "image"), e => Assert.True(e.Excluded && e.Replaced, e.Id));
-            Assert.Equal(40 + 4, all.Count(e => e.Excluded));                    // and the four marks that kept the place of the schedule of bearings
+            // and the four marks that kept the place of the schedule of bearings, and the three figures AK typed beside
+            // S-0033's joint plate dimensions, which those dimensions carry now
+            Assert.Equal(40 + 4 + 3, all.Count(e => e.Excluded));
             Assert.All(all.Where(e => e.Excluded), e => Assert.True(e.Replaced && !ProwPlan.Wanted(e, new ProwPlan.Options
                 { Sketch = true, Snapshots = true, Titles = true }), e.Id));
             // the only content of other drawings left to choose: the example detail and the deck plan
