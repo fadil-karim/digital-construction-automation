@@ -724,7 +724,8 @@ namespace DCAutomate.Lib
                 return;
             }
 
-            foreach (Prow.GridDef g in v.Grids) if (!string.IsNullOrEmpty(g.Note)) row.Notes.Add(g.Note);
+            // what several grids of a view share is said once (S-0030's plan: the PDF draws none of its four)
+            foreach (Prow.GridDef g in v.Grids) if (!string.IsNullOrEmpty(g.Note) && !row.Notes.Contains(g.Note)) row.Notes.Add(g.Note);
             foreach (Prow.CutDef c in v.Cuts) if (!string.IsNullOrEmpty(c.Note)) row.Notes.Add("Section " + c.Letter + "-" + c.Letter + ": " + c.Note);
             if (h != null && !string.IsNullOrEmpty(h.Note)) row.Notes.Add(h.Note);
 

@@ -498,7 +498,8 @@ def handover_edits(blocks):
         'were a few millimetres off are on their lines. If the model has changed since that export, the plans want '
         'correcting again from a new one.' % (day, made['saves'], len({i for i, _, _, _ in to_model.LOG})))
     one('Left as AK drew it, where the model has something else',
-        'Not changed to the model, because it looks meant: the deck 3,300 wide (3,280 in the model); the 10 mm between the '
+        'Not changed to the model, because it looks meant: the deck 3,300 wide (3,280 in the model); the end beams, which the '
+        'joint details on S-0033 draw as RHS 200x100x16 where the model has UB254x146x43; the 10 mm between the '
         'joint\'s hatched strip and the first deck panel on S-0033; the abutment sections on S-0031 and S-0032, which give 1,556 '
         'from the underside of the pile cap to the top of the wall where the model has 1,545 at the west abutment and 1,211 '
         'at the east (S-0032\'s sections are copies of S-0031\'s); the bearing plinths, bearing plates and joint plates, which '

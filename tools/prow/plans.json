@@ -114,7 +114,7 @@
     "S-0030/48": {"tip": [11600, 4150]}
    },
    "stays": ["S-0030/22"],
-   "grid_note": "Not drawn on the PDF: where the model's grid runs through the plan as it is drawn again.",
+   "grid_note": "The PDF draws no grids on this plan. The four here are the model's, where they run through the plan as it is drawn again.",
    "grids": [
     {"name": "BA", "line": [[0, -950], [0, 4450]]},
     {"name": "BB", "line": [[27500, -950], [27500, 4450]]},

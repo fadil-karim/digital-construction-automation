@@ -206,6 +206,10 @@ namespace DCAutomate.Tests
             Assert.Contains(rows, r => r.Step == ProwStep.NeedsPlacing && r.Action("place").Primary);
             Assert.Contains(rows, r => r.Home != null && r.Home.OtherSheet != null && r.Say.StartsWith("On sheet ", StringComparison.Ordinal));
             Assert.Contains(rows, r => r.Notes.Contains("The grids are 40 mm from where AK drew them"));
+            // what all the grids of a view share is said once: the PDF draws none of the four on S-0030's plan
+            ProwViewStatus layout = rows.Single(r => r.View != null && r.View.Id == "S-0030-V1");
+            Assert.Equal(4, layout.View.Grids.Count);
+            Assert.Single(layout.Notes, n => n.StartsWith("The PDF draws no grids on this plan.", StringComparison.Ordinal));
             Assert.Contains(rows, r => r.Step == ProwStep.Off && r.Say == "Left out" && r.Action("toggle").Label == "Put it back in");
             // a section is in front: the sections without a view can be lined up with it, and a cut can be picked
             Assert.Equal("section", scan.Open.Kind);

@@ -150,6 +150,32 @@ namespace DCAutomate.Tests
             Assert.All(new[] { Part("end beam", 0), Part("end beam", 1) }, b => Assert.EndsWith("UB254x146x43", b.GetStr("type")));
         }
 
+        [Fact]
+        public void What_the_model_has_otherwise_is_on_the_hand_over_page_with_its_figures()
+        {
+            ProwBoard.HandoverBlock checks = Assert.Single(Board.Value.Handover, b => b.Type == "checks");
+            Func<string, string> words = name => string.Concat(Assert.Single(checks.Checks, c => c.Name == name).Runs.Select(r => r.S));
+            Func<double, string> mm = v => Math.Round(v).ToString("#,0", System.Globalization.CultureInfo.InvariantCulture);
+
+            // which export of the model the plans were held to
+            string put = words("Plans put on the model's lines");
+            Assert.Contains("21 December 2026", put);
+            Assert.Contains("save " + Model.Value.GetObj("from").GetInt("saves"), put);
+
+            // what was left as AK drew it, each with what the model has there
+            string left = words("Left as AK drew it, where the model has something else");
+            double[] deck = Span(Part("deck plate", 0), "y");
+            Assert.Contains("the deck 3,300 wide (" + mm(deck[1] - deck[0]) + " in the model)", left);
+            Assert.Contains("RHS 200x100x16 where the model has UB254x146x43", left);
+            // from the underside of the pile cap to the top of the wall, at each abutment
+            double west = Span(Part("wall", 0), "z")[1] - Span(Part("pile cap", 0), "z")[0];
+            double east = Span(Part("wall", 3), "z")[1] - Span(Part("pile cap", 1), "z")[0];
+            Assert.Contains("1,556", left);
+            Assert.Contains("the model has " + mm(west) + " at the west abutment and " + mm(east) + " at the east", left);
+            Assert.Contains("the model has no gabion wall", left);
+            Assert.Contains("stands 3.5 mm nearer the span", left);
+        }
+
         // ------------------------------------------------------------ the plans on the model's lines
 
         [Fact]
@@ -259,7 +285,7 @@ namespace DCAutomate.Tests
 
             // its grids are the model's, to the tenth of a millimetre of the model that BB is short of 27.5 m
             Assert.Equal(new[] { "BA", "BB", "B1", "B2" }, plan.Grids.Select(g => g.Name));
-            Assert.All(plan.Grids, g => Assert.Contains("Not drawn on the PDF", g.Note));
+            Assert.All(plan.Grids, g => Assert.StartsWith("The PDF draws no grids on this plan.", g.Note));
             Func<string, Prow.GridDef> grid = n => plan.Grids.Single(g => g.Name == n);
             Assert.Equal(origin.X, grid("BA").A.X, 6);
             Assert.Equal(origin.X + 275.0, grid("BB").A.X, 6);
