@@ -387,6 +387,19 @@ New in v1.13. The tests hold every figure to the engineer's PDF and the window i
 - [ ] *Click copies text* on a cell: its words in one line (`Vertical NEd,ser`, the whole of an item-64 cell).
 - [ ] Bearing C's item 64 ends `… not less than 6 kN (PD 6703 cl. 4.4.2).` The last three words are not on the PDF, which cuts the cell off there: confirmed by the engineer, or corrected. *Hand-over and checks* lists it.
 
+### The plans and the model
+New in v1.14. The tests hold the plans to the model's IFC export of 21 December 2026 and the lining up to its grids; what Revit makes of the three views that are built at another scale than they are sketched at is what only Revit shows.
+- [ ] S-0033, *Build what's missing* (in a model that has the two joint plans already, *Draw again* on their rows): each is a drafting view at 1:20, 15 % larger than on the PDF, grown from the middle of where it is there. Its dimensions read 950, 950, 5400, 1000, 300, 700, 650 and 350 as Revit's own measurements - none is a number put in place of one - and on the west plan 1550, 1550 and 3300 over the three joint plates. Notes, leaders and bubbles are the size they are elsewhere on the sheet, and the leaders end on what they name.
+- [ ] The same two views on the sheet: say what they touch or cross. The head of the section mark at the top comes within about 5 mm of the paper's edge; say whether moving them down, or 1:25, is what you would do.
+- [ ] One of them set to 1:25 or 1:50 by hand, then *Draw again*: the dimensions still read 950 and 5400, and the plan is smaller on the sheet. (Every other view keeps its size on paper at another scale and takes the markup's figures, as before.)
+- [ ] S-0030: the plan is the model's at 1:100 - the two abutments 27.5 m apart, three gabion walls, the wall south of the east abutment as AK sketched it - with AK's notes and leaders on what they name. Section A under it is at 1:100, a little over half the size it is on the PDF, each abutment under its own on the plan within a millimetre or two on paper, and its three notes clear of each other.
+- [ ] A plan of the model lined up with S-0030's plan, by grids BA, BB, B1 and B2: AK's abutments and gabion walls lie on the model's, and the wall south of the east abutment has nothing under it.
+- [ ] S-0031's plan lined up by its grids lies the right way round: AK's back wall on the model's, the bearing plinths towards the span. A plan lined up by its grids with v1.13 lies turned half round, and its row says `Turned 180° against AK's drawing`: *Forget this view*, then *Line up*, puts it right.
+- [ ] S-0033's joint plan, or S-0030's section, as a view of the model lined up by its place on the sheet: the row says the middle of AK's drawing is taken to lie on the middle of its place on the PDF. Say whether the markups lie on the model; by clicking they do.
+- [ ] In the window a markup that was put right says so when clicked - *Moved*, with what the PDF had (`Measured 435 mm on the PDF. …`, `The bubble on the PDF says B1. …`) - and each of the three figures typed beside S-0033's joint plates says `Replaced: Its figure is on the dimension beside it, which measures it now.`
+- [ ] S-0040's pile layout: 450 from each truss line to the middle of the pile beyond it (four dimensions), where the PDF has 435.
+- [ ] Where the model has moved on since that export - an abutment, a wall, a grid - say so: the set is then held to a new IFC export.
+
 ### Lining up
 - [ ] S-0031's plan, open in Revit or on its sheet: *Line up '<name>'* goes by grids B1, B2 and BA. The markups land on the model, AK's grid bubbles and section marks are left out, the plan is moved on its sheet to where AK drew it, its crop and scale are untouched, and the drafting view that stood there comes off the sheet and is kept.
 - [ ] The other abutment's plan offered for it: refused ("... cross outside what this view shows. Is it the plan of the other abutment?").
@@ -401,7 +414,7 @@ New in v1.13. The tests hold every figure to the engineer's PDF and the window i
 - [ ] After saving, closing and opening the model the views are still lined up; in a workshared model, for a second user too.
 
 ### Sections
-- [ ] *Build section* for A-A on S-0031: where it cuts, which way it looks, its name in capitals, 1:20, off the sheet, nothing drawn in it yet. One Undo removes it.
+- [ ] *Build section* for A-A on S-0031: it cuts where AK's mark is and looks at BA, the way the arrows point, with no word about the other side on its row; its name in capitals, 1:20, off the sheet, nothing drawn in it yet. One Undo removes it.
 - [ ] C-C on S-0031 and its mirror on S-0032: which way they look, and the row's note where one was built from the other side to match AK's drawing.
 - [ ] *Set height…*: one click in the window, the same point in the section in Revit. The section is cropped to AK's view, placed where AK drew it and numbered A where that is free; everything AK drew is on top - lines, hatches, notes, dimensions - with B1 and B2 on the model's grids. The drafting view comes off the sheet and is kept.
 - [ ] *Set its height again…* moves the drawing; *Build the section anew*, with the section itself in front, keeps the height.

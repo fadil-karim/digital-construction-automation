@@ -1137,6 +1137,76 @@ are the only ones without a C# counterpart.
     typed in there from the PDF, so the test shows what the revision
     changed. A schedule too wide for the box at the box's height stops
     `schedule.py`.
+* The plans are held to the Revit model: the owner asked for them
+  corrected to it, since some were not sketched to scale and some of
+  their dimensions were indicative (v1.14).
+  `tools/prow/read_model.py <model.ifc>` (it needs `ifcopenshell` and
+  `numpy`, as nothing else here does) reads what the plans show of the
+  model - the grids, the abutments with their walls, pile caps and piles,
+  the gabion walls, the deck plate and the end beams - into
+  `tools/prow/model.json`: millimetres from grid BA along B1 towards BB
+  and from B1 towards B2, with the file's name, when Revit wrote it and
+  at which save, and nothing of who saved it. `tools/prow/plans.json`
+  says where each plan stands on the page (the page point of its
+  abutment's grid on B1, the page directions into the span and towards
+  B2, the scale) and which lines it is held to: the model's (`model`),
+  and AK's own figures where the model has nothing (`from`: the bearings,
+  plinths and plates, the joint plates, the first deck panel).
+  `to_model.py`, which `add_views.py` calls, puts every corner and every
+  dimension end within `tolerance_mm` (15 mm of the model) of such a line
+  onto it, a callout's tip along with what it points at, and stops where
+  a line `plans.json` has from the model is no longer the model's, within
+  5 mm.
+  - A markup that went 5 mm or more, or reads otherwise than on the PDF,
+    carries `moved`: why, in a sentence or two, which the window shows
+    (`ProwBoard.Item.Moved`). `add_views.py --moved` lists every markup
+    that went anywhere - 286 of them. A dimension's figure becomes the
+    model's where the plan measures that now (S-0040's 435 is 450); one
+    that had no figure keeps none, and Revit writes what it measures.
+  - The grids of a plan are named as the model names them (`says` in
+    `views.json` keeps what the PDF's bubble says, the grid's `note` tells
+    it, and the bubble's own text is changed with a `moved` on it). AK's
+    plans have B1 and B2 the other way round than the model and than
+    AK's sections; `ProwFit.ByGrids` goes by names, so by the PDF's a
+    plan lands turned half round (`ProwModelTests`). The plans' own
+    lists put B1 first.
+  - `build_scale` (`Prow.ViewDef.BuildScale`) is the scale a view is
+    built at where it is sketched at no drawing scale; `scale` stays what
+    turns the page's millimetres into the model's. S-0033's joint plans
+    are S-0031's and S-0032's at 86.6 %, measured in Bluebeam as if they
+    were 1:20: `scale` 23.094, `build_scale` 20. S-0030's section is
+    sketched at 1:54.25, by the model's abutments, under a title that
+    says 1:100: `build_scale` 100. Such a view (`Rescaled`) is drawn true
+    to the model whatever scale its Revit view stands at
+    (`MapScale` gives `DrawScale` always), so it is larger or smaller
+    than on the PDF, about the middle of its rectangle:
+    `DraftingOrigin` is the page point that lies at the drafting view's
+    origin, `SheetAnchor` the point it is placed by (`PlaceInPlace`, the
+    engine's `PutOnSheet`), `Mapper.ForViewport` draws through a viewport
+    the same way and `ProwFit.ByPlaced` takes the scale of the sketch
+    where a view of the model is lined up by its place on the sheet.
+    Every other view is built as before, to the last digit: at its own
+    scale at the exact scale of the sketch, at any other by its place on
+    paper, with the markup's figure on its dimensions.
+  - S-0030's plan was sketched to no one scale, so `plans.json` has it
+    drawn again (`redrawn`): the abutments, walls and gabion walls of the
+    model at 1:100, the bearings as AK's other sheets have them, the wall
+    south of the east abutment - which the model does not have - at the
+    size AK sketched it, and the model's four grids, which the PDF does
+    not draw there. Its markups keep their numbers and names. It stands
+    where section A comes to lie under it once that is built at 1:100.
+  - Left as AK drew it, because it looks meant, and listed on the
+    hand-over page for the owner: the deck 3,300 wide (3,280 in the
+    model), the end beams, the 10 mm between the joint's strip and the
+    first deck panel, the levels on the abutment sections, the wall the
+    model does not have. The east abutment stands 3.5 mm nearer the span
+    in the model than the 350 and 650 from grid BB that AK's figures
+    give; the plans keep AK's, and `ProwModelTests` holds the difference
+    to those 3.5 mm. The sections were not put on the model.
+  - A new export of the model: run `read_model.py` on its IFC, then
+    `add_views.py --moved` and `dxf_golden.js`; read what moved, and what
+    `to_model.py` prints of lines that no longer agree, before bringing
+    `ProwModelTests` and the counts in `ProwTests` up to date.
 * Data names, kept from now on like pyMEP's: the Extensible Storage schema
   `cd36836e-5d1b-4a6c-8d4c-52410dd50252` (`PRoWMarkup`, field `Markup`,
   e.g. "S-0031/16") on everything the panel draws, which is how drawing
@@ -1183,7 +1253,9 @@ are the only ones without a C# counterpart.
   their titles say 1:10, 1:25 or 1:50 (S-0031 V1-V4, S-0032 V1-V4, S-0033
   V1 and V3, S-0040 V1). Revit's Replace With Text takes no number in
   place of a dimension's measurement, so those views are made at 1:20, the scale they
-  are drawn at on the sheet (`scale` 20, `title_scale` the title's), and
+  are drawn at on the sheet (`scale` 20, `title_scale` the title's;
+  S-0033's two through `build_scale`, above, since their sketch is at
+  1:23.094), and
   every dimension of the set but one reads as written with no override.
   The one is S-0020's "500", which measures 501.8 at 1:50, so Revit
   writes 502. Once a dimension is made, `ProwPlan.DimOverride` compares

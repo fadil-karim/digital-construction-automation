@@ -1355,6 +1355,52 @@ S-0011 and the steelwork plan on S-0021. A drafting view gets them with
 everything else in it; a view of the model waits for *Content copied from
 other drawings* to be ticked.
 
+The plans are held to the Revit model. AK sketched them by eye and over
+prints, and wrote some of their dimensions as a guide. In the set they
+stand on the lines of the model - as its IFC export of 21 December 2026
+has it, the file that came with the markups (save 230) - and on AK's own
+figures where the model has nothing: the bearings, their plinths and
+plates, the joint plates.
+
+* The plans of the abutments on S-0031 and S-0032, the pile layout on
+  S-0040 and the plinth detail on S-0011 were to scale within a few
+  millimetres. Their corners and the ends of their dimensions are on
+  their lines, so every dimension measures what it says, and four that
+  did not are put right: on S-0040 the 435 from a truss line to the
+  middle of a pile is 450, on S-0032 a 945 is 950, and two dimensions on
+  S-0011 that carry no figure measure 250 and 350.
+* S-0033's two joint plans are the plans of S-0031 and S-0032 copied in
+  at 86.6 % and measured in Bluebeam as if they were 1:20, so that 950
+  read 823 and 5,400 read 4,676. Their dimensions read what the model
+  has, and the plans are built true at 1:20: 15 % larger than on the
+  PDF, grown from the middle of where the view is. The three joint
+  plates stand where AK's 1550, 1550 and 3300 put them, and those
+  figures, typed beside dimensions that measured something else, are on
+  the dimensions themselves.
+* S-0030's layout plan was sketched to no one scale: each abutment about
+  1:32, the two of them half as far apart as that makes them. It is
+  drawn again from the model at 1:100, with the model's grids and its
+  three gabion walls. The section under it, sketched at about 1:54 under
+  a title that says 1:100, is built true at 1:100 - a little over half
+  the size it is sketched, shrunk towards its middle, which brings each
+  abutment under its own on the plan. Its notes keep their size.
+* The bubbles of B1 and B2 stood the other way round on the plans than
+  in the model and in AK's own sections. They carry the model's names.
+
+A markup that went 5 mm or more, or reads otherwise than on the PDF, says
+so in the panel at the bottom when it is clicked (*Moved*: what the PDF
+had, and what it is now); *PDF as marked up* shows the page as it came.
+What looks meant was left as AK drew it and is listed under *Hand-over
+and checks*: the deck 3,300 wide where the model has 3,280, the wall
+south of the east abutment that the model does not have, the levels on
+the abutment sections. The sections themselves were not put on the
+model. The window shows the views that are built at another scale as
+they are sketched, with the scale they are built at on their rows
+("1:20 (titled 1:50)"). In a model where these views were drawn before,
+*Draw again* on a view's row brings it up to date; and where the model
+has moved on since that export, the set wants holding to a new one
+(`docs/PORTING.md`, section 13.2).
+
 **PRoW Bridge** - the panel's one button. It opens the PRoW Bridge window,
 which stays open beside Revit while you work: click in Revit, click in
 the window, in any order. Pressing the button again brings the window
@@ -1446,7 +1492,9 @@ its row offers *Line up '<its name>'*. The window tries, in this order:
    place and turn, and one crossing settles the place with the turn taken
    from the way the grids run. The scale stays AK's. Crossings that fall
    outside what your plan shows mean it is the plan of the other
-   abutment: it is refused, and says so.
+   abutment: it is refused, and says so. The names are the model's: AK's
+   plans have the bubbles of B1 and B2 the other way round, and the set
+   names them as the model does.
 2. Its place on the sheet, where the plan sits on the sheet as it does on
    the PDF.
 3. Else *Line up '<its name>' by clicking…*: click two points on AK's
@@ -1467,6 +1515,10 @@ up is kept in the model, so it stays lined up for everybody who opens
 it. *Forget this view* takes away what was drawn there and frees the
 view; the view itself stays.
 
+A plan lined up by its grids before v1.14 went by the bubbles as the PDF
+has them and lies turned half round - its row says `Turned 180° against
+AK's drawing`. *Forget this view*, then line it up again.
+
 A section or an elevation you cut yourself is lined up the same way: by
 its place on the sheet, or by one click on AK's drawing and the same
 point in Revit. It is moved, not cropped or rescaled.
@@ -1486,6 +1538,9 @@ drafting view would be named. Two things about it:
 * Where AK's drawing of the section shows two grids the other way round
   than the arrows would have them, AK drew it from the other side: the
   section is built that way, to match the drawing, and the row says so.
+  No section of the set needs it now: sections A-A looked like that only
+  while the plans had B1 and B2 by the PDF's bubbles, and are cut where
+  their marks are, looking the way the arrows point.
 * It cannot know how high AK's drawing sits, so it stays off its sheet
   with nothing drawn in it until you say. *Set height…* asks for one
   point on AK's drawing in the window - the top of a wall, a corner of
@@ -1803,7 +1858,8 @@ How the markups are drawn, by the window and the dialogs alike:
   another scale - the dimension is given the markup's figure, and if
   Revit will not take a number in place of its measurement it is drawn
   as the markup draws it (lines, arrowheads, text). The output says
-  which.
+  which. The three views built true to the model (*Scales*, below) are
+  true at any scale, so there Revit's measurement always stands.
 * Lines are detail lines in Thin, Medium or Wide Lines by their weight,
   Hidden or Centre lines where they are dashed; curves stay smooth.
 * Hatched regions keep their outline and are filled with AK's pattern,
@@ -1839,6 +1895,25 @@ and V3, S-0040's V1; the hand-over page says so). Their views are made
 at 1:20, the scale they are drawn at on the sheet, so every dimension
 reads as written; the window and the dialogs' trees show the title's
 scale beside it ("1:20 (titled 1:25)").
+
+Three views are sketched at no drawing scale, and are built true to the
+model instead of as sketched: S-0033's two joint plans (sketched at
+1:23.094, built at 1:20) and S-0030's section A (sketched at 1:54.25,
+built at 1:100). Their lines, hatches and dimension ends are drawn at
+the size the model has, whatever scale the Revit view stands at - change
+the scale and they stay true, as a drawing of the model does - while
+notes keep their size on paper. So they do not lie on the sheet as on
+the PDF: each grows or shrinks about the middle of where its view is,
+and is placed by that middle, not by its corner. S-0033's plans come out
+15 % larger and reach about 25 mm further up the sheet, where the head
+of a section mark comes within 5 mm of the paper's edge: move them down
+a little, or give the views a smaller scale. Markups copied into another
+view of them through its viewport (*Copy Markups*) are drawn the same
+way, about the middle of where the view is on the PDF. A plan or a
+section of the model lined up with one of them *by its place on the
+sheet* is taken to have the middle of AK's drawing on the middle of that
+place, and its row says so; if the markups then miss the model, line it
+up by its grids or by clicking.
 
 Revit 2022 cannot say exactly where a view lands on its sheet: there a
 viewport is placed, and markups are copied through it, by the middle of
