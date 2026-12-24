@@ -1155,7 +1155,9 @@ are the only ones without a C# counterpart.
     long label run out of the bottom of its box);
   * the drawings and the 3D view stay side by side down to the smallest
     window, 1000 by 640 (under 1100 pixels the page put the 3D view
-    below the drawings, which then shrank to a strip);
+    below the drawings, which then shrank to a strip); in a window too
+    narrow for the plan's heading the two mirror buttons go under its
+    legend, which keeps its line;
   * the 3D view is fitted again when the window is resized, until it is
     turned, moved or zoomed (the page kept its camera, so the bridge sat
     off-centre after a resize).

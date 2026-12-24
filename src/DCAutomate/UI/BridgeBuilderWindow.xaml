@@ -212,9 +212,10 @@
                 <Border Grid.Row="2" Style="{StaticResource Panel}">
                     <DockPanel>
                         <Border DockPanel.Dock="Top" Style="{StaticResource PanelHead}">
-                            <DockPanel>
-                                <TextBlock DockPanel.Dock="Left" Style="{StaticResource PanelName}" Text="Plan from below"/>
-                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                            <!-- in a narrow window the two buttons go under the legend (on_plan_head) -->
+                            <DockPanel x:Name="PlanHead" SizeChanged="on_plan_head">
+                                <TextBlock x:Name="PlanName" DockPanel.Dock="Left" Style="{StaticResource PanelName}" Text="Plan from below"/>
+                                <StackPanel x:Name="PlanButtons" DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Right">
                                     <ToggleButton x:Name="BtnMirrorSpan" Style="{StaticResource Toggle}" Content="Mirror bracing &#8596; along"
                                                   ToolTip="mirror the plan bracing end for end (about mid-span)" Click="on_mirror_span"/>
                                     <ToggleButton x:Name="BtnMirrorAcross" Style="{StaticResource Toggle}" Content="Mirror bracing &#8597; across"

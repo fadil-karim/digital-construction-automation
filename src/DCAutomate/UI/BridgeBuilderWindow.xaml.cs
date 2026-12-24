@@ -839,6 +839,25 @@ namespace DCAutomate.UI
             });
         }
 
+        /// <summary>
+        /// The plan's heading holds its name, its legend and its two buttons
+        /// in one line when it has the width for them (745 or so); in a
+        /// narrower window the buttons go under the legend, which then keeps
+        /// its line whole down to the smallest window.
+        /// </summary>
+        private void on_plan_head(object sender, SizeChangedEventArgs e)
+        {
+            Guard(() =>
+            {
+                if (PlanHead == null || PlanButtons == null || PlanName == null) return;
+                bool narrow = PlanHead.ActualWidth < 760;
+                if ((DockPanel.GetDock(PlanButtons) == Dock.Bottom) == narrow) return;
+                DockPanel.SetDock(PlanButtons, narrow ? Dock.Bottom : Dock.Right);
+                PlanButtons.Margin = narrow ? new Thickness(0, 4, 0, 0) : new Thickness(0);
+                PlanName.VerticalAlignment = narrow ? VerticalAlignment.Top : VerticalAlignment.Center;
+            });
+        }
+
         private void on_v3_size(object sender, SizeChangedEventArgs e)
         {
             Guard(() =>
