@@ -65,8 +65,36 @@ and the same job pictures it as `tests/DCAutomate.UiSmoke/dialogs.txt`
 lists (`docs/PORTING.md` section 9). The dialog of View > Duplicate and
 Place is one. The Settings window is another: what it asks of Revit goes
 through `ISettingsHost`, so keep Revit's types and the helpers that need
-Revit out of the window itself. Look at a dialog's pictures after a change
-to it.
+Revit out of the window itself. The Bridge Builder window is a third: its
+one way to the model is `IBridgeBuilderHost`. Look at a dialog's pictures
+after a change to it.
+
+## Pages that become windows
+
+At the owner's word (v1.18) every tool that opens a page in the browser
+becomes a window of the add-in that works on the model itself, with
+everything the page could do, so that no file has to be saved by a page
+and read back in Revit. One tool per release: the owner tries each in
+Revit and says go before the next is started, and names which.
+
+- Done: Bridge Builder (v1.18).
+- Still pages: Open Project Data and New Data (the utilities dashboard),
+  Networks > Drainage (the drainage dashboard), and the "Preview in
+  browser" of CSV to Parameter, Add to Pile Sequence and Number Unmarked
+  Piles.
+- A ribbon button that is only there to read back the file a page saved
+  goes when its page's window can do the job itself: Build Bridge went
+  with the Bridge Builder window, Apply Edits goes with the Drainage
+  Networks window. The code behind the button stays, as a tool the window
+  runs.
+- The way it is done is the Bridge Builder's (`docs/PORTING.md` 13.2,
+  Bridges): the page's script becomes a class in the Core with no window
+  in it, held to the page by steps recorded from the page in a browser
+  (`tools/bridge/builder_golden.js`; run it again after a change to the
+  page); the window only shows what the class says and reaches the model
+  through a host; a session with an external event is the host in Revit;
+  and the page stays in the package, offered when the window cannot be
+  opened. No embedded browser: that would be a runtime dependency.
 
 ## Git
 

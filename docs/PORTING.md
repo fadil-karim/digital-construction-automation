@@ -47,6 +47,7 @@ tests/DCAutomate.Tests/                  xUnit tests of the pure logic
 tools/check.sh                           build every Revit year + run the tests
 tools/dev-install.ps1                    point one Revit at a local build
 tools/prow/                              makes content/prow from the PRoW markups export, which is not in the repository (section 13.2)
+tools/bridge/builder_golden.js           writes down what the Bridge Builder page does in a browser, for the tests of the window (section 13.2)
 ```
 
 `src/DCAutomate` compiles every file under `src/DCAutomate.Core` straight into
@@ -133,9 +134,15 @@ Symbols per year: `REVIT2022` ... `REVIT2027` and `REVIT2022_OR_GREATER` ...
   in `src/DCAutomate/Commands/<PanelKey>/<Name>Command.cs` - the exact class
   and folder are given by `content/ribbon.json`. Helper classes and
   functions of a script are nested inside its command class (the namespace
-  is shared by 61 commands - nothing but the command class may sit in it).
+  is shared by 63 commands - nothing but the command class may sit in it).
   A big script may be split into `partial` files
-  (`ChamberPlansCommand.Geometry.cs`).
+  (`ChamberPlansCommand.Geometry.cs`). Two kinds of class sit beside the
+  commands without a button of their own, and are named so that the test
+  of the ribbon does not take them for one: a `<Name>Tool`, a command in
+  all but the button, run from a window (`BuildBridgeTool`, the four
+  `Prow...Tool`), and a `<Name>Session`, which keeps a window open beside
+  Revit and is its way to the model (`BridgeBuilderSession`,
+  `ProwSession`).
 * **Dialogs**: `pymep_merge_pipes.xaml` -> `src/DCAutomate/UI/MergePipesWindow.xaml`
   with `x:Class="DCAutomate.UI.MergePipesWindow"` and a code-behind
   `MergePipesWindow.xaml.cs`.
@@ -647,6 +654,19 @@ names** so an existing project carries on without migration.
   (`Config.AppDataOverride`, removed when the window closes), so a
   picture neither reads nor writes the machine's settings. Every page of
   it is pictured, not only the one that changed last.
+* **A window that took over from a page** is held to the page itself.
+  `BridgeBuilderWindow` is the first: what the page's script did is a
+  class in Core with no window in it (`BridgeBuilder`), and
+  `tools/bridge/builder_golden.js` opens the page in Chromium, takes it
+  through a few hundred steps and writes down what it shows after each
+  (`tests/DCAutomate.Tests/Golden/bridge-builder.json`).
+  `BridgeBuilderTests` replays the steps on the class and compares, so a
+  difference is a difference from the page and not from a reading of it.
+  The script needs Node with Playwright, which the build server does not
+  have: run it by hand after a change to the page and check the JSON in.
+  The window itself is pictured like a dialog (`BridgeBuilder.PreviewStages`
+  and `Steps` are its stages and steps), through `IBridgeBuilderHost` as
+  the Settings window is through its host.
 
 ## 10. Revit API differences between 2022 and 2027
 
@@ -735,7 +755,9 @@ the 61 button titles and authors, the order of panels and buttons (the
 order pyMEP's startup hook sorted the tab into), all 37 dialog layouts
 apart from the root line carrying `x:Class`, and all 118 icons (byte for
 byte). The three bundled HTML pages differ only where visible text names
-the product. The two panels after them are DCAutomate's own (13.2): PRoW
+the product. One of the 61 buttons has gone since, with its two icons:
+Build Bridge, which the Bridge Builder window took over (13.2, Bridges),
+so 60 of pyMEP's buttons and 116 of its icons are on the ribbon. The two panels after them are DCAutomate's own (13.2): PRoW
 Bridge, with its one button, its window, its two dialogs, its two icons
 and its markup set, and View, with its two buttons, its dialog and its
 four icons.
@@ -1005,6 +1027,154 @@ are the only ones without a C# counterpart.
 
 * Code that called plain `json.dumps` on non-ASCII text crashed in pyMEP;
   DCAutomate escapes it (section 7.1).
+* Bridge Builder is a window of the add-in, at the owner's word (v1.18).
+  pyMEP wrote `bridge_builder.html` with the model's data in it beside
+  the exports and opened it in the browser; the page saved a design file,
+  and a second button, Build Bridge, read it back. Here
+  `BridgeBuilderCommand` opens `UI/BridgeBuilderWindow` and returns, and
+  the window builds. The start of the script is unchanged: the Bridges
+  dialog, the four posts, the bridge a post already carries, the frame
+  the posts make. What the script printed about the posts is the first
+  line at the foot of the window; nothing is printed to the output
+  window, which therefore does not open.
+* The page's script is `BridgeBuilder`
+  (`src/DCAutomate.Core/Lib/BridgeBuilder*.cs`), moved over function by
+  function under the page's names: a view-model with no window in it. It
+  says what each drawing holds as a list of shapes with SVG's own
+  attribute names (`Drawing`, `Node`), what a click on a shape does, what
+  the ring, the value box and the family and settings panels hold, the
+  tiles, the status line, the undo history and the design file. The
+  page's maths - `pymep_bridge.py` over again in JavaScript - is not
+  ported a second time: the class calls `Bridge`, the port of the Python.
+* The class is held to the page, not to a reading of it (section 9, "A
+  window that took over from a page"): 584 steps on six made-up bridges,
+  each compared for the status line, the tiles, the values of the design
+  that changed, the ring, the box, the panel and the camera, and for
+  every shape of every drawing - its kind, its attributes and their
+  order, its words and its tip, and at marked steps its numbers to a
+  thousandth of a pixel. What a real mouse does in a browser that a
+  made-up event does not was tried in Chromium with a real mouse and is
+  among the steps: a press in the 3D view or on a choice of the ring
+  leaves an open value box open, a click whose press landed on a shape
+  that was drawn again is lost, a right click acts on the shape under it
+  now.
+* The window (`UI/BridgeBuilderWindow`, `UI/BridgeBuilderCanvas`) draws
+  those shapes with WPF's own drawing calls, fitted into their room as an
+  SVG's viewBox is, and hands the mouse and the keyboard on; it has no
+  rules of its own. No browser is embedded: WebView2 would be a runtime
+  dependency, and is not on every machine.
+* The window reaches the model only through `IBridgeBuilderHost` (Core):
+  `Build(request, done)`, `Rescan()` and a `Changed` event with fresh
+  data. In Revit the host is `BridgeBuilderSession` (`Commands/Bridges`),
+  which raises an external event as `ProwSession` does, subscribes
+  Revit's `DocumentClosed` once and keeps it. So the window opens without
+  Revit (`Preview(stage)` on `BridgeBuilder.PreviewData`) and the build
+  server pictures it. Nothing under `UI/BridgeBuilder*` may use a type of
+  Revit's, or that stops working.
+* **Build in Revit** hands over the text Save design would write at that
+  moment, and `BuildBridgeTool` - the Build Bridge button's command under
+  a new name, run through `DcaCommand.RunFrom` - parses it with
+  `Bridge.ParseDesignFile` as it parses a file: one path for both.
+  Everything after that is the script's: the checks, the questions
+  (update in place or rebuild, a name that is taken, posts that carry
+  another bridge, a post that is gone), the one transaction, the record
+  in `bridges.json`, the selection, the report in the output window and
+  the closing alert. The foot of the window then says the outcome in one
+  line (`BuildBridgeTool.Outcome`), in red when a member or the deck
+  failed. What differs for a design that comes from the window
+  (`BuildBridgeTool.From`):
+  * the messages name "The design in the builder" where they named the
+    file, and the alert for a gone post offers no other design file;
+  * `design_file` in the record is the file the window last saved the
+    design to, or null when it saved none (`BridgeSync` and `Bridge`
+    already took a record without one);
+  * `design_mtime` is the moment of the build in whole seconds, where the
+    script took the file's time. A design saved to a file before the
+    build is therefore not "newer design saved" in Update Bridges
+    afterwards; one saved after it is, as before;
+  * the question about a bridge deleted since the design was saved is
+    never asked: the design is of now, and pressing Build is asking.
+* The Build Bridge button is gone, at the owner's word.
+  `02_BuildBridge.pushbutton/script.py` is `BuildBridgeTool`; its two
+  icons are no longer shipped; Bridge Builder's tooltip is rewritten for
+  the window. If the window cannot be opened, the command says why and
+  offers what it replaced: the page in the browser, written and opened
+  as the script did, and "Build from a saved design file", which is the
+  tool reading a file as the button did. The reason is kept for the
+  session of Revit, so the next press offers the same with "Try the
+  window again". The page's own words still send the reader to "Bridges
+  > Build Bridge"; the output line printed with it says where that is
+  now.
+* The window reads the model again each time it comes to the front, and
+  after every build: the types, the levels, the frame and the posts
+  (`BridgeBuilderSession.Scan`, `BridgeBuilder.Refresh`). The page had
+  what the model gave when it was written and nothing after. A type the
+  model has lost falls back as it does on opening, in the undo history
+  too; an open ring is closed and an open panel is opened again on the
+  model as it is. With a post gone, or posts that cannot carry a bridge
+  as they stand, the frame stays as it was and the foot says what is
+  wrong.
+* One window per session of Revit. The button pressed while it is open
+  asks: back to it, or on to another bridge - with a warning when the
+  design has changes that are neither built nor saved
+  (`BridgeBuilder.Dirty`; a save clears it, and so does a build, if the
+  design is still as it was handed over - `Stamp`). Closing the window
+  with such changes asks too. A model that is closed leaves the window
+  open: the design can still be saved. Build is refused while another
+  model is in front.
+* Words that differ from the page's, each because the page is not there:
+  the status line is at the foot of the window (the page: top right,
+  where a long line made the header higher and the drawings jump); the
+  save messages do not end with "now run Bridges > Build Bridge in
+  Revit"; a save that cannot be written says why and forgets its file
+  (the page fell back to a download); Load and Save use Windows' file
+  dialogs, opened in Downloads; the Bridges dialog's intro says "the
+  builder opens" for "the page opens".
+* Smaller differences of the class from the page, each pinned by a test:
+  * a design whose `types` is no object is refused on Load ("not a bridge
+    design (its types are no list of families)"), where the page's script
+    stopped half way; a blank or missing `types` in the design the
+    builder opens on is an empty list;
+  * values `Bridge.NormalizeDesign` refuses give "Cannot lay out: ..."
+    with the Python's reason, where the page's own maths drew something
+    else or nothing;
+  * a file that is not JSON reads "Could not load: Error: not a JSON
+    file (...)" with `Json.Parse`'s reason, not the browser's, and JSON
+    that is not an object reads "not a bridge design";
+  * the two mirror buttons show the design's state while the design
+    cannot be laid out too;
+  * spaces round a number typed into a settings box are ignored;
+  * a click within three pixels of a thin line, where nothing else is
+    painted, takes the line;
+  * a line of the settings panel has its words and its grey note on the
+    left and its box on the right (the page's grid put the note beside
+    the words and the box on a line of its own); the panel has a fixed
+    width and, in a low window, scrolls under its heading;
+  * a choice of the ring shows three lines of its label and ends in dots
+    when there is more, with the whole label in its tip (the page let a
+    long label run out of the bottom of its box);
+  * the drawings and the 3D view stay side by side down to the smallest
+    window, 1000 by 640 (under 1100 pixels the page put the 3D view
+    below the drawings, which then shrank to a strip);
+  * the 3D view is fitted again when the window is resized, until it is
+    turned, moved or zoomed (the page kept its camera, so the bridge sat
+    off-centre after a resize).
+* The drawings themselves were laid beside the page's, the page in
+  Chromium and the window on the build server, on the same made-up
+  bridges: shape for shape the same. A label is drawn with the blanks a
+  browser shows - a run of them is one (`BridgeBuilder.Shown`); the
+  shapes keep what the page wrote.
+* Kept as the page has it, where one might expect otherwise: Undo and
+  Redo are disabled, not hidden, with nothing to step to; Load does not
+  make the loaded file the one Save design writes over; a number box
+  steps with the arrow keys and its two arrows as Chromium's does, from
+  a value off the step to the next multiple of it (416 presses are among
+  the recorded steps); Defaults goes back to the design the builder
+  opened with, not to the built-in defaults; a saved design that cannot
+  be laid out opens with empty drawings and the reason in the status
+  line; an end cross beam type the model has lost stays named in the
+  design and shows as "(type <id>)"; the save message says "(overwritten
+  in place)" after every Save design, the first included.
 
 **PRoW Bridge**
 
@@ -1728,6 +1898,33 @@ decision to the owner.
   second time would only add matches across the joins (a type starting
   "FG..." after the family name would read as " fg", a gully). Left as it
   is. `GullyConnect.NameBlob(Element)`.
+* Bridge Builder: a design whose floor type is no longer in the model
+  opens with no floor type named, where a lost framing, stiffener or
+  railing type falls back at once - the page's `fillTypes` fills a
+  missing floor type in before it takes an unknown one out. And because
+  the page hands its design the model's own list of types rather than a
+  copy, the gap is still in that list when Defaults is pressed, which
+  then names the model's first floor type. What is built is the same
+  either way (the build takes the model's first floor type where the
+  design names none); only what the builder shows for the deck differs
+  until Defaults is pressed. Found while the page was moved over (v1.18)
+  and reproduced: `BridgeBuilder.FillTypes`, `ApplyModelDefaults`, the
+  recorded case "old". Swapping the two lines of `fillTypes` would fix
+  it in both products.
+* Bridge Builder, three things in what it draws, carried over with the
+  page's own numbers and seen again when the window was laid beside the
+  page (v1.18):
+  * a ring with more than six choices has them 76 wide on a circle of
+    84, so neighbours overlap: with the nine of a cross beam, "No
+    bracing" is half under the choice after it and "Family..." under the
+    first and the last. Every choice can still be clicked on the part
+    that shows. `openRadial`, `BridgeBuilder.OpenRadial`.
+  * on a bridge that rises along its span the elevation's note "top
+    chord to the post face, cutback ..." is written at the height of the
+    low end and the chord runs through it;
+  * and under the low end the third line of notes ("bottom chord to the
+    post face, cutback ... at the posts") is half under the strip of
+    chord pieces. Both read in full on a level bridge.
 
 ### 13.4 Not reproduced exactly
 

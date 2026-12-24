@@ -58,7 +58,7 @@ content/                     shipped next to the DLLs in every version folder
   ribbon.json                the whole ribbon: tab, panels in order, buttons, tooltips, classes
   icons/<PanelKey>/          button icons (<Name>.png + <Name>.dark.png)
   dashboard/                 the utilities and drainage 3D dashboards (self-contained HTML apps)
-  bridge/                    the Bridge Builder page
+  bridge/                    the Bridge Builder page the window took over from (kept for a machine where the window cannot open)
   prow/                      PRoW Bridge: the markup set (revit/) and what the window shows of it (dashboard/data, dashboard/img)
   ProjectSetup/configs/      Project Setup's bundled default.json
 src/DCAutomate/              the add-in (one assembly per Revit year): ribbon, commands, dialogs
@@ -107,7 +107,7 @@ The tab, in ribbon order:
 | COBie | COBie Uniclass, COBie Check |
 | Struct | Add to Pile Sequence, Number Unmarked Piles |
 | Site | Place at Coordinates, Element Coordinates, Move to Coordinates |
-| Bridges | Bridge Builder, Build Bridge, Update Bridges, Delete Bridges |
+| Bridges | Bridge Builder, Update Bridges, Delete Bridges |
 | CAD Coordination | Copy CAD Lines |
 | PRoW Bridge | PRoW Bridge - the window that builds the PRoW markups; Create Sheets, Drafting Views, Copy Markups and Place Views are in its More menu |
 | View | Place on Sheet, Duplicate and Place |
@@ -1019,9 +1019,13 @@ unless an element could not be moved.
 
 ### Bridges
 
-Steel truss footbridges between two pairs of posts, designed in the
-browser and modelled as a sloped deck floor, structural framing, deck
-stiffeners and railings.
+Steel truss footbridges between two pairs of posts, designed in a
+window that stays open beside Revit and modelled from it as a sloped
+deck floor, structural framing, deck stiffeners and railings. Up to
+v1.17 the builder was a page in the browser that saved a design file,
+and a second button, Build Bridge, read the file back; from v1.18 the
+builder is a window of the add-in with its own **Build in Revit**
+button, and nothing has to be saved or read back to build.
 
 **Bridge Builder** - once a bridge has been built in the model it is
 kept as a bridge, so the button first opens the Bridges dialog (the
@@ -1031,10 +1035,10 @@ status against the posts as they are now (unchanged, posts moved,
 posts moved / levels changed, or which post is gone and how many of
 the bridge's elements are left - or the real reason a post cannot be
 read), with **Edit this bridge**, **Delete this bridge...** and
-**Build a new bridge** buttons. Editing opens the page on that
+**Build a new bridge** buttons. Editing opens the builder on that
 bridge's own posts with its saved design, and building it again
-updates it in place (under a new name too, if the name was changed on
-the page). When one of its posts is no longer in the model, editing
+updates it in place (under a new name too, if the name was changed in
+the builder). When one of its posts is no longer in the model, editing
 offers to pick its four posts again - the bridge keeps its design and,
 when built, its element ids - or to delete it. For a new bridge, pick
 the two posts at the start and the two at the end: vertical structural
@@ -1053,8 +1057,8 @@ line sits off its steel with its justification is still measured on its
 steel): the size along the span sets where the chords stop and the end
 diagonals' clearance is measured from, the size across sets the deck
 edges and the end cross beams. When the geometry cannot be read the
-type's size parameters (b, d, h ...) are used, as before; Bridge
-Builder's output says which. After every build and update the steel of
+type's size parameters (b, d, h ...) are used, as before; the line at
+the foot of the builder says which. After every build and update the steel of
 every member meeting a post (the chord ends, the end diagonals, the
 plan braces there) is measured against the post faces by its full
 extent (a member wider than the post, or running right through it,
@@ -1064,17 +1068,32 @@ size along and across and whether it was measured; when the posts'
 geometry could not be read it says the steel was not checked rather
 than reporting it clear. A typed chord extension (the "ext" value on
 the elevation) that runs the chords into the posts is reported from the
-design itself, and shows in red on the elevation. The builder page
-then opens in the browser with all of that and the model's framing,
-floor, stiffener and railing types and levels.
+design itself, and shows in red on the elevation. The builder then
+opens with all of that and the model's framing, floor, stiffener and
+railing types and levels.
 
-The page has no settings form: the drawings are the inputs. **Undo** and
+The builder is a window of its own that stays open beside Revit: work
+in the model, come back to it, build, change something, build again.
+Its foot says what was done last - which posts the bridge is on and
+how they were measured when it opens, what a build made, what went
+wrong (in red). Whenever the window comes back to the front it reads
+the model again, so a family loaded meanwhile is in the lists, a type
+that was deleted falls back to the first of its kind, and posts that
+were moved are measured anew and the drawings follow them. One builder
+is open at a time: pressing **Bridge Builder** while it is open offers
+to go back to it or to move it on to another bridge, and says so first
+when the design has changes that are neither built nor saved. Closing
+the window with such changes asks too. If the bridge's model is
+closed, the window stays - the design can still be saved to a file -
+and says that there is nothing to build in.
+
+The builder has no settings form: the drawings are the inputs. **Undo** and
 **Redo** in the toolbar (Ctrl+Z, and Ctrl+Y or Ctrl+Shift+Z) step back
 and forth through the design's changes - each click is a step, typing
 in a box is one step once you pause for half a second, and loading a
 file or Defaults is a step too; the status line and the buttons' tips
 say what is undone or redone. Inside a text box Ctrl+Z is the box's
-own. The history lasts while the page is open (up to 200 steps); a
+own. The history lasts while the builder is open on the bridge (up to 200 steps); a
 new change after an undo drops the steps that could be redone. Blue
 values on the elevation, plan and section are clicked and typed over
 (panel length, truss height, deck top, bottom chord level, chord
@@ -1089,13 +1108,16 @@ post opens a ring menu for its family, chord piece length, truss
 planes, truss type, bracing, stiffeners or railing, with a right-click
 doing the same. The family menu is a wide list with a search box:
 type part of a name to filter it, Enter takes the first match. A 3D
-window alongside draws the whole bridge (left-drag orbits freely, over
+view alongside draws the whole bridge (left-drag orbits freely, over
 the top and underneath; right-drag pans; the wheel zooms about the
 cursor; Fit, Iso and Under buttons); seen from above the deck hides
 what is under it, so the cross beams, bracing and stiffeners show from
-below. A right-click on any member there gives the same family menu. The browser's own right-click menu is switched off on the
-drawings, and the ring's label sits just under the clicked spot (a dot
-marks it) so the member stays visible. The rest lives under
+below. A right-click on any member there gives the same family menu.
+The 3D view stays fitted to its room while the window is resized,
+until you turn, move or zoom it; Fit, Iso and Under fit it again. The
+ring's label sits just under the clicked spot (a dot marks it) so the
+member stays visible. Escape closes a ring, a box or a panel, never
+the window. The rest lives under
 **Settings**: panels by target length or count (the diagonals' angle is
 reported by the first diagonal and in the panel tile; it follows the
 panel length and the truss height), the end
@@ -1106,9 +1128,12 @@ bay, the deck stiffeners (set out by spacing or by count) and their end
 gap, railing inset.
 
 A new bridge starts from the design last built in the model, so the
-family types and settings carry over (the survey levels do not); the
-Defaults button returns to the built-in ones. Types that are not in
-the model fall back to the first type of their kind.
+family types and settings carry over (the survey levels do not). The
+Defaults button goes back to the design the builder opened with -
+that last built design, the bridge's own saved one when it is being
+edited, or the built-in defaults in a model that has no bridge yet.
+Types that are not in the model fall back to the first type of their
+kind.
 
 Deck stiffeners are set out across the deck at an exact spacing from
 each other, the set centred on the floor, with as many lines as fit
@@ -1137,11 +1162,11 @@ braces that end at a post - stop that far short of the post faces,
 their lines still running to the node (in Revit a negative start / end
 extension; where Revit has none to set, the line itself is pulled back
 along itself, so the angle is the same; 0 stops them at the post
-face). The page draws the cut-back member and its line on to the node
+face). The builder draws the cut-back member and its line on to the node
 dashed. On Pratt, Howe and X trusses the end top nodes are on the post
 centrelines too (the slope shift of the other top nodes is not applied
 there). The truss height is to the top of steel of the top chord
-(top chords are top justified), and Build Bridge sets the tops of the
+(top chords are top justified), and the build sets the tops of the
 four original posts to it - lengthening or shortening them - and
 Update Bridges keeps them there. There is no top-plan bracing; the
 plan bracing (by default one diagonal at a time from side beam to
@@ -1158,7 +1183,7 @@ inner faces, with a family type of their own: click an end cross beam
 on the plan, or "End cross beams..." on any cross beam's ring, and pick
 a type, or "(same as the cross beams)" - the default - to follow the
 cross beam type; changing it re-types the two in place on the next
-build or update, and Build Bridge lists them as their own row; with a typed count they are spread equally between the
+build or update, and the build's report lists them as their own row; with a typed count they are spread equally between the
 end nodes) and the optional beams between the cross
 beams (a count per bay, spread evenly between the truss planes, tops
 on the floor underside) sit under the deck. The deck runs to the outer faces of the posts along the span
@@ -1179,21 +1204,20 @@ offers "Add split after", "Remove piece", "Equal pieces" (fills the
 strip with equal typed pieces) and "One piece". Pieces that add up to
 more than the chord are refused with a note. Each chord has its own
 framing type, as does every other role. Chord splices show as red
-ticks. **Save design** writes `bridge_<name>.json`: in Chrome and Edge
-the first save asks where (Downloads is offered) and every later save
-overwrites that same file in place, **Save as...** picks another file;
-in a browser without the save-file API the design is downloaded, as a
-numbered copy when the name is taken, and Build Bridge takes the
-newest. **Load...** reads one back. Build Bridge lists the designs in
-Downloads and can browse for one saved elsewhere.
+ticks. **Save design** writes `bridge_<name>.json`, the same file the
+page wrote: the first save asks where (Downloads is offered) and every
+later save overwrites that same file in place; **Save as...** picks
+another file, and a save that cannot be written says why. **Load...**
+reads one back - one the page saved as well. A design file is there to
+keep a design or to pass it on; building does not need one.
 
-**Build Bridge** - reads that file, reads the four posts again (when
+**Build in Revit** - the amber button in the builder. It takes the
+design as it stands in the window - nothing has to be saved first -
+reads the four posts again (when
 one of the design's posts is no longer in the model it says which and
 offers to pick the four posts to build it on - an already built bridge
-is then updated in place on them - or to choose another design file;
-a design for a deleted bridge saved before it was deleted asks before
-building it again; posts that carry another bridge offer to replace
-that bridge with this design) and
+is then updated in place on them; posts that carry another bridge
+offer to replace that bridge with this design) and
 places everything in one undo step: the deck as a floor from post
 face to post face along the span and inside the posts across (less the
 clearance) with a slope arrow from start to end;
@@ -1247,11 +1271,29 @@ checked, and the report says how many took) at a typed
 railing-to-railing width centred on the bridge centreline, or along
 both edges less the inset when no width is typed. Members carry the bridge name in Comments and every element id
 is recorded against the bridge name in `bridges.json` in the model's
-export folder, with the design file it came from. Building a bridge
+export folder, with the design file the builder last saved it to, if
+it saved one. Building a bridge
 that is already built - by name or by its posts - offers **Update in
-place** (the default) or a rebuild with new elements.
+place** (the default) or a rebuild with new elements. The build asks
+its questions in Revit, selects what it built, writes its report to
+the output window and ends with a message there, as Build Bridge did;
+the foot of the builder then says in one line what was built, and the
+drawings stand on the posts as they are after it. Building is refused
+while another model is in front in Revit, and while the design cannot
+be laid out. What is built counts as saved: the builder only asks
+about changes made since.
 
-Updates are tracked: Build Bridge on a built bridge and Update Bridges
+If the window cannot be opened on a machine, **Bridge Builder** says
+why and offers what it replaced instead: the builder as a page in the
+browser, which saves a design file, and **Build from a saved design
+file**, which reads one back as the Build Bridge button did (it lists
+the designs in Downloads, can browse for one saved elsewhere, offers
+another file when a post is gone, and asks before it builds a design
+that was saved before its bridge was deleted). The choice is offered
+again at the next press in that session of Revit, with "Try the
+window again" beside it.
+
+Updates are tracked: Build in Revit on a built bridge and Update Bridges
 take the same path, which keeps element ids so dimensions and tags on
 the bridge survive. Members still in the design are put on their new
 lines, re-typed and re-justified in place; members the design no
@@ -1288,7 +1330,8 @@ going with it, one undo step per bridge. **Forget ticked (keep
 elements)** only stops tracking them. Either way the posts are free for
 a new bridge, and the record is kept under "deleted" in the tracking
 file, so a design file saved before the deletion is not built again
-without asking. Undo brings deleted elements back but not the
+from the file without asking (pressing Build in Revit in a builder
+that is still open on the bridge is asking: it builds it anew). Undo brings deleted elements back but not the
 tracking.
 
 Revit drags the ends joined to a member along when the member moves,
@@ -1300,8 +1343,8 @@ put back (a few passes), the joins are given back (except at the ends
 that meet the posts) and everything is checked once more - a member a
 join moves again is put back and left unjoined, and the result names
 it; any member still off is listed as "STILL OFF THEIR LINES". Posts
-picked again for a built bridge (in Bridge Builder or Build Bridge)
-keep the bridge's start at the same end whatever order they are picked
+picked again for a built bridge (before the builder opens, or when it
+builds) keep the bridge's start at the same end whatever order they are picked
 in, so its typed end levels, chord pieces and members stay where they
 were. Bridges built before this show "layout updated in DCAutomate" in
 Update Bridges, which redraws them with the check.

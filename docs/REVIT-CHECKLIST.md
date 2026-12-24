@@ -326,11 +326,22 @@ New in v1.17: the Ribbon Panels page has presets, and its ticks stand under titl
 ## Bridges
 
 ### Bridge Builder
-- [ ] Pick posts; the builder page opens with the posts, types and levels.
-
-### Build Bridge
-- [ ] Members, end cuts, joins, stiffeners, railings and the deck created; the registry written.
-- [ ] Should the deck fail, its result gives Revit's own reason (pyMEP: "'Document' object has no attribute 'NewSlopedFloor'").
+The builder is a window of the add-in from v1.18 (pyMEP: a page in the browser, and a second button, Build Bridge, that read the file the page saved). The window was held to the page step by step by its tests and pictured on the build server; what only Revit can show is below.
+- [ ] Pick posts; the Bridge Builder window opens beside Revit with the posts, types and levels, and its foot names the posts and how they were measured. No browser opens and nothing is printed to the output window.
+- [ ] The window stays open while you work in Revit, sits on top of Revit only (not of other programs), and Revit's own shortcuts do not fire while a value is typed in it.
+- [ ] The drawings: a click on a blue value opens the box over it, Enter takes it, Escape gives it up; a click on a member opens the ring and its choices work; right click does the same; hover shows the red glow and the tip. On a high-DPI screen and on a second monitor the lines and words are sharp and the ring, the box and the panels open where the click was.
+- [ ] The 3D view: drag orbits, right drag pans, the wheel zooms about the pointer, Fit / Iso / Under; it stays fitted while the window is resized until it is turned.
+- [ ] Settings: lists, number boxes (typing, the little arrows, the arrow keys), ticks; the panel scrolls when the window is low.
+- [ ] Undo and Redo (buttons, Ctrl+Z, Ctrl+Y) step through the design and never undo anything in Revit.
+- [ ] **Build in Revit** on a new bridge: members, end cuts, joins, stiffeners, railings and the deck created in one undo step; the registry written; the elements selected; the report in the output window; the closing message; then the window's foot says what was built.
+- [ ] Should the deck fail, its result gives Revit's own reason (pyMEP: "'Document' object has no attribute 'NewSlopedFloor'"), and the window's foot says so in red.
+- [ ] Change something and build again: **Update in place** is offered and element ids are kept. Change the name and build: the rename is offered as before.
+- [ ] Delete a post, come back to the window: its foot says which post is gone; Build offers to pick the four posts, Revit comes to the front for the picking, Esc there gives it up and the window says nothing was built.
+- [ ] Move a post or load a framing family in Revit, click back into the window: the drawings stand on the posts as they are now and the family is in the lists.
+- [ ] Build while another model is in front: refused with a line in the foot. Close the bridge's model: the window stays and says so; Save design still works.
+- [ ] Save design / Save as... / Load...: the file dialog opens in Downloads, the file is the one the page wrote (a file saved by pyMEP's page loads, and a file saved here builds in pyMEP's Build Bridge).
+- [ ] Bridge Builder pressed while the window is open: "Back to ..." brings it forward, "Another bridge" moves it on and warns of unsaved changes first. Closing the window with unsaved changes asks.
+- [ ] Update Bridges after a build from the window: "unchanged"; after saving a changed design without building: "newer design saved".
 
 ### Update Bridges
 - [ ] After moving posts or saving a newer design: re-curving, retyping, deck kept / moved / rebuilt, hosted elements, post tops; the "layout updated" status.
