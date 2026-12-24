@@ -1,8 +1,9 @@
-Tag: v1.15  —  Title: The pile reactions become a real table on S-0040
-Description: The blank table of pile loads pasted onto S-0040 gives way to the
-engineer's own schedule of pile reactions: both tables of figures, the key to
-the actions, the notes and the list of revisions, with the key to the axes
-drawn again as three arrows, all in the letters of the bearing schedule. The
-pile head detail steps 60 mm to the right to make room for it. A view built
-before now says on its own row when it still holds something the drawings have
-since replaced, and Draw again clears it.
+Tag: v1.16  —  Title: A View panel places and duplicates your sections
+Description: A new View panel joins the tab with two buttons. Place on Sheet
+takes the section whose mark you have selected and puts it on the sheet you are
+working on, in clear room beside the view you cut it in, and asks before it
+moves a section that already sits on another sheet. Duplicate and Place opens a
+dialog where you tick the sheets, see how many duplicates that makes, and set
+each one's name, title, section type and view template in a table, with a tick
+for taking the detailing along and another for giving each duplicate a section
+marker of its own.
