@@ -148,7 +148,6 @@ namespace DCAutomate.Commands
             // -----------------------------------------------------------------
             ViewDuplicateOption how = choice.Detailing ? ViewDuplicateOption.WithDetailing : ViewDuplicateOption.Duplicate;
             var table = new List<List<object>>();
-            var newIds = new List<ElementId>();
             int made = 0, placed = 0;
             var t = new Transaction(Doc, Brand.Text(Py.Fmt("pyMEP: Duplicate and place ({0})",
                                                            ViewPlace.Count(choice.Rows.Count, "duplicate"))));
@@ -184,7 +183,6 @@ namespace DCAutomate.Commands
                         continue;
                     }
                     made++;
-                    newIds.Add(dup.Id);
 
                     // its name
                     string wanted = (row.Name ?? "").Trim();
@@ -212,14 +210,28 @@ namespace DCAutomate.Commands
                         notes.Add("its title on the sheet was not set: " + ex.Message.Trim());
                     }
 
-                    // its type
+                    // its type. Revit may answer a change of type with another element
+                    // in the place of the one changed; the duplicate is then that one.
                     string type = row.Type;
                     if (!row.KeepsType)
                     {
                         try
                         {
                             ElementId tid;
-                            if (o.Types.TryGetValue(row.Type, out tid) && !dup.GetTypeId().Equals(tid)) dup.ChangeTypeId(tid);
+                            if (!o.Types.TryGetValue(row.Type, out tid))
+                            {
+                                type = o.Source.Type;
+                                notes.Add(Py.Fmt("keeps the type {0}: the model has no type {1} for it", o.Source.Type, row.Type));
+                            }
+                            else if (!dup.GetTypeId().Equals(tid))
+                            {
+                                ElementId now = dup.ChangeTypeId(tid);
+                                if (now != null && now != ElementId.InvalidElementId && !now.Equals(dup.Id))
+                                {
+                                    var changed = Doc.GetElement(now) as View;
+                                    if (changed != null) dup = changed;
+                                }
+                            }
                         }
                         catch (Exception ex)
                         {
@@ -239,6 +251,11 @@ namespace DCAutomate.Commands
                             if (row.DropsTemplate || o.Templates.TryGetValue(row.Template, out tid))
                             {
                                 if (!dup.ViewTemplateId.Equals(tid)) dup.ViewTemplateId = tid;
+                            }
+                            else
+                            {
+                                template = o.Source.Template.Length > 0 ? o.Source.Template : "none";
+                                notes.Add(Py.Fmt("keeps the original's template: the model has no view template {0} for it", row.Template));
                             }
                         }
                         catch (Exception ex)

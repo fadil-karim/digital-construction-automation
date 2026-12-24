@@ -76,7 +76,7 @@
                     <StackPanel Grid.Column="2">
                         <CheckBox x:Name="ChkMarker" Content="New section marker for each duplicate"/>
                         <TextBlock Style="{StaticResource Hint}" Margin="20,4,0,0"
-                                   Text="Revit gives every section a mark. Ticked, each duplicate's mark shows beside the original's. Unticked, it is hidden in every view and the plans keep the one mark; 'Hide at scales coarser than' in the duplicate's properties brings it back."/>
+                                   Text="Revit gives every section a mark. Ticked, each duplicate's mark shows on top of the original's. Unticked, it is hidden in every view and the plans keep the one mark; 'Hide at scales coarser than' in the duplicate's properties brings it back."/>
                     </StackPanel>
                 </Grid>
             </GroupBox>
@@ -202,7 +202,7 @@
                                         </DataTemplate>
                                     </DataGridTemplateColumn.CellTemplate>
                                 </DataGridTemplateColumn>
-                                <DataGridTemplateColumn x:Name="ColType" Header="Section type" Width="140" MinWidth="110">
+                                <DataGridTemplateColumn x:Name="ColType" Header="Section type" Width="140" MinWidth="124">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
                                             <ComboBox Style="{StaticResource CellChoice}" Tag="type"
