@@ -1,0 +1,56 @@
+v1.15 is out with its four files. The engineer's pile reactions are now a real table on S-0040.
+
+**How I read it**
+
+"The table elements" I took to be the PILE LOADS table on S-0040, which was pasted in with three empty rows. Your PDF is the schedule that fills it (TBC-3 P01). So it now stands in that table's place, built like the bearing schedule on S-0011: its rules as lines and a note in every cell.
+
+**What's in it**
+
+- Everything on the two pages: the head, Table 1 (reactions by action), the key to the actions, Table 2 (maximum reactions), the twelve notes and the revision box.
+- The key to the axes is a coloured picture on the PDF. I drew it again in black: three arrows with X, Y, Z and their words.
+- The letters are the bearing schedule's size, 1.8 mm. The two pages stand side by side, 288 mm wide in all. That's far wider than the pasted table, so the pile head detail moved 60 mm to the right.
+- Not drawn: the logo, the black bands and grey shading, the spreadsheet's footer.
+- The view is still called PILE LOADS, so the one you built is found and reused. Say if you want another name.
+
+**In Revit**
+
+- PILE LOADS: its row now says 10 markups that are left out are still drawn. That's the old three-row table. *More > Draw again* on the row takes it away and draws the schedule. If you never built the view, *Build what's missing* does it.
+- PILE HEAD DETAIL: nothing changed inside the view, but on the sheet it now sits 60 mm too far left, under the schedule. Move its viewport 60 mm right. Or delete the viewport and click *Place on the sheet*.
+- New on every row: it tells you itself when the view still holds something the drawings have since replaced. Before, only the build report said so. The crossed box under the bearing schedule shows up the same way if you drew it before v1.13.
+
+**For AK**
+
+- The file is named DRAFT and its notes call the pile actions preliminary.
+- The pasted table had an MZ column. The schedule gives FX, FY, FZ, MX and MY, plus the resultants FH and M. No MZ.
+- The PILE SCHEDULE beside it still has the XXX blanks for eastings, northings and cut-off level. Say the word and I'll fill them in.
+
+All three are listed under *Hand-over and checks*.
+
+**To get it**
+
+*DCAutomate > Install Update*, then restart Revit.
+
+**Not tested in Revit**
+
+It builds for all six Revit years and passes 2,929 tests, sixteen of them new. The new ones hold every rule, word and figure of the schedule to the PDF, check that Table 2's totals and resultants add up, and cover the row's new warning. The build server opened the real window and I looked at its pictures of the schedule, the key to the axes, the notes and the pile head detail beside it. Please look at these in Revit:
+
+1. The twelve notes. They fill the page's width, so I kept the PDF's line breaks instead of letting Revit wrap them. Does every line end inside the table's right edge?
+2. The key to the axes. Are the arrow heads solid, with X, Y and Z by their tips?
+3. PILE LOADS after *Draw again*, in a view that was already on the sheet. Is the schedule in the bottom left as the window shows it, about 23 mm in from the sheet's left edge?
+4. The small k of Gk and Qk. Is it set low, as on the PDF?
+
+The release text:
+
+```
+Tag: v1.15  —  Title: The pile reactions become a real table on S-0040
+Description: The blank table of pile loads pasted onto S-0040 gives way to the engineer's own schedule of pile reactions: both tables of figures, the key to the actions, the notes and the list of revisions, with the key to the axes drawn again as three arrows, all in the letters of the bearing schedule. The pile head detail steps 60 mm to the right to make room for it. A view built before now says on its own row when it still holds something the drawings have since replaced, and Draw again clears it.
+```
+
+**Next**
+
+The View panel, then the panel presets and categories in Settings, then the Bridge Builder window. I said I'd have questions on the View buttons. I'll go with these instead, so say if you want it otherwise:
+
+- *Place on Sheet* uses the sheet that the view you're working in sits on. If that view is on no sheet, you pick one from a list.
+- "No new section marker" in *Duplicate and Place*: Revit always makes a mark for a duplicated section, so the tool hides the duplicate's mark in every view. You can switch it back on in the section's properties.
+
+Still open from before: want me to redraw the piling rig on S-0015 as line work?

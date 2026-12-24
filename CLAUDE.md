@@ -228,3 +228,4 @@ One line per push to `main`, newest last: tag, prompt number, title.
 - v1.12 - prompt 13 - One click copies a markup's words, ready to paste
 - v1.13 - prompt 14 - The bearing schedule becomes a real table on S-0011
 - v1.14 - prompt 15 - The plans now stand on the model's lines
+- v1.15 - prompt 16 - The pile reactions become a real table on S-0040

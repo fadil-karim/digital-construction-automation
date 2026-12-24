@@ -1,9 +1,8 @@
-Tag: v1.14  —  Title: The plans now stand on the model's lines
-Description: The plan views the engineer sketched by eye are corrected to the
-Revit model: corners and dimension ends sit on the model's lines, figures that
-were only indicative read what the model has, the joint plans that were a
-shrunken copy build true at 1:20 and the layout plan is drawn again from the
-model at 1:100. The grid bubbles B1 and B2 carry the model's names, so a plan
-lined up by its grids lands the right way round, and every markup that moved
-says what the PDF had when you click it. What looks deliberate is left as
-drawn and listed among the checks.
+Tag: v1.15  —  Title: The pile reactions become a real table on S-0040
+Description: The blank table of pile loads pasted onto S-0040 gives way to the
+engineer's own schedule of pile reactions: both tables of figures, the key to
+the actions, the notes and the list of revisions, with the key to the axes
+drawn again as three arrows, all in the letters of the bearing schedule. The
+pile head detail steps 60 mm to the right to make room for it. A view built
+before now says on its own row when it still holds something the drawings have
+since replaced, and Draw again clears it.
