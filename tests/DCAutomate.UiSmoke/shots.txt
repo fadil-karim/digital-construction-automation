@@ -38,6 +38,12 @@ handoverend | midway | 1320x860     | page:handover; scroll:end
 schedule    | midway | 1320x860     | view:S-0011-V6; zoom:view
 schedcells  | midway | 1320x860     | markup:S-0011/211; zoom:markup; look:drawn
 schedfoot   | midway | 1320x860     | markup:S-0011/556; zoom:markup; look:drawn
+piles       | midway | 1320x860     | view:S-0040-V4; zoom:view
+pilefigures | midway | 1320x860     | markup:S-0040/290; zoom:markup; look:drawn
+pileaxes    | midway | 1320x860     | markup:S-0040/370; zoom:markup; look:drawn
+pilenotes   | midway | 1320x860     | markup:S-0040/355; zoom:markup; look:drawn
+pilebefore  | midway | 1320x860     | markup:S-0040/140; zoom:markup; notdrawn:on
+pilehead    | midway | 1320x860     | view:S-0040-V3; zoom:view
 layout      | midway | 1320x860     | view:S-0030-V1; zoom:view
 layoutsec   | midway | 1320x860     | view:S-0030-V2; zoom:view
 joint       | midway | 1320x860     | view:S-0033-V1; zoom:view

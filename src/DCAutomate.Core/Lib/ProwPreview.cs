@@ -20,7 +20,9 @@ namespace DCAutomate.Lib
     ///             not built; of the details some have their drafting view,
     ///             one of them not on its sheet; part of the markups are
     ///             drawn, three would not draw, one view and two markups are
-    ///             ticked off and one sketch is ticked on;
+    ///             ticked off and one sketch is ticked on; and the table of
+    ///             pile loads an earlier build drew from its picture is still
+    ///             in its view, beside the schedule that has its place now;
     ///   "done"    everything is built, drawn and on its sheet.
     ///
     /// A job changes that scan the way Revit would change the model - a
@@ -283,6 +285,13 @@ namespace DCAutomate.Lib
                     List<string> ids = Of(st, ss.Sheet, row.Key, ProwMark.Left);
                     DrawIds(row.Key, every <= 1 ? ids : ids.Where((x, i) => i % every != every - 1).ToList());
                 }
+
+            // and what an earlier build left behind: the pieces of a detail drawn again that something has the place of
+            // since (S-0040's table of pile loads, which made way for the engineer's schedule) are still in their view
+            foreach (Prow.SheetDef s in _data.Sheets)
+                foreach (Prow.Element e in s.Elements)
+                    if (e.Excluded && e.Replaced && e.ViewId != null && e.Markup != null && e.Markup.IndexOf('.') >= 0 && _scan.HomeOf(e.ViewId) != null)
+                        DrawIds(e.ViewId, new[] { e.Id });
 
             // a section is in front: something to line up, somewhere to pick a cut
             _scan.Open = new ProwOpenView { Ref = NewRef("open"), Name = "Section 12", Kind = "section" };
