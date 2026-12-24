@@ -101,8 +101,8 @@ def add_views(sid, d):
     for v in VIEWS[sid]:
         r = v['rect']
         view = {'id': sid + '-' + v['key'], 'title': v['title'], 'rect_mm': r, 'scale': v['scale'],
-                'origin_mm': [r[0], r[1]], 'axes': {'x': [1, 0], 'y': [0, 1]},
-                'frame': "the view's bottom-left corner", 'note': v.get('note', ''),
+                'origin_mm': v.get('origin', [r[0], r[1]]), 'axes': {'x': [1, 0], 'y': [0, 1]},
+                'frame': v.get('frame', "the view's bottom-left corner"), 'note': v.get('note', ''),
                 'title_elements': ['%s/%d' % (sid, n) for n in v.get('title_els', [])]}
         if 'title_scale' in v:
             view['title_scale'] = v['title_scale']
@@ -245,10 +245,10 @@ def board_views(sid, d, recs):
     """The same views as records of the dashboard's sheet, before its first item."""
     vrecs = []
     for v in d['views']:
-        r = v['rect_mm']
+        r, o = v['rect_mm'], v['origin_mm']
         vrec = {'type': 'view', 'id': v['id'], 'sheet': sid, 'title': v['title'],
                 'rect': [round(r[0] / PT, 2), round((H - r[3]) / PT, 2), round(r[2] / PT, 2), round((H - r[1]) / PT, 2)],
-                'scale': v['scale'], 'base': [round(r[0] / PT, 2), round((H - r[1]) / PT, 2)],
+                'scale': v['scale'], 'base': [round(o[0] / PT, 2), round((H - o[1]) / PT, 2)],
                 'axes': {'x': [1, 0], 'y': [0, -1]}, 'frame': v['frame'], 'note': v['note']}
         if 'title_scale' in v:
             vrec['title_scale'] = v['title_scale']
@@ -300,12 +300,16 @@ def board_details(sid, d, recs, styles, hatch, new, moved):
         r['v'] = e['view']
         if e.get('view_title'):
             r['vt'] = 1
+        if e.get('excluded'):
+            r['sup'] = e['excluded']
         mine.append(r)
         recs.append(r)
     stats = recs[0]['stats']
-    sources = {detail.source for _, detail in new if not getattr(detail, 'about', None)}     # the pictures drawn again
-    stats['images'] -= sum(1 for e in d['elements'] if e['id'] in sources and e['category'] == 'image')
-    stats['redrawn'] = len(sources)
+    # the pasted pictures something stands in the place of now: a detail drawn again, or a schedule
+    sources = {detail.source for _, detail in new}
+    pasted = [e for e in d['elements'] if e['id'] in sources and e['category'] in ('image', 'snapshot')]
+    stats['images'] -= sum(1 for e in pasted if e['category'] == 'image')
+    stats['redrawn'] = len(pasted)
 
 
 def with_layers(template, names):
@@ -619,7 +623,8 @@ function itemDesc(it) {"""),
     <li><b>Durbar plate, 400 or 350?</b>A red 350 is written over the 400 on S-0033's durbar plan. The figures under it add up to 400 (85 + 40 + 75 + 50 + 100 + 50) and S-0033 says 400 three times, so the redrawn plan and section keep 400.</li>
     <li><b>Redrawn details on S-0033 that don't agree</b>The section calls the angle 200x20x10 and Detail 2 calls it L200x200x10; it is drawn 200 × 200 × 10. The stubs lie flat on the joint plan (200 wide) and stand upright in section A-A (200 deep). The capping plate starts 120 from the back of the wall on the plan and about 173 in the section. The 1785 on the plan starts 180 short of the extended panel, which is 1605 long.</li>
     <li><b>Bearing plinth section on S-0011</b>The copied section's 700 wide bearing plates don't fit between 350 and 350, so the bearing is drawn to the plan beside it (300 plates, 200 pad). Its beam is still the 300 × 500 of the copied section, where S-0020 and S-0033 now have the 200 × 100.</li>
-    <li><b>Bearing schedule, item 64 for bearing C</b>The schedule's PDF (TBC-1 P01) cuts bearing C's special requirements off at the foot of their cell, after "not less than 6 kN (PD". The table on S-0011 finishes the sentence with "6703 cl. 4.4.2).", the words bearing B's ends with, and the row is a line taller for it. Have it confirmed against the spreadsheet the PDF was made from.</li>"""),
+    <li><b>Bearing schedule, item 64 for bearing C</b>The schedule's PDF (TBC-1 P01) cuts bearing C's special requirements off at the foot of their cell, after "not less than 6 kN (PD". The table on S-0011 finishes the sentence with "6703 cl. 4.4.2).", the words bearing B's ends with, and the row is a line taller for it. Have it confirmed against the spreadsheet the PDF was made from.</li>
+    <li><b>Schedule of pile reactions on S-0040</b>The engineer's schedule (TBC-3 P01; its file is named a draft and its notes call the pile actions preliminary) stands where the pasted table of pile loads was, in the letters of the bearing schedule. It is far wider than that table of three rows, so the pile head detail stands 60 mm further right than its pasted picture. Its key to the axes is a coloured picture on the PDF and is drawn again here in black: compare it with the PDF. The pasted table had a column MZ; the schedule gives FX, FY, FZ, MX and MY, and the resultants FH and M. The pile schedule beside it still has the engineer's blanks for the coordinates and the cut off level.</li>"""),
     ("""function say(t) { $('#expmsg').textContent = t; }""",
      """function say(t) { $(document.body.classList.contains('info') ? '#patmsg' : '#expmsg').textContent = t; }"""),
     ("""// ---------------------------------------------------------------- handover register""",
@@ -662,8 +667,9 @@ SCHEMA_PATCHES = [
      """* `texts[]`: `{id: "T17", name, font: "Arial", bold, italic?, size_pt, font_size_mm, cap_height_mm, width_factor, colour, uses}`.
   One `TextNoteType` each. `font_size_mm` is the em size on paper; `cap_height_mm` the height of a
   capital letter. Find out which of the two Revit's Text Size means, by measuring a test note.
-  T91 to T97 came with the schedule of bearings. Its slanted one and the one of its small letters
-  are there to show the PDF's lines; in Revit those are a note's formatting (see Note)."""),
+  T91 to T97 came with the schedule of bearings, T98 to T103 with the schedule of pile reactions.
+  Their slanted ones and the ones of their small letters are there to show the PDF's lines; in
+  Revit those are a note's formatting (see Note)."""),
     ("""* `fill_patterns[]`: `{id: "MK-CROSS", region, dxf_name, grids: [FillGrid], pat: ".pat text"}`.
   Drafting patterns at paper scale. Each grid is""",
      """* `fill_patterns[]`: `{id: "MK-CROSS", region, dxf_name, dxf_scale, name: "PRoW Fill Crosshatch",
@@ -703,12 +709,19 @@ elements that are the view's own title). Those also say, where it is so:
 details that sat on the PDFs as pictures are drawn by `tools/prow/details.py`: hatches first, then
 linework, dimensions and notes, measured to read right at their view's scale.
 
-The schedule of bearings on S-0011 is the engineer's own (`author` "schedule"; `markup` is the name
-of the empty box AK kept for it, with a number): `tools/prow/read_schedule.py` reads its PDF into
-`tools/prow/bearing_schedule.json`, and `tools/prow/schedule.py` sets that out in the box, a little
-smaller than on the PDF so that it fits: one element with every rule of the table, then one per
-cell. A cell's `texts` are its words where the PDF has them, its `comment` the words in one line,
-and its `notes` the one Revit note it makes.
+The two schedules are the engineer's own (`author` "schedule"; `markup` is the name of the markup
+that kept the schedule's place, with a number): `tools/prow/read_schedule.py` reads a schedule's
+PDF into a file beside it, and `tools/prow/schedule.py` sets that out on the sheet: one element
+with every rule of the table, then one per cell. A cell's `texts` are its words where the PDF has
+them, its `comment` the words in one line, and its `notes` the one Revit note it makes.
+
+* The schedule of bearings on S-0011 (`bearing_schedule.json`) stands in the empty box AK kept for
+  it, a little smaller than on the PDF so that it fits.
+* The schedule of pile reactions on S-0040 (`pile_reactions.json`) stands where the pasted table of
+  pile loads was: its two pages side by side, in the letters of the schedule of bearings. Its key
+  to the axes, a picture on the PDF, is drawn again after the cells: one element with the three
+  arrows (lines, and `fills` for their heads), then one for each of its words. The pile head
+  detail stands 60 mm to the right of its pasted picture to make room.
 """),
     (""""texts": [Text], "lines": [Line], "ellipses": [Ellipse], "regions": [Region], "fills": [Fill],
  "masks": [Mask], "leaders": [Leader], "text_frame_mm": [[x, y], …],
@@ -719,7 +732,9 @@ and its `notes` the one Revit note it makes.
   draw these.""", """* `excluded`: the reason an element is left out. "Arrow - pointing line, …" stands on arrows: they
   become leaders in Revit, or stay a line where no note is near. "Pasted image …" is a picture
   nobody has drawn again. Any other reason means something else took its place: a picture or
-  snapshot that is drawn again now, a correction that is worked into the drawing. Don't draw those."""),
+  snapshot that is drawn again now, a correction that is worked into the drawing, the table of
+  pile loads drawn again from its picture until the engineer's schedule came (its ten pieces keep
+  their numbers, so that a model they were built in still knows them). Don't draw those."""),
     ("""* `view` (S-0015): the panel the element belongs to; `view_frame: true` marks the panel's own
   border rectangle.
 * `moved` (S-0015): what the bridge redraw did to this markup (moved under a post, snapped to
@@ -759,7 +774,7 @@ dimensions beside them are where AK's typed 1550, 1550 and 3300 put them (the ty
 1:100. A markup that went 5 mm or more, or reads differently, says so in `moved`. What the model
 has otherwise than AK is listed in the hand-over's checks, not changed.
 
-**Note** (the notes copied in from other drawings, and the cells of the schedule of bearings): the
+**Note** (the notes copied in from other drawings, and the cells of the engineer's schedules): the
 Revit notes the element's text makes up, so that nobody has to guess from the lines. `texts` still
 holds the lines as they are on the PDF.
 
@@ -773,7 +788,8 @@ holds the lines as they are on the PDF.
 ```
 
 * `at_mm`: the top left of the first line's capitals (the top middle with `align: "centre"`).
-  `width_mm`: where the text wraps; 0: nowhere, each paragraph is a line of its own (a cell).
+  `width_mm`: where the text wraps; 0: nowhere, each paragraph is a line of its own (a cell, and
+  a note of the schedule of pile reactions, whose lines fill the width of their page).
   `room_mm`: how far down it may reach; 0: nothing is said about that.
 * `list`: `"1"` numbered, `"a"` lettered; `number`: the item's place in its list; `level: 1`: one
   step in (a list under a list, or a line in with an item's text). `"\\n"` in a text starts a new

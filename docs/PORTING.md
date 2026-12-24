@@ -1079,7 +1079,7 @@ are the only ones without a C# counterpart.
   check `ProwTests`.
 * What the export has only as pasted pictures and copied snapshots is
   drawn again by three modules beside it, plain Python with nothing to
-  install: `details.py` holds the eight details in real millimetres (its
+  install: `details.py` holds the seven details in real millimetres (its
   functions name their sources and what was decided where the drawings
   disagree), which copied lines make up which paragraph of the copied
   notes, and which markups they take the place of (`excluded`, with the
@@ -1137,6 +1137,53 @@ are the only ones without a C# counterpart.
     typed in there from the PDF, so the test shows what the revision
     changed. A schedule too wide for the box at the box's height stops
     `schedule.py`.
+* The schedule of pile reactions on S-0040 is the engineer's own in the
+  same way: `tools/prow/pile_reactions.json`, read by the same
+  `read_schedule.py`, set out by `schedule.PILES`. The owner sent its PDF
+  with "Update the table elements too" (v1.15), and it stands where the
+  pasted table of pile loads was, in the view `S-0040-V4`, which is still
+  titled PILE LOADS.
+  - Its two pages stand beside each other, 10 pt apart, in the middle of
+    the room the sheet has there (`box`), in letters as high as the
+    schedule of bearings' (`letters`): 78 % of the PDF's size, 288 by
+    155 mm. That is far wider than the pasted table, so the pile head
+    detail and its view stand 60 mm further right than the pasted picture
+    (`details.ASIDE`, `views.json`). The detail did not move in its view;
+    a viewport placed before stays where it was put, and the guide says
+    to move it.
+  - The view kept the bottom-left corner it had for the pasted table
+    (`origin` in `views.json`, `origin_mm` in the set), so a drafting view
+    made before shows the schedule in its place.
+  - The pasted table drawn again (v1.9) stays in `details.py`, `excluded`
+    with the reason, so that the numbers of what was made after it stay
+    (S-0040/139 to 148); the schedule's pieces are numbered on from it,
+    `.11` to `.240` of the same markup - a markup's name is one piece.
+    In a model where the table was drawn, its markups are still there.
+    `ProwStatus.Of` counts whatever is drawn in its place though nothing
+    draws it now as left out and still drawn (`ProwViewStatus.Stale`) -
+    left out by a tick, by its kind, or by the set, which has something
+    else in its place - so the row says so and offers *Draw again* before
+    anything else is drawn. Up to v1.14 a row counted only the first two,
+    and the crossed box of the bearing schedule was named in the report
+    of a build alone.
+  - Text no rules hold - the two tables' titles, NOTES, the twelve notes -
+    keeps the PDF's lines here (`wraps=False`), each a paragraph as in a
+    cell. The notes fill the width of their page to little more than a
+    millimetre: one paragraph wrapping anew in Revit's letters could come
+    out a line longer and stand on the note under it. The footnotes of
+    the bearings have a twentieth of their width to spare and wrap.
+  - The key to the axes is a coloured picture on the PDF (`pictures` in
+    the reading). `schedule.axes_key` draws it again in black from its
+    measures on the picture: three heavy lines from one point, solid
+    arrow heads, a dot, and the names. Not drawn: the logo, the black
+    bands and the grey shading, the spreadsheet's page footer.
+  - A text style is shared by its name, which gives the size to a
+    hundredth of a millimetre: the schedule's heading is in the bearing
+    schedule's "MK Arial Bold 3.57".
+  - `ProwPileScheduleTests` holds it the way `ProwScheduleTests` holds the
+    bearings - the reading rule for rule and cell for cell, the figures of
+    both tables typed in from the PDF - and `ProwPreview`'s midway stage
+    has the pasted table still drawn beside it, for the window's pictures.
 * The plans are held to the Revit model: the owner asked for them
   corrected to it, since some were not sketched to scale and some of
   their dimensions were indicative (v1.14).

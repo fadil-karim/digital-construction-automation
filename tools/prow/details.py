@@ -459,12 +459,20 @@ def joint_plan(st):
 
 
 # ================================================================ S-0040, abutment pile layout
+# How far to the right of its pasted picture the pile head detail stands: the schedule of pile
+# reactions beside it (schedule.PILES) came with far more than the three rows AK kept a place
+# for, and at letters one can read it reaches to where the picture begins.
+ASIDE = 60.0
+
+
 def pile_head(st):
     """Pile head detail, 1:10. x from the pile's centreline, y up from the underside of the pile
     cap. The PDF's picture is another job's (900 cap, 339 pile) shrunk to fit; the engineer's
     figures - 660 cap, 600 pile, 75 blinding - are drawn here at true size, so the cap is broken
-    off nearer to the pile."""
-    d = Detail(st, 'S-0040', 'S-0040-V3', 'S-0040/61', 10, (337.5, 75.0), 'Pile head detail')
+    off nearer to the pile. All of it stands ASIDE of the picture (`at`: a place of the picture
+    across the sheet, where it is now)."""
+    at = lambda x: x + ASIDE
+    d = Detail(st, 'S-0040', 'S-0040-V3', 'S-0040/61', 10, (at(337.5), 75.0), 'Pile head detail')
     w, cap, r, head = 550.0, 660.0, 300.0, 75.0         # half the cap shown, its depth, the pile's radius, its embedment
     a, b, leg = 247.0, 267.0, 510.0                     # the pile's bars: inner and outer face, the end of their bent legs
     lo, hi = 564.0, 584.0
@@ -505,16 +513,16 @@ def pile_head(st):
     d.part('Level mark at the pile cut off', [(THIN, (w, head), (w + 265, head))], solids=[[(w + 160, head), (w + 130, head + 30), (w + 190, head + 30)]])
 
     d.dim((-w, 0), (-w, cap), (-660, 0), '660', deg=90)
-    d.note(['IN SITU RC PILE CAP'], 257.0, 168.0, (-215, cap), elbow=316.0)
-    d.note(['PILE CAP REINFORCEMENT', 'SHOWN INDICATIVELY ONLY'], 257.0, 160.5, (-262, 625), elbow=311.3)
-    d.words('CL', 337.5, 152.0)
-    d.note(['PILE HEAD REINFORCEMENT SHOWN', 'INDICATIVELY ONLY. T.B.C BY', 'PILING CONTRACTOR.'], 356.0, 168.0, (262, 505), elbow=351.0)
-    d.note(['PILE CUT', 'OFF Lvl'], 405.0, 94.5)
-    d.note(['PILE EMBEDMENT', '75 MIN. PILE CAPS.'], 257.0, 63.0, (-345, 4), elbow=299.0)
-    d.note(['75 CONCRETE BLINDING'], 257.0, 51.5, (-326, -40), elbow=304.9)
-    d.note(['MONARFLEX 1200 GAUGE O.S.A', 'INSTALLED IN STRICT ACCORDANCE', 'WITH MANUFACTURERS INSTRUCTIONS'], 377.0, 62.5, (380, -4))
-    d.note(['600 DIA PILE SHOWN INDICATIVELY.', 'T.B.C. BY PILING CONTRACTOR.'], 377.0, 47.0, (r, 0), straight=True)
-    d.title('PILE HEAD DETAIL', 337.5, 36.0, 10)
+    d.note(['IN SITU RC PILE CAP'], at(257.0), 168.0, (-215, cap), elbow=at(316.0))
+    d.note(['PILE CAP REINFORCEMENT', 'SHOWN INDICATIVELY ONLY'], at(257.0), 160.5, (-262, 625), elbow=at(311.3))
+    d.words('CL', at(337.5), 152.0)
+    d.note(['PILE HEAD REINFORCEMENT SHOWN', 'INDICATIVELY ONLY. T.B.C BY', 'PILING CONTRACTOR.'], at(356.0), 168.0, (262, 505), elbow=at(351.0))
+    d.note(['PILE CUT', 'OFF Lvl'], at(405.0), 94.5)
+    d.note(['PILE EMBEDMENT', '75 MIN. PILE CAPS.'], at(257.0), 63.0, (-345, 4), elbow=at(299.0))
+    d.note(['75 CONCRETE BLINDING'], at(257.0), 51.5, (-326, -40), elbow=at(304.9))
+    d.note(['MONARFLEX 1200 GAUGE O.S.A', 'INSTALLED IN STRICT ACCORDANCE', 'WITH MANUFACTURERS INSTRUCTIONS'], at(377.0), 62.5, (380, -4))
+    d.note(['600 DIA PILE SHOWN INDICATIVELY.', 'T.B.C. BY PILING CONTRACTOR.'], at(377.0), 47.0, (r, 0), straight=True)
+    d.title('PILE HEAD DETAIL', at(337.5), 36.0, 10)
     return d
 
 
@@ -531,13 +539,22 @@ def pile_schedule(st):
     return d
 
 
+# what its pieces are left out for
+GONE = 'Drawn again from the pasted table until the schedule of pile reactions came, which stands here now'
+
+
 def pile_loads(st):
-    """The table of pile loads, its figures still to come."""
+    """The pasted table of pile loads, three rows with no figures in them, as it was drawn again
+    until the engineer's schedule of pile reactions came for its place (schedule.PILES). Its
+    pieces stay in the data, left out (`gone`): a number is one piece for good. A model the
+    table was built in knows its pieces by their numbers, and the tools take them away there
+    when the view is drawn again - which they could not if the schedule had the numbers now."""
     d = Detail(st, 'S-0040', 'S-0040-V4', 'S-0040/62', 20, (37.476, 102.517), 'Pile loads')
     x0, y1, k = 37.476, 123.271, (240.915 - 37.476) / 1489.0
     heads = ['ACTION NATURE'] + [f + ' (kN)' for f in ('FX', 'FY', 'FZ', 'MX', 'MY', 'MZ')]
     d.table('Pile loads', [x0 + k * v for v in (0, 337, 529, 721, 913, 1105, 1297, 1489)], [y1 - k * v for v in (0, 51, 101, 151)],
             [(0, i, h) for i, h in enumerate(heads)] + [(1, 0, 'PERMANENT'), (2, 0, 'VARIABLE')], left=2.5)
+    d.gone = GONE
     return d
 
 
@@ -581,10 +598,10 @@ def plinth_section(st):
     return d
 
 
-# the schedule of bearings (schedule.py) is no picture drawn again, but comes in the same way; it
-# is last, so that the pieces of the others keep their numbers
+# the engineer's schedules (schedule.py) are no pictures drawn again, but come in the same way;
+# they are last, in the order they came, so that the pieces of the others keep their numbers
 DETAILS = (section_a, durbar_plan, angle_elevation, joint_plan, pile_head, pile_schedule, pile_loads, plinth_section,
-           schedule.bearing_schedule)
+           schedule.bearing_schedule, schedule.pile_reactions)
 
 
 # ================================================================ what the drawings replace
@@ -592,7 +609,7 @@ AGAIN = 'Drawn again as lines, hatches, notes and dimensions'
 WORKED = 'Worked into the detail drawn again'
 RETIRED = {
     'S-0033/10': AGAIN, 'S-0033/16': AGAIN, 'S-0033/18': AGAIN, 'S-0033/150': AGAIN,
-    'S-0040/61': AGAIN, 'S-0040/62': AGAIN, 'S-0040/63': AGAIN, 'S-0011/33': AGAIN,
+    'S-0040/61': AGAIN, 'S-0040/63': AGAIN, 'S-0011/33': AGAIN,
     'S-0033/19': 'Not used: the figures under it add up to 400, and S-0033 says 400 three times',
     'S-0033/149': 'Carried out: the detail is drawn here',
     'S-0033/151': 'Points from this detail to its place on the plan beside it, which is another view',
@@ -600,7 +617,7 @@ RETIRED = {
 RETIRED.update(('S-0033/%d' % n, WORKED) for n in (11, 12, 13, 14, 15, 138, 139))
 RETIRED.update(('S-0040/%d' % n, WORKED) for n in range(65, 81))
 RETIRED.update(('S-0011/%d' % n, WORKED) for n in range(34, 40))
-RETIRED.update((i, schedule.STOOD) for i in schedule.PLACE)
+RETIRED.update((i, s.stood) for s in schedule.SCHEDULES for i in s.place)
 MOVED = 'Moved from over the pasted picture to the detail drawn again'
 
 # the filled region types of the drawings (their patterns are in hatches.py) and the new layers
@@ -750,16 +767,20 @@ def build(styles, sheets, index):
         styles['region_types'].append(regions[i])
     styles['layers'] += [{'name': n, 'aci': 8, 'desc': about} for n, about in LAYERS]
 
-    new, moved = {}, {}
+    new, moved, made = {}, {}, {}
     for draw in DETAILS:
         d = draw(styles)
         sheet, source = sheets[d.sheet], by_id[d.source]
         view = next(v for v in sheet['views'] if v['id'] == d.view)
         if float(view['scale']) != d.scale:
             raise SystemExit('%s is drawn 1:%g and its view is 1:%g' % (d.name, d.scale, view['scale']))
-        for n, e in enumerate(d.elements(), 1):
+        # numbered on from what was made of the same markup before: a name is one piece, too
+        for n, e in enumerate(d.elements(), made.get(d.source, 0) + 1):
+            made[d.source] = n
             e.update(id='%s/%d' % (d.sheet, len(sheet['elements'])), markup='%s.%d' % (source['markup'], n),
                      author=getattr(d, 'by', BY), date=getattr(d, 'date', DATE), view=d.view)
+            if getattr(d, 'gone', None):
+                e['excluded'] = d.gone
             in_order(e)
             if e['id'] in by_id:
                 raise SystemExit('there is an element %s already' % e['id'])

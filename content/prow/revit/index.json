@@ -215,14 +215,14 @@
     "blank": true
    },
    "file": "sheets/S-0040.json",
-   "elements": 149,
+   "elements": 379,
    "views": 4,
    "calibrated_scale": 20.0,
    "counts": {
     "masks": 55,
-    "texts": 233,
-    "lines": 4319,
-    "fills": 93,
+    "texts": 531,
+    "lines": 4404,
+    "fills": 97,
     "ellipses": 8,
     "leaders": 9,
     "regions": 9,

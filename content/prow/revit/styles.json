@@ -23,7 +23,7 @@
     "MK-SNAPSHOT",
     "MK-TEXTBOX"
    ],
-   "uses": 274
+   "uses": 338
   },
   {
    "id": "L3",
@@ -807,7 +807,7 @@
     "MK-LINES",
     "MK-SKETCH"
    ],
-   "uses": 58
+   "uses": 79
   },
   {
    "id": "L65",
@@ -2137,7 +2137,7 @@
    "cap_height_mm": 2.554,
    "width_factor": 1.0,
    "colour": "#000000",
-   "uses": 1
+   "uses": 5
   },
   {
    "id": "T92",
@@ -2149,7 +2149,7 @@
    "cap_height_mm": 1.799,
    "width_factor": 1.0,
    "colour": "#000000",
-   "uses": 473
+   "uses": 623
   },
   {
    "id": "T93",
@@ -2174,7 +2174,7 @@
    "cap_height_mm": 1.799,
    "width_factor": 1.0,
    "colour": "#000000",
-   "uses": 20
+   "uses": 88
   },
   {
    "id": "T95",
@@ -2211,6 +2211,79 @@
    "width_factor": 1.0,
    "colour": "#000000",
    "uses": 43
+  },
+  {
+   "id": "T98",
+   "name": "MK Arial 2.31 #000000",
+   "font": "Arial",
+   "bold": false,
+   "size_pt": 6.56,
+   "font_size_mm": 2.314,
+   "cap_height_mm": 1.657,
+   "width_factor": 1.0,
+   "colour": "#000000",
+   "uses": 17
+  },
+  {
+   "id": "T99",
+   "name": "MK Arial Italic 2.31 #000000",
+   "font": "Arial",
+   "bold": false,
+   "size_pt": 6.56,
+   "font_size_mm": 2.314,
+   "cap_height_mm": 1.657,
+   "width_factor": 1.0,
+   "colour": "#000000",
+   "uses": 24,
+   "italic": true
+  },
+  {
+   "id": "T100",
+   "name": "MK Arial Bold 2.31 #000000",
+   "font": "Arial",
+   "bold": true,
+   "size_pt": 6.56,
+   "font_size_mm": 2.314,
+   "cap_height_mm": 1.657,
+   "width_factor": 1.0,
+   "colour": "#000000",
+   "uses": 5
+  },
+  {
+   "id": "T101",
+   "name": "MK Arial 1.92 #000000",
+   "font": "Arial",
+   "bold": false,
+   "size_pt": 5.44,
+   "font_size_mm": 1.918,
+   "cap_height_mm": 1.373,
+   "width_factor": 1.0,
+   "colour": "#000000",
+   "uses": 18
+  },
+  {
+   "id": "T102",
+   "name": "MK Arial 1.65 #000000",
+   "font": "Arial",
+   "bold": false,
+   "size_pt": 4.69,
+   "font_size_mm": 1.653,
+   "cap_height_mm": 1.184,
+   "width_factor": 1.0,
+   "colour": "#000000",
+   "uses": 6
+  },
+  {
+   "id": "T103",
+   "name": "MK Arial Bold 1.65 #000000",
+   "font": "Arial",
+   "bold": true,
+   "size_pt": 4.69,
+   "font_size_mm": 1.653,
+   "cap_height_mm": 1.184,
+   "width_factor": 1.0,
+   "colour": "#000000",
+   "uses": 6
   }
  ],
  "region_types": [

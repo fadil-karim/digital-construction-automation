@@ -1322,13 +1322,12 @@ the second.
 What the PDFs only hold as a picture, or as a piece copied in from
 another drawing, is in the set drawn again, so it is built like the rest:
 
-* Eight details, as lines, hatches, notes and dimensions at true size, to
+* Seven details, as lines, hatches, notes and dimensions at true size, to
   the engineer's figures: on S-0033 Section A-A, the durbar plan, Detail 2
-  and the plan of the joint; on S-0040 the pile head detail, the pile
-  schedule and the pile loads table; on S-0011 the bearing plinth section.
-  Each is in the view the picture was in. The picture, and the marks drawn
-  over it, are shown in the window in grey dashes with *Never drawn*
-  ticked.
+  and the plan of the joint; on S-0040 the pile head detail and the pile
+  schedule; on S-0011 the bearing plinth section. Each is in the view the
+  picture was in. The picture, and the marks drawn over it, are shown in
+  the window in grey dashes with *Never drawn* ticked.
 * The notes copied in - the safety box on seven sheets, S-0040's
   foundation and piling notes, S-0011's bearing replacement notes - as
   notes and lists, word for word.
@@ -1349,6 +1348,26 @@ another drawing, is in the set drawn again, so it is built like the rest:
   sentence with "6703 cl. 4.4.2).", the words bearing B's ends with, and
   the row is one line taller for it. Have the engineer confirm it; it is
   on the list of checks under *Hand-over and checks*.
+* The schedule of pile reactions on S-0040. The PDFs have a pasted table
+  of pile loads there, three rows with nothing in them; the set has the
+  engineer's own schedule (TBC-3 revision P01) in its place, in the view
+  PILE LOADS: both tables of reactions, the key to the actions, the key
+  to the axes, the twelve notes and the list of revisions, its two pages
+  side by side. Its letters are the size of the bearing schedule's
+  (1.8 mm, the notes 1.7 mm), which makes it 78 % of the engineer's A4
+  pages and 288 mm wide - far wider than the pasted table. The pile head
+  detail beside it therefore stands 60 mm further right than its pasted
+  picture. The key to the axes is a coloured picture on the PDF and is
+  drawn again in black: three arrows from one point, with their names.
+  The logo, the black bands behind the headings and the grey shading are
+  not drawn. The engineer's file is named a draft and its notes call the
+  pile actions preliminary; that, too, is on the list of checks.
+
+  In a model where the pasted table was drawn before, its ten markups are
+  still in the view PILE LOADS. The row says so, and *Draw again* on it
+  takes them away and draws the schedule. A PILE HEAD DETAIL view that is
+  on its sheet already stays where it was put: move its viewport 60 mm to
+  the right, or delete the viewport and use *Place on the sheet*.
 
 Two copied pieces are drawn as they were copied: the example detail on
 S-0011 and the steelwork plan on S-0021. A drafting view gets them with
@@ -1590,7 +1609,9 @@ and is not exported. The ticks on markups and views are kept in the
 model, so they are the same for everybody who opens it; the three kinds
 are your own setting, the one the dialogs use. Something left out after
 it was drawn stays until *Draw again* or *Take away what was drawn*; its
-row says how many there are.
+row says how many there are. That goes for what the set itself has put
+something else in the place of since it was drawn, too - the pasted table
+of pile loads, the crossed box of the bearing schedule.
 
 *Copying AK's words.* Tick *Click copies text* above the sheet, and a
 click on a note, a callout, a title or a dimension puts its words on the
@@ -1830,17 +1851,20 @@ How the markups are drawn, by the window and the dialogs alike:
   the PDF. In a text type that makes one taller than its place the empty
   lines between its paragraphs go; if it is still too tall, the output
   says by how much.
-* The schedule of bearings is the one place that does not take the type
-  chosen for all text. Each cell is one note in PRoW's own type of the
-  cell's size ("PRoW Arial 1.8 mm", the headings "… Bold", the title
-  "PRoW Arial 2.6 mm Bold"), with no background: a cell has no room for
-  larger letters, and an opaque note would hide the rules around it. The
-  small letters of a symbol - the `Ed,ser` after an N, the 2 of N/mm2 -
-  are subscripts and superscripts of the note itself, and the footnotes
-  are in italics and wrap at the table's width. Should Revit
-  not take that formatting, the notes are in ordinary letters and the
-  output says once how many. To have the table in another type, select
-  its notes in the view and change their type.
+* The engineer's two schedules - of bearings on S-0011, of pile reactions
+  on S-0040 - are the one place that does not take the type chosen for
+  all text. Each cell is one note in PRoW's own type of the cell's size
+  ("PRoW Arial 1.8 mm", the headings "… Bold", the title "PRoW Arial
+  2.6 mm Bold"), with no background: a cell has no room for larger
+  letters, and an opaque note would hide the rules around it. The small
+  letters of a symbol - the `Ed,ser` after an N, the 2 of N/mm2, the `k`
+  of Gk - are subscripts and superscripts of the note itself. The
+  footnotes of the bearings are in italics and wrap at the table's width;
+  the twelve notes of the pile reactions are in italics too and keep the
+  lines the PDF sets them in, since they fill the width of their page.
+  Should Revit not take that formatting, the notes are in ordinary
+  letters and the output says once how many. To have a table in another
+  type, select its notes in the view and change their type.
 * Words underlined on the PDF are underlined text. A redrawn detail's
   title and the text in a redrawn table's cells are centred where they
   sit, whatever size the type is.

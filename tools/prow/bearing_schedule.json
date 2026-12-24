@@ -1,6 +1,9 @@
 {
  "file": "Bedhampton_PRoW_Bearing_Schedule_PD6703_P01_for_drawing.pdf",
  "size_pt": [531.96, 1176.11],
+ "pages": [0.0, 655.2],
+ "edges": [[0.72, 0.72]],
+ "pictures": [],
  "rules": [
   ["h", 0.0, 531.96, 0.0, 1.2],
   ["h", 68.76, 531.96, 18.96, 0.72],
@@ -629,7 +632,7 @@
   {"cell": [341.16, 1126.31, 531.96, 1138.79], "align": "left", "flow": false, "size": 7.44, "lines": [{"base": 1134.83, "pieces": [{"x": 342.72, "w": 33.66, "text": "First issue"}]}]}
  ],
  "changes": [
-  "Page 2 follows page 1 without its repeated head (20 lines of text, down to the row of item 3).",
+  "Page 2 follows page 1 without its repeated head (20 lines of text).",
   "The cell that ends \"than 6 kN (PD\" is cut off at its foot on the PDF. It is finished with \"6703 cl. 4.4.2).\", the words the cell beside it ends with, and its row is 9.3 pt taller for them; what is below moved down."
  ],
  "left_out": [

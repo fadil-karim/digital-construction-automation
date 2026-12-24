@@ -6,7 +6,10 @@ using System.Text;
 using DCAutomate.Core;
 using DCAutomate.Lib;
 using Xunit;
+using Block = DCAutomate.Tests.ScheduleReading.Block;
+using Line = DCAutomate.Tests.ScheduleReading.Line;
 using P = DCAutomate.Lib.Prow.P;
+using Piece = DCAutomate.Tests.ScheduleReading.Piece;
 
 namespace DCAutomate.Tests
 {
@@ -29,8 +32,11 @@ namespace DCAutomate.Tests
             () => ProwBoard.Load(Path.Combine(FrameworkCoreTests.RepoRoot(), "content", "prow", "dashboard")));
 
         /// <summary>What read_schedule.py read from the PDF: sizes in points, from the table's top left corner, y down.</summary>
-        private static readonly Lazy<JObj> Read = new Lazy<JObj>(
-            () => Json.ParseObj(File.ReadAllText(Path.Combine(FrameworkCoreTests.RepoRoot(), "tools", "prow", "bearing_schedule.json"), Encoding.UTF8)));
+        private static readonly Lazy<ScheduleReading> Reading = new Lazy<ScheduleReading>(() => ScheduleReading.Load("bearing_schedule.json"));
+
+        private static readonly Lazy<JObj> Read = new Lazy<JObj>(() => Reading.Value.Json);
+
+        private static readonly Lazy<List<Block>> Blocks = new Lazy<List<Block>>(() => Reading.Value.Blocks);
 
         private const string Place = "S-0011/99", View = "S-0011-V6";
         private const string Stood = "Kept the place of the schedule of bearings, which stands here now";
@@ -58,63 +64,9 @@ namespace DCAutomate.Tests
 
         private static List<Prow.Element> Cells() { return Pieces.Value.Skip(1).ToList(); }
 
-        // ---------------------------------------------------------------- the reading of the PDF
+        private static double Wide { get { return Reading.Value.Wide; } }
 
-        private sealed class Piece
-        {
-            public double X, W, Base, Size;
-            public string Text, Script;
-            public bool Bold, Italic;
-        }
-
-        private sealed class Line
-        {
-            public double Base;
-            public List<Piece> Pieces = new List<Piece>();
-            public string Words { get { return string.Concat(Pieces.Select(p => p.Text)); } }
-        }
-
-        private sealed class Block
-        {
-            public double X0, Y0, X1, Y1, Size;
-            public bool Centred, Flow;
-            public List<Line> Lines = new List<Line>();
-            /// <summary>The cell's words in one line.</summary>
-            public string Words { get { return string.Join(" ", Lines.Select(l => l.Words)); } }
-            public bool Holds(double x, double y) { return X0 <= x && x <= X1 && Y0 <= y && y <= Y1; }
-        }
-
-        private static readonly Lazy<List<Block>> Blocks = new Lazy<List<Block>>(() =>
-        {
-            var res = new List<Block>();
-            foreach (JObj b in Read.Value.GetArr("blocks").Cast<JObj>())
-            {
-                JArr c = b.GetArr("cell");
-                var block = new Block
-                {
-                    X0 = Prow.D(c[0]), Y0 = Prow.D(c[1]), X1 = Prow.D(c[2]), Y1 = Prow.D(c[3]), Size = Prow.D(b.Get("size")),
-                    Centred = b.GetStr("align") == "centre", Flow = b.GetBool("flow"),
-                };
-                foreach (JObj l in b.GetArr("lines").Cast<JObj>())
-                {
-                    var line = new Line { Base = Prow.D(l.Get("base")) };
-                    foreach (JObj p in l.GetArr("pieces").Cast<JObj>())
-                        line.Pieces.Add(new Piece
-                        {
-                            X = Prow.D(p.Get("x")), W = Prow.D(p.Get("w")), Text = p.GetStr("text"), Script = p.GetStr("script"),
-                            Base = p.Get("base") != null ? Prow.D(p.Get("base")) : line.Base, Size = p.Get("size") != null ? Prow.D(p.Get("size")) : block.Size,
-                            Bold = p.GetBool("bold"), Italic = p.GetBool("italic"),
-                        });
-                    block.Lines.Add(line);
-                }
-                res.Add(block);
-            }
-            return res;
-        });
-
-        private static double Wide { get { return Prow.D(Read.Value.GetArr("size_pt")[0]); } }
-
-        private static double Tall { get { return Prow.D(Read.Value.GetArr("size_pt")[1]); } }
+        private static double Tall { get { return Reading.Value.Tall; } }
 
         /// <summary>The box AK drew for the schedule.</summary>
         private static Prow.Box Kept() { return Prow.Box.Around(El(Place).Lines.SelectMany(l => l.Points)); }
@@ -502,8 +454,8 @@ namespace DCAutomate.Tests
             // Revit is asked for more than the words in the 43 cells with a small letter and the five footnotes
             Assert.Equal(48, formatted);
 
-            // nothing else of the set is a note of this kind
-            var mine = new HashSet<string>(Pieces.Value.Select(e => e.Id), StringComparer.Ordinal);
+            // nothing else of the set is a note of this kind, but the other schedule's (ProwPileScheduleTests)
+            var mine = new HashSet<string>(Pieces.Value.Concat(ProwPileScheduleTests.Pieces()).Select(e => e.Id), StringComparer.Ordinal);
             foreach (Prow.Element e in Data.Value.Sheets.SelectMany(s => s.Elements).Where(e => !mine.Contains(e.Id)))
             {
                 Assert.All(e.Notes, n => Assert.True(!n.OwnType && n.Type == null && n.WidthMm > 0 && n.RoomMm > 0, e.Id));
@@ -590,8 +542,8 @@ namespace DCAutomate.Tests
             Assert.Equal(7, slanted.Count);
             Assert.All(slanted, t => Assert.True(t.FontName == "Arial-ItalicMT" && t.Font == "sans", t.S));
             Assert.StartsWith("1) For example cement mortar", slanted[0].S);
-            // nothing else on any sheet is slanted
-            Assert.Equal(7, Board.Value.Sheets.Where(s => s.N > 0).SelectMany(s => Board.Value.Sheet(s.Id).Items).SelectMany(it => it.Texts).Count(t => t.Italic));
+            // nothing else on any sheet is slanted, but the twelve notes of the schedule of pile reactions: 24 lines
+            Assert.Equal(7 + 24, Board.Value.Sheets.Where(s => s.N > 0).SelectMany(s => Board.Value.Sheet(s.Id).Items).SelectMany(it => it.Texts).Count(t => t.Italic));
 
             ProwView.Detail d = ProwView.Describe(Data.Value, sheet, items[1], null, null);
             Assert.Equal("Text S-0011/126", d.Title);

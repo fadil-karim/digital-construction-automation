@@ -33,8 +33,9 @@ namespace DCAutomate.Tests
         {
             Prow.DataSet ds = Data.Value;
             Assert.Equal(10, ds.Sheets.Count);
-            // Bluebeam's, the pasted details drawn again, and the schedule of bearings (its rules, and its 439 cells)
-            Assert.Equal(2521 + 205 + 440, ds.Sheets.Sum(s => s.Elements.Count));
+            // Bluebeam's, the pasted details drawn again, the schedule of bearings (its rules, and its 439 cells) and the
+            // schedule of pile reactions (its rules, its 220 cells, and the nine pieces of the key to its axes)
+            Assert.Equal(2521 + 205 + 440 + 230, ds.Sheets.Sum(s => s.Elements.Count));
             var views = ds.Sheets.ToDictionary(s => s.Id, s => s.Views.Count);
             Assert.Equal(0, views["S-0010"]);
             Assert.Equal(11, views["S-0015"]);
@@ -42,7 +43,8 @@ namespace DCAutomate.Tests
             Assert.Equal(4, views["S-0031"]);
             Assert.Equal(51, views.Values.Sum());
             Assert.Equal(83, ds.Styles.Lines.Count);
-            Assert.Equal(90 + 7, ds.Styles.Texts.Count);                         // seven came with the schedule of bearings
+            // seven came with the schedule of bearings, six with the schedule of pile reactions (its notes and keys are smaller)
+            Assert.Equal(90 + 7 + 6, ds.Styles.Texts.Count);
         }
 
         [Fact]
@@ -1193,9 +1195,11 @@ namespace DCAutomate.Tests
             var pieces = new Dictionary<string, int>
             {
                 { "S-0033-V4", 46 }, { "S-0033-V5", 26 }, { "S-0033-V6", 14 }, { "S-0033-V2", 29 },
-                { "S-0040-V3", 30 }, { "S-0040-V2", 28 }, { "S-0040-V4", 10 }, { "S-0011-V5", 22 },
+                { "S-0040-V3", 30 }, { "S-0040-V2", 28 }, { "S-0011-V5", 22 },
             };
-            Assert.Equal(205, pieces.Values.Sum());
+            // the pasted table of pile loads was drawn again as ten pieces more, until the engineer's schedule came for its
+            // place: they are left out now and keep their numbers (ProwPileScheduleTests)
+            Assert.Equal(205 - 10, pieces.Values.Sum());
             foreach (KeyValuePair<string, int> v in pieces)
             {
                 List<Prow.Element> es = Redrawn(v.Key);
@@ -1216,7 +1220,8 @@ namespace DCAutomate.Tests
             Assert.All(all.Where(e => e.Category == "image"), e => Assert.True(e.Excluded && e.Replaced, e.Id));
             // and the four marks that kept the place of the schedule of bearings, and the three figures AK typed beside
             // S-0033's joint plate dimensions, which those dimensions carry now
-            Assert.Equal(40 + 4 + 3, all.Count(e => e.Excluded));
+            // and the ten pieces of the table of pile loads, which the schedule of pile reactions took the place of
+            Assert.Equal(40 + 4 + 3 + 10, all.Count(e => e.Excluded));
             Assert.All(all.Where(e => e.Excluded), e => Assert.True(e.Replaced && !ProwPlan.Wanted(e, new ProwPlan.Options
                 { Sketch = true, Snapshots = true, Titles = true }), e.Id));
             // the only content of other drawings left to choose: the example detail and the deck plan

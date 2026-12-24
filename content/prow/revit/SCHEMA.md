@@ -27,8 +27,9 @@ Shared by every sheet; elements refer to these by `id`.
 * `texts[]`: `{id: "T17", name, font: "Arial", bold, italic?, size_pt, font_size_mm, cap_height_mm, width_factor, colour, uses}`.
   One `TextNoteType` each. `font_size_mm` is the em size on paper; `cap_height_mm` the height of a
   capital letter. Find out which of the two Revit's Text Size means, by measuring a test note.
-  T91 to T97 came with the schedule of bearings. Its slanted one and the one of its small letters
-  are there to show the PDF's lines; in Revit those are a note's formatting (see Note).
+  T91 to T97 came with the schedule of bearings, T98 to T103 with the schedule of pile reactions.
+  Their slanted ones and the ones of their small letters are there to show the PDF's lines; in
+  Revit those are a note's formatting (see Note).
 * `region_types[]`: `{id: "MK-REGION-CROSS", layer, name: "CROSS", fill_pattern: "MK-CROSS" | null,
   pattern_colour, background: "#ffffff" | null, solid_colour: "#969696" | null, uses}`.
   One `FilledRegionType` each. A pattern type has `fill_pattern` + `pattern_colour`; `background`
@@ -109,12 +110,19 @@ One per Bluebeam markup, per generated bridge part on S-0015, or per piece of a 
 details that sat on the PDFs as pictures are drawn by `tools/prow/details.py`: hatches first, then
 linework, dimensions and notes, measured to read right at their view's scale.
 
-The schedule of bearings on S-0011 is the engineer's own (`author` "schedule"; `markup` is the name
-of the empty box AK kept for it, with a number): `tools/prow/read_schedule.py` reads its PDF into
-`tools/prow/bearing_schedule.json`, and `tools/prow/schedule.py` sets that out in the box, a little
-smaller than on the PDF so that it fits: one element with every rule of the table, then one per
-cell. A cell's `texts` are its words where the PDF has them, its `comment` the words in one line,
-and its `notes` the one Revit note it makes.
+The two schedules are the engineer's own (`author` "schedule"; `markup` is the name of the markup
+that kept the schedule's place, with a number): `tools/prow/read_schedule.py` reads a schedule's
+PDF into a file beside it, and `tools/prow/schedule.py` sets that out on the sheet: one element
+with every rule of the table, then one per cell. A cell's `texts` are its words where the PDF has
+them, its `comment` the words in one line, and its `notes` the one Revit note it makes.
+
+* The schedule of bearings on S-0011 (`bearing_schedule.json`) stands in the empty box AK kept for
+  it, a little smaller than on the PDF so that it fits.
+* The schedule of pile reactions on S-0040 (`pile_reactions.json`) stands where the pasted table of
+  pile loads was: its two pages side by side, in the letters of the schedule of bearings. Its key
+  to the axes, a picture on the PDF, is drawn again after the cells: one element with the three
+  arrows (lines, and `fills` for their heads), then one for each of its words. The pile head
+  detail stands 60 mm to the right of its pasted picture to make room.
 
 ```json
 {"id": "S-0015/21", "markup": "BBA21", "kind": "Callout", "category": "text",
@@ -133,7 +141,9 @@ and its `notes` the one Revit note it makes.
 * `excluded`: the reason an element is left out. "Arrow - pointing line, …" stands on arrows: they
   become leaders in Revit, or stay a line where no note is near. "Pasted image …" is a picture
   nobody has drawn again. Any other reason means something else took its place: a picture or
-  snapshot that is drawn again now, a correction that is worked into the drawing. Don't draw those.
+  snapshot that is drawn again now, a correction that is worked into the drawing, the table of
+  pile loads drawn again from its picture until the engineer's schedule came (its ten pieces keep
+  their numbers, so that a model they were built in still knows them). Don't draw those.
 * `default_export: false`: sketch-to-scale and snapshot content (MK-SKETCH, MK-SNAPSHOT). In a view
   of the model skip it unless the user switches it on: the model shows the bridge itself. In a
   drafting view draw it: nothing else shows the bridge there, and the view's dimensions and notes
@@ -208,7 +218,7 @@ dimensions beside them are where AK's typed 1550, 1550 and 3300 put them (the ty
 1:100. A markup that went 5 mm or more, or reads differently, says so in `moved`. What the model
 has otherwise than AK is listed in the hand-over's checks, not changed.
 
-**Note** (the notes copied in from other drawings, and the cells of the schedule of bearings): the
+**Note** (the notes copied in from other drawings, and the cells of the engineer's schedules): the
 Revit notes the element's text makes up, so that nobody has to guess from the lines. `texts` still
 holds the lines as they are on the PDF.
 
@@ -222,7 +232,8 @@ holds the lines as they are on the PDF.
 ```
 
 * `at_mm`: the top left of the first line's capitals (the top middle with `align: "centre"`).
-  `width_mm`: where the text wraps; 0: nowhere, each paragraph is a line of its own (a cell).
+  `width_mm`: where the text wraps; 0: nowhere, each paragraph is a line of its own (a cell, and
+  a note of the schedule of pile reactions, whose lines fill the width of their page).
   `room_mm`: how far down it may reach; 0: nothing is said about that.
 * `list`: `"1"` numbered, `"a"` lettered; `number`: the item's place in its list; `level: 1`: one
   step in (a list under a list, or a line in with an item's text). `"\n"` in a text starts a new

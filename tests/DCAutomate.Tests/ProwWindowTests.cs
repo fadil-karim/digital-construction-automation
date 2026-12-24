@@ -246,9 +246,11 @@ namespace DCAutomate.Tests
                     Assert.Equal(bv.Rect[3], back[1], 6);
                 }
             }
-            // the schedule of bearings has 551 pieces of text; three dimensions on S-0033 carry the figure AK typed beside them
-            Assert.Equal(1531 + 551 + 3, texts);
-            Assert.Equal(14396 + 184, paths);                                    // and 184 rules
+            // the schedule of bearings has 551 pieces of text, the schedule of pile reactions 298; three dimensions on S-0033
+            // carry the figure AK typed beside them
+            Assert.Equal(1531 + 551 + 3 + 298, texts);
+            // and 184 rules; the schedule of pile reactions has 82, and seven paths in the key to its axes
+            Assert.Equal(14396 + 184 + 82 + 7, paths);
             ProwBoard.Sheet s15 = Board.Value.Sheet("S-0015");
             Assert.Equal(1262, s15.Items.Count(it => it.Flattened));
             Assert.Equal(9, s15.Items.Count(it => it.Generated));
@@ -281,8 +283,10 @@ namespace DCAutomate.Tests
             Assert.Single(page, b => b.Type == "hatches");
             ProwBoard.HandoverBlock checks = Assert.Single(page, b => b.Type == "checks");
             // the sixteenth came with the schedule of bearings: the cell its PDF cuts off (ProwScheduleTests);
-            // two more with the plans put on the model's lines - what was corrected, and what was left as AK drew it
-            Assert.Equal(15 + 1 + 2, checks.Checks.Count);
+            // two more with the plans put on the model's lines - what was corrected, and what was left as AK drew it;
+            // and one with the schedule of pile reactions (ProwPileScheduleTests)
+            Assert.Equal(15 + 1 + 2 + 1, checks.Checks.Count);
+            Assert.Contains(checks.Checks, c => c.Name == "Schedule of pile reactions on S-0040");
             Assert.Contains(checks.Checks, c => c.Name == "Plans put on the model's lines");
             Assert.Contains(checks.Checks, c => c.Name == "Left as AK drew it, where the model has something else");
             Assert.Contains(checks.Checks, c => c.Name == "B1 and B2 change places on the plans");
