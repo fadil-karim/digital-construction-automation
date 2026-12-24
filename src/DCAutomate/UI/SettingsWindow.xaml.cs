@@ -209,8 +209,9 @@ namespace DCAutomate.UI
             return _panelBoxes;
         }
 
-        // four ticks in a row under a title without subtitles, three beside a subtitle, at the window's own width
-        private const double PANEL_INDENT = 6, PANEL_GAP = 5, PANEL_WIDTH = 146, SUB_WIDTH = 66;
+        // four ticks in a row under a title without subtitles, three beside a subtitle, at the window's own
+        // width - and with that the whole page stands in the window at the size it opens with, nothing to scroll
+        private const double PANEL_INDENT = 6, PANEL_GAP = 4, PANEL_WIDTH = 140, SUB_WIDTH = 66;
         private static readonly Brush HeadBrush = new SolidColorBrush(Color.FromRgb(0x33, 0x33, 0x33));
         private static readonly Brush SubBrush = new SolidColorBrush(Color.FromRgb(0x66, 0x66, 0x66));
         private static readonly Brush RuleBrush = new SolidColorBrush(Color.FromRgb(0xDD, 0xDD, 0xDD));
@@ -218,7 +219,7 @@ namespace DCAutomate.UI
         /// <summary>A title of the page: its words, and a rule to the right edge.</summary>
         private static FrameworkElement Heading(string title, bool first)
         {
-            var row = new DockPanel { Margin = new Thickness(0, first ? 2 : 10, 0, 1) };
+            var row = new DockPanel { Margin = new Thickness(0, first ? 2 : 8, 0, 1) };
             var words = new TextBlock
             {
                 Text = title,
