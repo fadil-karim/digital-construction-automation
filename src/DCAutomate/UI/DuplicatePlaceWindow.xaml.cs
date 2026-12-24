@@ -6,6 +6,7 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
+using System.Windows.Input;
 using System.Windows.Media;
 using DCAutomate.Core;
 using DCAutomate.Framework;
@@ -45,8 +46,13 @@ namespace DCAutomate.UI
             public ViewPlace.Sheet Sheet { get; set; }
             public string Label { get { return Sheet.Label; } }
 
-            /// <summary>What follows the label in grey: that the original is on this sheet.</summary>
+            /// <summary>What stands under the label in grey: that a view to be duplicated is on this sheet.</summary>
             public string Note { get; set; }
+
+            public Visibility NoteShown
+            {
+                get { return string.IsNullOrEmpty(Note) ? Visibility.Collapsed : Visibility.Visible; }
+            }
 
             public bool On
             {
@@ -69,7 +75,9 @@ namespace DCAutomate.UI
             public Line(ViewPlace.Row row) { Row = row; }
 
             public ViewPlace.Row Row { get; private set; }
-            public string Sheet { get { return Row.On.Label; } }
+            /// <summary>The sheet's number: the list beside the table has its name, and so has the cell's tooltip.</summary>
+            public string Sheet { get { return Row.On.Number; } }
+            public string SheetLabel { get { return Row.On.Label; } }
             public string Of { get { return Row.Of.Name; } }
             public List<string> Types { get { return Row.Of.Types; } }
             public List<string> Templates { get { return Row.Of.TemplateChoices; } }
@@ -128,6 +136,13 @@ namespace DCAutomate.UI
         {
             InitializeComponent();
             Wpf.Setup(this, setOwner: live);
+            // on a small screen the dialog is no larger than the screen
+            try
+            {
+                Width = Math.Min(Width, Math.Max(MinWidth, SystemParameters.WorkArea.Width - 40));
+                Height = Math.Min(Height, Math.Max(MinHeight, SystemParameters.WorkArea.Height - 40));
+            }
+            catch (Exception) { }
             Result = null;
             _plan = new ViewPlace.Plan(sources, viewNames);
 
@@ -150,13 +165,13 @@ namespace DCAutomate.UI
             ChkDetailing.IsChecked = detailing;
             ChkMarker.IsChecked = marker;
 
-            var home = new HashSet<string>(views.Select(v => v.OnSheet).Where(l => !string.IsNullOrEmpty(l)), StringComparer.Ordinal);
             foreach (ViewPlace.Sheet sheet in sheets ?? new List<ViewPlace.Sheet>())
             {
+                string label = sheet.Label;
                 var tick = new SheetTick
                 {
                     Sheet = sheet,
-                    Note = home.Contains(sheet.Label) ? (views.Count > 1 ? "   an original is here" : "   the original is here") : "",
+                    Note = ViewPlace.OnThisSheet(views.Where(v => v.OnSheet == label).Select(v => v.Name)),
                 };
                 tick.PropertyChanged += (s, e) => Refresh();
                 _sheets.Add(tick);
@@ -309,6 +324,24 @@ namespace DCAutomate.UI
         {
             string label = tick.Label.ToLowerInvariant();
             return words.All(w => label.Contains(w));
+        }
+
+        /// <summary>
+        /// The wheel over a closed list scrolls the table: it does not
+        /// change the type or template of the row it happens to be over.
+        /// </summary>
+        private void on_choice_wheel(object sender, MouseWheelEventArgs e)
+        {
+            var list = sender as ComboBox;
+            if (list == null || list.IsDropDownOpen) return;
+            e.Handled = true;
+            var parent = VisualTreeHelper.GetParent(list) as UIElement;
+            if (parent == null) return;
+            parent.RaiseEvent(new MouseWheelEventArgs(e.MouseDevice, e.Timestamp, e.Delta)
+            {
+                RoutedEvent = UIElement.MouseWheelEvent,
+                Source = list,
+            });
         }
 
         private void on_all(object sender, RoutedEventArgs e)

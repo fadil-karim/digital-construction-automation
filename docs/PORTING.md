@@ -1359,9 +1359,17 @@ are the only ones without a C# counterpart.
 * Room on a sheet is `ViewPlace.FindSpot`: the sheet is the title block's
   box (else the sheet's outline, else an A1), taken is every viewport
   with its title and what is drawn on the sheet itself, with what touches
-  drawn together (`ViewPlace.Merge`: a table of lines and text is one
-  thing, and a sheet never comes to more than 120 things to keep clear
-  of). Nothing is known of the boxes inside a title block.
+  drawn together (`ViewPlace.Drawn` and `Merge`: a table of lines and
+  text is one thing, and a sheet never comes to more than 120 such things
+  to keep clear of). A line that runs across more than half the sheet is
+  left out of the drawing together and kept clear of by itself: the four
+  lines of a frame, joined into one box, would be the whole sheet.
+  Nothing is known of the boxes inside a title block.
+* The sheet of *Place on Sheet* is the one the active view is on, and the
+  list of sheets where it is on none. Shift held as the button is clicked
+  brings the list up in any case (`Keyboard.Modifiers`, read before
+  anything else is asked) - the one place in the add-in where a key
+  changes what a button does, so the tooltip says it.
 * Revit makes a mark for every section and deletes the section with it,
   so "no new section marker" cannot mean no mark: the duplicate's mark is
   hidden instead (`ViewPlaceRevit.HideMark`) - by *Hide at scales coarser
@@ -1370,7 +1378,15 @@ are the only ones without a C# counterpart.
   as plain words (`ViewPlace.Source`, `Sheet`, `Row`) and uses nothing of
   Revit's, so the build server opens it on a made-up model
   (`ViewPlace.Preview`) and pictures it - section 9, "A dialog that needs
-  nothing of Revit".
+  nothing of Revit". Its table is a `DataGrid` that is read-only as a
+  grid: the text boxes and lists in its cells are always there and write
+  straight to their row. A grid that edits would swap a cell's content
+  for a new one on the second click in a row, under the hand typing in
+  it. Every column has a least width, so a narrow window scrolls the
+  table rather than squeezing a column shut - the first pictures showed
+  that. The first choice of view template is the original's own with
+  "(as the original)" after its name, the name first so that a narrow
+  cell still shows it.
 
 ### 13.3 pyMEP bugs fixed here
 

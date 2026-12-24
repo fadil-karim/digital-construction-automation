@@ -19,8 +19,10 @@ namespace DCAutomate.Commands
     /// with nothing selected, one mark is picked. The sheet is the one the
     /// active view sits on - or the active view itself when that is a
     /// sheet; a view that is on no sheet gets the list of sheets to choose
-    /// from. A view that is on another sheet already is moved only after a
-    /// question; one that is on this sheet stays where it is.
+    /// from, and so does a click with Shift held, for a section that
+    /// belongs on another sheet than the plan it was cut in. A view that is
+    /// on another sheet already is moved only after a question; one that is
+    /// on this sheet stays where it is.
     ///
     /// Placed means: a viewport where there is room for it, beside the view
     /// being worked in when there is (ViewPlace.FindSpot). Moved means the
@@ -41,6 +43,16 @@ namespace DCAutomate.Commands
                 throw Script.Exit();
             }
 
+            // Shift held as the button is clicked: the sheet is chosen from the list, whatever the view is on
+            bool choose = false;
+            try
+            {
+                choose = (System.Windows.Input.Keyboard.Modifiers & System.Windows.Input.ModifierKeys.Shift) != 0;
+            }
+            catch (Exception)
+            {
+            }
+
             // -----------------------------------------------------------------
             // 1. The views: those of the marks selected, else of one picked now
             // -----------------------------------------------------------------
@@ -50,14 +62,15 @@ namespace DCAutomate.Commands
             // 2. The sheet: the one the view being worked in is on, else chosen
             // -----------------------------------------------------------------
             View active = Doc.ActiveView;
-            var sheet = active as ViewSheet;
-            Viewport beside = null;
-            if (sheet == null)
+            var own = active as ViewSheet;                                // the sheet the view being worked in is, or is on
+            Viewport activeOn = null;
+            if (own == null)
             {
-                beside = ViewPlaceRevit.ViewportOf(Doc, active);
-                sheet = ViewPlaceRevit.SheetOf(Doc, beside);
+                activeOn = ViewPlaceRevit.ViewportOf(Doc, active);
+                own = ViewPlaceRevit.SheetOf(Doc, activeOn);
             }
-            if (sheet == null)
+            ViewSheet sheet = own;
+            if (sheet == null || choose)
             {
                 List<ViewSheet> sheets = ViewPlaceRevit.Sheets(Doc);
                 if (sheets.Count == 0)
@@ -65,11 +78,14 @@ namespace DCAutomate.Commands
                     Forms.Alert("The model has no sheet to place on.", title: TITLE, exitscript: true);
                     throw Script.Exit();
                 }
-                sheet = Forms.SelectFromList(sheets, title: Py.Fmt("{0}: {1} is on no sheet - choose one", TITLE, ViewPlaceRevit.NameOf(active)),
-                                             buttonName: "Place on this sheet", name: ViewPlaceRevit.Label);
+                string ask = own == null
+                    ? Py.Fmt("{0}: {1} is on no sheet - choose one", TITLE, ViewPlaceRevit.NameOf(active))
+                    : Py.Fmt("{0}: choose the sheet", TITLE);
+                sheet = Forms.SelectFromList(sheets, title: ask, buttonName: "Place on this sheet", name: ViewPlaceRevit.Label);
                 if (sheet == null) throw Script.Exit();
-                beside = null;
             }
+            // the view being worked in is something to stand beside only on its own sheet
+            Viewport beside = activeOn != null && own != null && sheet.Id.Equals(own.Id) ? activeOn : null;
             if (sheet.IsPlaceholder)
             {
                 Forms.Alert(Py.Fmt("{0} is a placeholder sheet: nothing can be placed on it.", ViewPlaceRevit.Label(sheet)),
@@ -205,7 +221,7 @@ namespace DCAutomate.Commands
                 ? Py.Fmt("Nothing was placed on {0}.", here)
                 : Py.Fmt("{0} placed on {1}.", ViewPlace.Count(done, "view"), here);
             string body = string.Join("\n", notes);
-            if (done == 0 || active is ViewSheet)
+            if (done == 0 || sheet.Id.Equals(active.Id))
             {
                 Forms.Alert(head, title: TITLE, subMsg: body, warnIcon: done == 0);
                 return;

@@ -31,11 +31,23 @@ namespace DCAutomate.Lib
         /// <summary>Line work, text and symbols on a sheet that stand this near to each other count as one thing, in millimetres.</summary>
         public const double JOIN_MM = 3.0;
 
+        /// <summary>How thin something drawn on a sheet is, mm, to be a line.</summary>
+        public const double LINE_MM = 1.0;
+
+        /// <summary>
+        /// The share of the sheet's width or height beyond which a line is
+        /// a frame or a divider of the sheet, not a part of a table.
+        /// </summary>
+        public const double FRAME_SHARE = 0.5;
+
         /// <summary>The characters Revit does not take in the name of a view.</summary>
         public const string BAD_NAME_CHARS = "\\:{}[]|;<>?`~";
 
         /// <summary>The view template choice that takes the template away.</summary>
         public const string NO_TEMPLATE = "<None>";
+
+        /// <summary>What follows the first choice of view template: the one the duplicate comes with.</summary>
+        public const string AS_ORIGINAL = " (as the original)";
 
         // ------------------------------------------------------------------ room on a sheet
 
@@ -257,17 +269,73 @@ namespace DCAutomate.Lib
             }
         }
 
+        /// <summary>
+        /// What is drawn and written on a sheet, as things for a new
+        /// viewport to keep clear of: what touches is drawn together
+        /// (<see cref="Merge"/>) - but for the lines that run across more
+        /// than <see cref="FRAME_SHARE"/> of the sheet. Those are a frame
+        /// or a divider: each stays the thin thing it is, to be kept clear
+        /// of by itself. Drawn together, the four lines of a frame would be
+        /// one box the size of the sheet, and the sheet would have no room.
+        /// </summary>
+        /// <param name="area">The sheet.</param>
+        /// <param name="join">How near two things are to be one (<see cref="JOIN_MM"/>).</param>
+        /// <param name="thin">How thin a box is to be a line (<see cref="LINE_MM"/>).</param>
+        public static List<Box> Drawn(IList<Box> boxes, Box area, double join, double thin, int most = 120)
+        {
+            var across = new List<Box>();
+            var rest = new List<Box>();
+            foreach (Box b in boxes ?? new List<Box>())
+            {
+                bool line = Math.Min(b.W, b.H) <= thin;
+                bool runs = (area.W > 0 && b.W > FRAME_SHARE * area.W) || (area.H > 0 && b.H > FRAME_SHARE * area.H);
+                if (line && runs) across.Add(b);
+                else rest.Add(b);
+            }
+            List<Box> all = Merge(rest, join, most);
+            all.AddRange(across);
+            return all;
+        }
+
         // ------------------------------------------------------------------ names
 
-        /// <summary>What is wrong with a name for a view, or null: "has no name", "holds a character Revit does not take in a view's name: ?".</summary>
+        /// <summary>
+        /// What is wrong with a name for a view, or null: "has no name",
+        /// "has a character Revit does not take in a view's name: "?"" -
+        /// every such character it holds, each once, in the order they
+        /// stand in.
+        /// </summary>
         public static string NameProblem(string name)
         {
             string n = (name ?? "").Trim();
             if (n.Length == 0) return "has no name";
+            var bad = new List<string>();
             foreach (char c in n)
-                if (BAD_NAME_CHARS.IndexOf(c) >= 0 || c < ' ')
-                    return "holds a character Revit does not take in a view's name: " + (c < ' ' ? "a line break or tab" : c.ToString());
-            return null;
+            {
+                string said = c < ' ' ? "a line break or tab"
+                            : BAD_NAME_CHARS.IndexOf(c) >= 0 ? "\"" + c + "\"" : null;
+                if (said != null && !bad.Contains(said)) bad.Add(said);
+            }
+            if (bad.Count == 0) return null;
+            return (bad.Count == 1 ? "has a character" : "has characters")
+                 + " Revit does not take in a view's name: " + AndList(bad);
+        }
+
+        /// <summary>"A", "A and B", "A, B and C".</summary>
+        public static string AndList(IEnumerable<string> parts)
+        {
+            List<string> all = (parts ?? new string[0]).Where(p => !string.IsNullOrEmpty(p)).ToList();
+            if (all.Count == 0) return "";
+            if (all.Count == 1) return all[0];
+            return string.Join(", ", all.Take(all.Count - 1)) + " and " + all[all.Count - 1];
+        }
+
+        /// <summary>What a sheet in the list says under its name when views to be duplicated are on it: "SECTION A-A is on this sheet".</summary>
+        public static string OnThisSheet(IEnumerable<string> views)
+        {
+            List<string> all = (views ?? new string[0]).Where(v => !string.IsNullOrEmpty(v)).ToList();
+            if (all.Count == 0) return "";
+            return AndList(all) + (all.Count == 1 ? " is" : " are") + " on this sheet";
         }
 
         /// <summary>
@@ -345,19 +413,31 @@ namespace DCAutomate.Lib
             /// <summary>The view templates it may be given, by name.</summary>
             public List<string> Templates = new List<string>();
 
-            /// <summary>The first choice of template: what the duplicate comes with.</summary>
+            /// <summary>
+            /// The first choice of template: what the duplicate comes with,
+            /// the template's name first so that a narrow cell still shows
+            /// it - "Sections - Setting Out (as the original)", or
+            /// "&lt;None&gt; (as the original)" for a view without one.
+            /// </summary>
             public string SameTemplate
             {
-                get { return "<As the original: " + (string.IsNullOrEmpty(Template) ? "none" : Template) + ">"; }
+                get { return (string.IsNullOrEmpty(Template) ? NO_TEMPLATE : Template) + AS_ORIGINAL; }
             }
 
-            /// <summary>Every choice of template a row of this view offers: as the original, none, then the templates by name.</summary>
+            /// <summary>
+            /// Every choice of template a row of this view offers: as the
+            /// original, none, then the other templates by name. What the
+            /// first choice stands for is not listed a second time.
+            /// </summary>
             public List<string> TemplateChoices
             {
                 get
                 {
-                    var all = new List<string> { SameTemplate, NO_TEMPLATE };
-                    all.AddRange(Templates.OrderBy(t => t, StringComparer.OrdinalIgnoreCase));
+                    var all = new List<string> { SameTemplate };
+                    if (!string.IsNullOrEmpty(Template)) all.Add(NO_TEMPLATE);
+                    all.AddRange(Templates.Where(t => !string.IsNullOrEmpty(t) && !string.Equals(t, Template, StringComparison.Ordinal))
+                                          .Distinct(StringComparer.Ordinal)
+                                          .OrderBy(t => t, StringComparer.OrdinalIgnoreCase));
                     return all;
                 }
             }

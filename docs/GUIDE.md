@@ -1958,14 +1958,19 @@ one mark to be picked.
 **Place on Sheet** - put the section on the sheet of the view you are
 working in. The sheet is the one the active view sits on, or the active
 view itself when that is a sheet; when the active view is on no sheet,
-the sheets are listed to choose from. The section gets a viewport where
-there is room for it: to the right of the view you are in, else below
+the sheets are listed to choose from. Hold **Shift** as you click the
+button and the list comes up whatever the view is on - for a section
+that belongs on another sheet than the plan it was cut in. The section
+gets a viewport where there is room for it: to the right of the view you are in, else below
 it, to its left or above it, else in the clear place nearest to it - and
 with no view to go beside, in the first clear place from the top left.
 Clear means 10 mm away from every viewport and its title and from what
 is drawn and written on the sheet itself (schedules, text, lines, filled
 regions, symbols, pictures), and 20 mm in from the edge of the title
-block. The boxes inside a title block are not known to the tool, so look
+block. What touches on the sheet counts as one thing - a table drawn of
+lines and text is kept clear of as a whole - but a line that runs across
+more than half the sheet is a frame or a divider, kept clear of by
+itself. The boxes inside a title block are not known to the tool, so look
 where the view went on a sheet with little room. When no place is clear
 the view is placed all the same, beside the view you are in and over
 what is there, and the closing dialog says so.
@@ -2001,17 +2006,19 @@ ticked, and place each duplicate on its sheet. The dialog asks for:
   each view, when several were selected - and the foot of the dialog says
   how many that comes to ("3 sheets ticked: 3 duplicates of SECTION A-A
   will be made, one on each.").
-- **The duplicates** - a table with a row for each: its sheet, its
-  **view name** (the original's with the sheet's number, "SECTION A-A -
-  S-0031", counted on while a view of that name exists), its **title on
-  sheet** (what the original reads on its sheet, so the copies read
-  alike), its **section type** (the types Revit offers for the view) and
-  its **view template** ("<As the original: ...>", "<None>", or any
-  template the view can take). A row keeps what was chosen in it while
-  its sheet is unticked and ticked again. A name Revit would refuse -
-  empty, used twice, a view's already, or holding one of
+- **The duplicates** - a table with a row for each: its sheet's number,
+  its **view name** (the original's with the sheet's number, "SECTION
+  A-A - S-0031", counted on while a view of that name exists), its
+  **title on sheet** (what the original reads on its sheet, so the
+  copies read alike), its **section type** (the types Revit offers for
+  the view) and its **view template**: the original's own comes first,
+  marked "(as the original)", then "<None>", then every other template
+  the view can take. A row keeps what was chosen in it while its sheet
+  is unticked and ticked again. A name Revit would refuse - empty, used
+  twice, a view's already, or holding one of
   ``\ : { } [ ] | ; < > ? ` ~`` - is said in red, and the button waits
-  until it is put right.
+  until it is put right. A sheet that a view to be duplicated is on
+  already says so under its name; it can be ticked like any other.
 
 Each duplicate is placed where the original is on its own sheet when
 that place is clear on the new one, else in the first clear place from

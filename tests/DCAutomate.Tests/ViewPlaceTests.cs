@@ -282,6 +282,67 @@ namespace DCAutomate.Tests
             Assert.DoesNotContain(strewn, m => m.Near(ViewPlace.Box.About(s.Cx, s.Cy, 200, 100), ViewPlace.GAP_MM));
         }
 
+        [Fact]
+        public void A_frame_drawn_around_the_sheet_does_not_fill_the_sheet()
+        {
+            // an A1 with a frame of four lines 10 in from its edge, a line that sets off a column of notes on the
+            // right, a table standing on the frame's bottom line, and the notes
+            var sheet = new ViewPlace.Box(0, 0, 841, 594);
+            var frame = new List<ViewPlace.Box>
+            {
+                new ViewPlace.Box(10, 10, 831, 10), new ViewPlace.Box(10, 584, 831, 584),
+                new ViewPlace.Box(10, 10, 10, 584), new ViewPlace.Box(831, 10, 831, 584),
+                new ViewPlace.Box(700, 10, 700, 584),
+            };
+            var table = new List<ViewPlace.Box>
+            {
+                new ViewPlace.Box(400, 10, 690, 10), new ViewPlace.Box(400, 60, 690, 60), new ViewPlace.Box(400, 35, 690, 35),
+                new ViewPlace.Box(400, 10, 400, 60), new ViewPlace.Box(690, 10, 690, 60), new ViewPlace.Box(545, 10, 545, 60),
+                new ViewPlace.Box(405, 40, 540, 55), new ViewPlace.Box(550, 15, 685, 30),
+            };
+            var notes = new List<ViewPlace.Box> { new ViewPlace.Box(705, 300, 826, 579), new ViewPlace.Box(705, 200, 826, 298) };
+            List<ViewPlace.Box> all = frame.Concat(table).Concat(notes).ToList();
+
+            // drawn together without a thought, the frame's lines make one box of the whole sheet
+            ViewPlace.Box whole = Assert.Single(ViewPlace.Merge(all, ViewPlace.JOIN_MM));
+            Assert.Equal(new[] { 10.0, 10.0, 831.0, 584.0 }, new[] { whole.X0, whole.Y0, whole.X1, whole.Y1 });
+            Assert.False(ViewPlace.FindSpot(sheet, new[] { whole }, 300, 200, ViewPlace.GAP_MM, ViewPlace.MARGIN_MM).Free);
+
+            // as it is: five lines that run across the sheet, the table as one thing, the notes as one thing
+            List<ViewPlace.Box> drawn = ViewPlace.Drawn(all, sheet, ViewPlace.JOIN_MM, ViewPlace.LINE_MM);
+            Assert.Equal(7, drawn.Count);
+            foreach (ViewPlace.Box line in frame) Assert.Contains(drawn, b => b.X0 == line.X0 && b.Y0 == line.Y0 && b.X1 == line.X1 && b.Y1 == line.Y1);
+            Assert.Contains(drawn, b => b.X0 == 400 && b.Y0 == 10 && b.X1 == 690 && b.Y1 == 60);
+            Assert.Contains(drawn, b => b.X0 == 705 && b.Y0 == 200 && b.X1 == 826 && b.Y1 == 579);
+
+            // and a view finds room inside the frame: top left, the gap off the frame's lines
+            ViewPlace.Spot s = ViewPlace.FindSpot(sheet, drawn, 300, 200, ViewPlace.GAP_MM, ViewPlace.MARGIN_MM);
+            Assert.True(s.Free);
+            Assert.Equal("in the first clear place from the top left", s.How);
+            ViewPlace.Box put = ViewPlace.Box.About(s.Cx, s.Cy, 300, 200);
+            Assert.Equal(new[] { 20.0, 574.0 }, new[] { put.X0, put.Y1 });
+            Assert.DoesNotContain(all, b => b.Near(put, ViewPlace.GAP_MM));
+
+            // a view too wide for the room left of the notes goes nowhere over a line: it has no clear place
+            Assert.False(ViewPlace.FindSpot(sheet, drawn, 700, 200, ViewPlace.GAP_MM, ViewPlace.MARGIN_MM).Free);
+            // one that fits above the table, and only there, lands there
+            ViewPlace.Spot wide = ViewPlace.FindSpot(sheet, drawn, 660, 500, ViewPlace.GAP_MM, ViewPlace.MARGIN_MM);
+            Assert.True(wide.Free);
+            Assert.True(ViewPlace.Box.About(wide.Cx, wide.Cy, 660, 500).Y0 >= 70 - 1e-9);
+
+            // a long rule of a table is no frame: it runs across less than half the sheet, and the table stays one thing
+            Assert.True(690 - 400 < ViewPlace.FRAME_SHARE * sheet.W);
+            // a thick bar across the sheet is no line: it is drawn together with what touches it
+            var bar = new ViewPlace.Box(10, 280, 831, 300);
+            List<ViewPlace.Box> barred = ViewPlace.Drawn(new[] { bar, new ViewPlace.Box(100, 301, 200, 350) }, sheet, ViewPlace.JOIN_MM, ViewPlace.LINE_MM);
+            ViewPlace.Box both = Assert.Single(barred);
+            Assert.Equal(350, both.Y1, 9);
+
+            Assert.Empty(ViewPlace.Drawn(null, sheet, ViewPlace.JOIN_MM, ViewPlace.LINE_MM));
+            Assert.Equal(1.0, ViewPlace.LINE_MM);
+            Assert.Equal(0.5, ViewPlace.FRAME_SHARE);
+        }
+
         // ------------------------------------------------------------------ names
 
         [Fact]
@@ -292,9 +353,12 @@ namespace DCAutomate.Tests
             Assert.Equal("has no name", ViewPlace.NameProblem(""));
             Assert.Equal("has no name", ViewPlace.NameProblem("   "));
             Assert.Equal("has no name", ViewPlace.NameProblem(null));
-            Assert.Equal("holds a character Revit does not take in a view's name: :", ViewPlace.NameProblem("SECTION A-A: DECK"));
-            Assert.Equal("holds a character Revit does not take in a view's name: ?", ViewPlace.NameProblem("WHICH?"));
-            Assert.Equal("holds a character Revit does not take in a view's name: a line break or tab", ViewPlace.NameProblem("A\tB"));
+            Assert.Equal("has a character Revit does not take in a view's name: \":\"", ViewPlace.NameProblem("SECTION A-A: DECK"));
+            Assert.Equal("has a character Revit does not take in a view's name: \"?\"", ViewPlace.NameProblem("WHICH?"));
+            Assert.Equal("has a character Revit does not take in a view's name: a line break or tab", ViewPlace.NameProblem("A\tB\nC"));
+            // every one it holds, each once, in the order they stand in
+            Assert.Equal("has characters Revit does not take in a view's name: \":\" and \"?\"", ViewPlace.NameProblem("SECTION A-A: DECK? WHY: NOT?"));
+            Assert.Equal("has characters Revit does not take in a view's name: \"<\", \">\" and \"|\"", ViewPlace.NameProblem("<A>|<B>"));
             foreach (char c in ViewPlace.BAD_NAME_CHARS) Assert.NotNull(ViewPlace.NameProblem("A" + c + "B"));
             Assert.Equal(13, ViewPlace.BAD_NAME_CHARS.Length);              // \ : { } [ ] | ; < > ? ` ~
         }
@@ -360,7 +424,7 @@ namespace DCAutomate.Tests
                 Assert.Equal("SECTION A-A", r.Title);                       // reads on the sheet as the original does
                 Assert.Equal("Building Section", r.Type);
                 Assert.True(r.KeepsType);
-                Assert.Equal("<As the original: Sections - General Arrangement>", r.Template);
+                Assert.Equal("Sections - General Arrangement (as the original)", r.Template);
                 Assert.True(r.KeepsTemplate);
                 Assert.False(r.DropsTemplate);
             }
@@ -404,26 +468,60 @@ namespace DCAutomate.Tests
             // the second view has a title of its own and no template
             Assert.Equal("CROSS SECTION AT MIDSPAN", rows[1].Title);
             Assert.Equal("Wall Section", rows[1].Type);
-            Assert.Equal("<As the original: none>", rows[1].Template);
+            Assert.Equal("<None> (as the original)", rows[1].Template);
+            Assert.True(rows[1].KeepsTemplate);
+            Assert.False(rows[1].DropsTemplate);
             Assert.Equal(4, plan.Count(2));
             Assert.Empty(plan.Problems(rows));
         }
 
         [Fact]
-        public void The_template_choices_start_with_as_the_original_and_none()
+        public void The_template_choices_start_with_the_originals_own_and_none()
         {
             List<ViewPlace.Sheet> sheets;
             ViewPlace.Plan plan = PlanOf("two", out sheets);
+            // the template's name comes first, so a narrow cell still shows it, and it is not listed a second time
             Assert.Equal(new[]
                          {
-                             "<As the original: Sections - General Arrangement>", "<None>",
-                             "Sections - General Arrangement", "Sections - Reinforcement", "Sections - Setting Out",
+                             "Sections - General Arrangement (as the original)", "<None>",
+                             "Sections - Reinforcement", "Sections - Setting Out",
                          },
                          plan.Sources[0].TemplateChoices.ToArray());
-            Assert.Equal("<As the original: none>", plan.Sources[1].TemplateChoices[0]);
+            // a view without a template: "none" is what it comes with, and stands once
+            Assert.Equal(new[]
+                         {
+                             "<None> (as the original)",
+                             "Sections - General Arrangement", "Sections - Reinforcement", "Sections - Setting Out",
+                         },
+                         plan.Sources[1].TemplateChoices.ToArray());
             // by name, whatever order Revit lists them in
-            var s = new ViewPlace.Source { Templates = new List<string> { "b", "C", "a" } };
-            Assert.Equal(new[] { "<As the original: none>", "<None>", "a", "b", "C" }, s.TemplateChoices.ToArray());
+            var s = new ViewPlace.Source { Templates = new List<string> { "b", "C", "a", "b", "" } };
+            Assert.Equal(new[] { "<None> (as the original)", "a", "b", "C" }, s.TemplateChoices.ToArray());
+            s.Template = "b";
+            Assert.Equal(new[] { "b (as the original)", "<None>", "a", "C" }, s.TemplateChoices.ToArray());
+            Assert.Equal(" (as the original)", ViewPlace.AS_ORIGINAL);
+
+            // no choice is there twice, and the first is the one a new row starts with
+            foreach (ViewPlace.Source src in plan.Sources)
+            {
+                Assert.Equal(src.TemplateChoices.Count, src.TemplateChoices.Distinct().Count());
+                Assert.Equal(src.SameTemplate, src.TemplateChoices[0]);
+            }
+        }
+
+        [Fact]
+        public void Lists_of_names_read_as_a_sentence_would()
+        {
+            Assert.Equal("", ViewPlace.AndList(null));
+            Assert.Equal("", ViewPlace.AndList(new string[0]));
+            Assert.Equal("A", ViewPlace.AndList(new[] { "A" }));
+            Assert.Equal("A and B", ViewPlace.AndList(new[] { "A", "B" }));
+            Assert.Equal("A, B and C", ViewPlace.AndList(new[] { "A", "", "B", null, "C" }));
+
+            Assert.Equal("", ViewPlace.OnThisSheet(null));
+            Assert.Equal("", ViewPlace.OnThisSheet(new string[0]));
+            Assert.Equal("SECTION A-A is on this sheet", ViewPlace.OnThisSheet(new[] { "SECTION A-A" }));
+            Assert.Equal("SECTION A-A and SECTION B-B are on this sheet", ViewPlace.OnThisSheet(new[] { "SECTION A-A", "SECTION B-B" }));
         }
 
         [Fact]
@@ -467,7 +565,7 @@ namespace DCAutomate.Tests
             Assert.Equal(new[]
                          {
                              "The duplicate for S-0031 has no name.",
-                             "The duplicate for S-0033 holds a character Revit does not take in a view's name: |.",
+                             "The duplicate for S-0033 has a character Revit does not take in a view's name: \"|\".",
                          },
                          plan.Problems(rows).ToArray());
 

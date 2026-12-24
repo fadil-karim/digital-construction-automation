@@ -12,13 +12,15 @@
 # ViewPlace.PreviewStages - one section selected, or two - and the steps
 # are listed above DuplicatePlaceWindow.Go.
 #
-dupstart    | DuplicatePlaceWindow | one | 1240x720 |
-dupthree    | DuplicatePlaceWindow | one | 1240x720 | tick:S-0031; tick:S-0032; tick:S-0040
-dupchosen   | DuplicatePlaceWindow | one | 1240x720 | tick:S-0031; tick:S-0032; tick:S-0040; marker:on; detailing:off; name:1=SECTION A-A (DECK); title:1=SECTION THROUGH DECK; type:2=2; template:3=4
-duptypes    | DuplicatePlaceWindow | one | 1240x720 | tick:S-0031; tick:S-0032; tick:S-0040; open:type:2
-duptemplate | DuplicatePlaceWindow | one | 1240x720 | tick:S-0031; tick:S-0032; tick:S-0040; open:template:2
-dupclash    | DuplicatePlaceWindow | one | 1240x720 | tick:S-0031; tick:S-0033; name:2=SECTION A-A - S-0031
-dupbadname  | DuplicatePlaceWindow | one | 1240x720 | tick:S-0031; name:1=SECTION A-A: DECK?
-dupfind     | DuplicatePlaceWindow | one | 1240x720 | tick:S-0040; find:pile
-duptwo      | DuplicatePlaceWindow | two | 1240x720 | tick:S-0031; tick:S-0041
-dupsmall    | DuplicatePlaceWindow | two | 900x540  | tick:S-0031; tick:S-0041; tick:S-0050
+dupstart    | DuplicatePlaceWindow | one | 1280x720 |
+dupthree    | DuplicatePlaceWindow | one | 1280x720 | tick:S-0031; tick:S-0032; tick:S-0040
+dupchosen   | DuplicatePlaceWindow | one | 1280x720 | tick:S-0031; tick:S-0032; tick:S-0040; marker:on; detailing:off; name:1=SECTION A-A (DECK); title:1=SECTION THROUGH DECK; type:2=2; template:3=4
+duptypes    | DuplicatePlaceWindow | one | 1280x720 | tick:S-0031; tick:S-0032; tick:S-0040; open:type:2
+duptemplate | DuplicatePlaceWindow | one | 1280x720 | tick:S-0031; tick:S-0032; tick:S-0040; open:template:2
+dupclash    | DuplicatePlaceWindow | one | 1280x720 | tick:S-0031; tick:S-0033; name:2=SECTION A-A - S-0031
+dupbadname  | DuplicatePlaceWindow | one | 1280x720 | tick:S-0031; name:1=SECTION A-A: DECK?
+dupfind     | DuplicatePlaceWindow | one | 1280x720 | tick:S-0040; find:pile
+duptwo      | DuplicatePlaceWindow | two | 1280x720 | tick:S-0031; tick:S-0041
+dupnone     | DuplicatePlaceWindow | two | 1280x720 | tick:S-0031; tick:S-0032; template:1=2; template:2=3; type:4=1
+dupsmall    | DuplicatePlaceWindow | one | 1020x560 | tick:S-0031; tick:S-0032; tick:S-0033; tick:S-0040; tick:S-0041; tick:S-0050
+dupsmalltwo | DuplicatePlaceWindow | two | 1020x560 | tick:S-0031; tick:S-0041; tick:S-0050

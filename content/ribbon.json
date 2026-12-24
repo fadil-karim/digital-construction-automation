@@ -930,7 +930,7 @@
           "type": "pushbutton",
           "name": "PlaceOnSheet",
           "title": "Place on\nSheet",
-          "tooltip": "Select a section mark in a view and click: the section goes on the sheet that the view you are in sits on, in a clear place beside it. A section that is on another sheet already is moved here only after you say so, and a view that is on no sheet gets the list of sheets to choose from. Several marks can be selected at once; callouts and elevations work the same way, and so do views picked in the Project Browser. One undo step.",
+          "tooltip": "Select a section mark in a view and click: the section goes on the sheet that the view you are in sits on, in a clear place beside it. A section that is on another sheet already is moved here only after you say so, and a view that is on no sheet gets the list of sheets to choose from - as does a click with Shift held, for a section that belongs on another sheet. Several marks can be selected at once; callouts and elevations work the same way, and so do views picked in the Project Browser. One undo step.",
           "author": "Fid",
           "class": "DCAutomate.Commands.PlaceOnSheetCommand",
           "source": "",

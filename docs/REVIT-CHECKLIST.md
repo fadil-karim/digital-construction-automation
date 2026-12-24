@@ -520,6 +520,8 @@ Both tools are DCAutomate's own and were written without Revit at hand: none of 
 - [ ] A sheet with tables drawn of lines and text (S-0011's bearing schedule, S-0040's pile reactions) and notes: the view keeps clear of them. It may land on the title block's own boxes - the tool does not know them.
 - [ ] From a sheet (the sheet is the active view, the section picked in the Project Browser): first clear place from the top left, 20 mm in from the edge.
 - [ ] In a view that is on no sheet: the list of sheets comes up, by number; the pick gets the view.
+- [ ] Shift held as the button is clicked, in a plan that is on a sheet: the list comes up all the same, and the section goes on the sheet picked, in the first clear place from the top left (beside the plan when the plan's own sheet is picked).
+- [ ] A sheet with a frame drawn of four detail lines: the view still finds room inside the frame, 10 mm off its lines.
 - [ ] A section that is on this sheet already: said, nothing changes.
 - [ ] A section on another sheet: "<name> is already on sheet <its sheet>. Move it to <this sheet>?" - *No* changes nothing; *Yes* takes it off the other sheet and puts it here with the same viewport type, the title where it was against the view, and a turned viewport still turned.
 - [ ] Several marks, some on other sheets: the question lists them; *Move them* and *Leave them where they are and place only the others* do what they say.
@@ -527,7 +529,8 @@ Both tools are DCAutomate's own and were written without Revit at hand: none of 
 
 ### Duplicate and Place
 - [ ] The dialog opens with the section's name, type and sheet at the top; ticking sheets adds rows in the order of the list and the foot counts ("3 sheets ticked: 3 duplicates of SECTION A-A will be made, one on each."); unticking takes a row away and ticking again brings it back as it was left.
-- [ ] *Section type* lists the model's section types and *View template* the templates a section can take, "<As the original: ...>" first; the lists drop down in the table and the pick stays after scrolling.
+- [ ] *Section type* lists the model's section types and *View template* the templates a section can take, the original's own first and marked "(as the original)"; the lists drop down in the table and the pick stays after scrolling.
+- [ ] Typing in a *View name* or *Title on sheet* cell: the caret stays put while typing and on a second click in the same row; Tab goes on to the next cell; the wheel over a closed list scrolls the table and does not change the list.
 - [ ] Names: a name another view has, the same name twice, an empty one, one with `:` or `?` - said in red, the button greyed out.
 - [ ] *Duplicate with detailing* ticked: the duplicates carry the dimensions, text and detail lines; unticked: the model alone.
 - [ ] Each duplicate has its row's name, reads its row's title on the sheet (Title on Sheet), and has its type and template. A type or template Revit refuses is said in the output and the duplicate keeps the original's.

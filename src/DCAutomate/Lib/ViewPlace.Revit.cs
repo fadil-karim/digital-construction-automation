@@ -328,9 +328,10 @@ namespace DCAutomate.Lib
         /// clear of all of it: the viewports with their titles, and what is
         /// drawn and written on the sheet itself - schedules, text, lines,
         /// filled regions, symbols and pictures - with what touches drawn
-        /// together (<see cref="ViewPlace.Merge"/>), so that a table made
-        /// of lines and text is one thing. The title block is the sheet,
-        /// not something on it. <paramref name="except"/> is left out.
+        /// together (<see cref="ViewPlace.Drawn"/>), so that a table made
+        /// of lines and text is one thing, while a frame drawn around the
+        /// sheet stays four lines. The title block is the sheet, not
+        /// something on it. <paramref name="except"/> is left out.
         /// </summary>
         public static List<ViewPlace.Box> Taken(Document doc, ViewSheet sheet, ElementId except = null)
         {
@@ -372,7 +373,8 @@ namespace DCAutomate.Lib
                 {
                 }
             }
-            boxes.AddRange(ViewPlace.Merge(drawn, ViewPlace.JOIN_MM / MM_PER_FOOT));
+            boxes.AddRange(ViewPlace.Drawn(drawn, Area(doc, sheet), ViewPlace.JOIN_MM / MM_PER_FOOT,
+                                           ViewPlace.LINE_MM / MM_PER_FOOT));
             return boxes;
         }
 

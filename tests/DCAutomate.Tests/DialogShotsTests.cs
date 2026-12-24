@@ -180,7 +180,7 @@ namespace DCAutomate.Tests
                 if (shot.Name == "dupclash")
                     Assert.Equal(new[] { "Two duplicates are called SECTION A-A - S-0031: every view needs a name of its own." }, problems.ToArray());
                 else if (shot.Name == "dupbadname")
-                    Assert.Equal(new[] { "The duplicate for S-0031 holds a character Revit does not take in a view's name: :." }, problems.ToArray());
+                    Assert.Equal(new[] { "The duplicate for S-0031 has characters Revit does not take in a view's name: \":\" and \"?\"." }, problems.ToArray());
                 else Assert.Empty(problems);
                 if (shot.Name == "dupstart") Assert.Empty(on);
                 if (shot.Name == "dupthree") Assert.Equal("3 sheets ticked: 3 duplicates of SECTION A-A will be made, one on each.", plan.CountLine(on.Count));
