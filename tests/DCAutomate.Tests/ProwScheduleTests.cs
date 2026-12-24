@@ -170,6 +170,30 @@ namespace DCAutomate.Tests
         }
 
         [Fact]
+        public void A_model_the_crossed_box_was_drawn_in_is_told_to_draw_the_view_again()
+        {
+            string[] box = { "S-0011/99", "S-0011/100", "S-0011/101", "S-0011/102" };
+            int all = Pieces.Value.Count;
+            var scan = new ProwScan { HasModel = true, Model = "Bridge.rvt" };
+            scan.Sheets["S-0011"] = new ProwSheetFact { Number = "HTR-GHD-PR-BD-DR-S-0011", Name = Sheet().Title };
+            scan.Homes[View] = new ProwHome { Name = "S-0011 - BEARING SCHEDULE", Kind = "drafting", OnSheet = true };
+
+            // the view as it was built before the schedule came: the box, its diagonals and its words
+            scan.Drawn[View] = new HashSet<string>(box, StringComparer.Ordinal);
+            ProwViewStatus row = ProwStatus.Of(Data.Value, scan).Row(View);
+            Assert.Equal(ProwStep.NeedsDrawing, row.Step);
+            Assert.Equal(new[] { all, 0, all, 4 }, new[] { row.Total, row.Done, row.Left, row.Stale });
+            Assert.Contains("4 markups that are left out now are still drawn: 'Draw again' takes them away", row.Notes);
+            Assert.True(row.Action("again").Job.Again);
+
+            // drawn again, nothing of the box is left and the row says nothing of it
+            scan.Drawn[View] = new HashSet<string>(Pieces.Value.Select(e => e.Id), StringComparer.Ordinal);
+            row = ProwStatus.Of(Data.Value, scan).Row(View);
+            Assert.Equal(new[] { all, all, 0, 0 }, new[] { row.Total, row.Done, row.Left, row.Stale });
+            Assert.DoesNotContain(row.Notes, n => n.Contains("still drawn"));
+        }
+
+        [Fact]
         public void Every_cell_holds_the_words_the_pdf_has_there()
         {
             List<Block> blocks = Blocks.Value;
