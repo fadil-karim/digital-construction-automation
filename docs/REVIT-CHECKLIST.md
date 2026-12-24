@@ -71,6 +71,7 @@ DCForge or DCAccelerate, whichever the machine has.
 New in v1.17: the Ribbon Panels page has presets, and its ticks stand under titles. The build server opens the real window on made-up settings and its pictures were looked at, every page of it; the tab following a choice has not been seen, and neither has a tooltip.
 
 - [ ] Ribbon Panels: the ticks stand under Modelling (MEP, Structure, Arch, General), Project Data, Coordination and Drawings. Every panel of the tab is there exactly once.
+- [ ] The page's heading reads "Panels shown on the DCAutomate tab" and its hint speaks of "the DCAutomate tab" and "the DCAutomate setup panel". Up to v1.16 both said pyMEP: the pass that brings the name up to date ended at the first text it changed (`docs/PORTING.md` section 8). The pictures show the new wording; it is the same code in Revit.
 - [ ] The page opens with the ticks as they were saved, and the line under the presets names the preset they make up, or says "Your own selection".
 - [ ] Click a preset: its panels are ticked and all others unticked, its button stays lit and the line reads "<name> preset: n of 21 panels shown." The tab does not change yet. Apply: the tab shows exactly the ticked panels, at once. Cancel instead of Apply: nothing changed.
 - [ ] Change one tick after a preset: no button is lit and the line reads "Your own selection: ...". Tick it back: the preset's button is lit again.

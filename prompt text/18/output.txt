@@ -1,0 +1,64 @@
+v1.17 is out with its four files. Settings > Ribbon Panels now has a row of preset buttons, and the panels sit under your titles.
+
+**Presets**
+
+- Click a preset and it ticks its panels and unticks the rest. The tab doesn't change until OK or Apply, so you can adjust ticks first.
+- The button stays lit while the ticks match it, and the line under the buttons says so: "Bridges preset: 9 of 21 panels shown." Change a tick and it reads "Your own selection: 9 of 21 panels shown."
+- Only the ticks are saved, not the preset. The settings file is the same as before, so pyMEP reads it too.
+
+These are my picks. Tell me what to move and I'll change them:
+
+- **All panels**: everything
+- **Data centres** (18): everything except Struct, Bridges and PRoW Bridge
+- **Bridges** (9): Struct, Bridges, Topography, Site, Parameters, Project Data Transfer, CAD Coordination, View, PRoW Bridge
+- **Building structures** (7): Struct, Site, Parameters, Project Data Transfer, COBie, CAD Coordination, View
+- **Building services** (10): Electrical, Drainage, Pipe Networks, Conduits, Parameters, Project Data Transfer, COBie, CAD Coordination, Annotate, View
+- **Drainage and utilities** (16): Civil 3D Conversion, Electrical, Drainage, Pipe Networks, Networks, Conduits, Topography, Site, Parameters, Project Data Transfer, COBie, Manhole Plan, CAD Coordination, Chamber Drawing Setup, Annotate, View
+- **External works** (9): Drainage, Fencing, Path, Topography, Site, Parameters, Project Data Transfer, CAD Coordination, View
+- **Drawing production** (6): Parameters, CAD Coordination, Chamber Drawing Setup, Annotate, View, PRoW Bridge
+- **Data and coordination** (6): Site, Parameters, Project Data Transfer, COBie, Manhole Plan, CAD Coordination
+
+**Titles**
+
+- **Modelling**
+  - MEP: Civil 3D Conversion, Electrical, Drainage, Pipe Networks, Networks, Conduits
+  - Structure: Struct, Bridges
+  - Arch: Fencing, Path
+  - General: Topography, Site
+- **Project Data**: Parameters, Project Data Transfer, COBie, Manhole Plan
+- **Coordination**: CAD Coordination
+- **Drawings**: Chamber Drawing Setup, Annotate, View, PRoW Bridge
+
+Same offer: tell me where a panel belongs and I'll move it. Only the settings page is sorted this way. The tab keeps its order.
+
+Two things you didn't ask for:
+
+- Hover over a panel's tick and it lists the tools on that panel. Hover over a preset and it lists what it ticks.
+- That page said "the pyMEP tab" in its heading and its hint, in every version so far. It says DCAutomate now. The code that swaps the name stopped at the first text it changed in a window, and this page was the only place with more to change after that.
+
+**To get it**
+
+*DCAutomate > Install Update*, then restart Revit.
+
+**Not tested in Revit**
+
+It builds for all six Revit years and passes 2,985 tests, 20 of them new. The build server opened the real Settings window on made-up settings and I looked at its pictures: every page, six of the presets chosen, a changed tick, saved ticks, a small and a wide window. The page fits the window as it opens, with nothing to scroll. The pictures can't show the tab changing or a tooltip. Please check:
+
+1. Pick a preset, Apply. Does the tab show exactly the ticked panels?
+2. Pick *All panels*, OK. Is every panel back?
+3. Reopen Settings. Are the ticks as you left them, with the right preset lit?
+4. Hover over a tick and over a preset. Do the lists come up?
+5. The rest of the window. I moved its calls to Revit out of the window so it could be pictured. *Browse...* and *Open* on General, and *Load versions* on Updates, should work as they did.
+
+The release text:
+
+```
+Tag: v1.17  —  Title: One click fits the ribbon to the job
+Description: The Ribbon Panels page of Settings now opens with a row of presets, among them Data centres, Bridges and Building structures: one click ticks the panels that kind of job uses and unticks the rest, for you to adjust before OK. The panels themselves are sorted under Modelling (MEP, Structure, Arch, General), Project Data, Coordination and Drawings, and each tick tells you which tools sit on its panel. The page also says DCAutomate where it used to say pyMEP.
+```
+
+**Next**
+
+The Bridge Builder window.
+
+Still open from before: the piling rig on S-0015 as line work, and the XXX blanks in the PILE SCHEDULE on S-0040. Say the word on either.

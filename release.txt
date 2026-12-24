@@ -1,9 +1,8 @@
-Tag: v1.16  —  Title: A View panel places and duplicates your sections
-Description: A new View panel joins the tab with two buttons. Place on Sheet
-takes the section whose mark you have selected and puts it on the sheet you are
-working on, in clear room beside the view you cut it in, and asks before it
-moves a section that already sits on another sheet. Duplicate and Place opens a
-dialog where you tick the sheets, see how many duplicates that makes, and set
-each one's name, title, section type and view template in a table, with a tick
-for taking the detailing along and another for giving each duplicate a section
-marker of its own.
+Tag: v1.17  —  Title: One click fits the ribbon to the job
+Description: The Ribbon Panels page of Settings now opens with a row of
+presets, among them Data centres, Bridges and Building structures: one click
+ticks the panels that kind of job uses and unticks the rest, for you to adjust
+before OK. The panels themselves are sorted under Modelling (MEP, Structure,
+Arch, General), Project Data, Coordination and Drawings, and each tick tells
+you which tools sit on its panel. The page also says DCAutomate where it used
+to say pyMEP.
