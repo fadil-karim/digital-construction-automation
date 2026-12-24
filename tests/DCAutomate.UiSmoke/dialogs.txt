@@ -1,0 +1,24 @@
+# The pictures tools\pictures.ps1 takes of the dialogs that open without Revit (see Pictures.cs):
+#
+#   name | window | stage of its made-up model | width x height[@factor] | steps for the dialog's Go method
+#
+# A dialog can be pictured when its class has a static Preview(stage) that
+# makes it on a made-up model, with nothing of Revit behind it; steps need
+# a Go method of its own. The names share a folder with those in shots.txt,
+# so no name is used twice. tests/DCAutomate.Tests/DialogShotsTests.cs reads
+# this list and fails for a window, a stage or a step that is not there.
+#
+# DuplicatePlaceWindow (View > Duplicate and Place): the stages are
+# ViewPlace.PreviewStages - one section selected, or two - and the steps
+# are listed above DuplicatePlaceWindow.Go.
+#
+dupstart    | DuplicatePlaceWindow | one | 1240x720 |
+dupthree    | DuplicatePlaceWindow | one | 1240x720 | tick:S-0031; tick:S-0032; tick:S-0040
+dupchosen   | DuplicatePlaceWindow | one | 1240x720 | tick:S-0031; tick:S-0032; tick:S-0040; marker:on; detailing:off; name:1=SECTION A-A (DECK); title:1=SECTION THROUGH DECK; type:2=2; template:3=4
+duptypes    | DuplicatePlaceWindow | one | 1240x720 | tick:S-0031; tick:S-0032; tick:S-0040; open:type:2
+duptemplate | DuplicatePlaceWindow | one | 1240x720 | tick:S-0031; tick:S-0032; tick:S-0040; open:template:2
+dupclash    | DuplicatePlaceWindow | one | 1240x720 | tick:S-0031; tick:S-0033; name:2=SECTION A-A - S-0031
+dupbadname  | DuplicatePlaceWindow | one | 1240x720 | tick:S-0031; name:1=SECTION A-A: DECK?
+dupfind     | DuplicatePlaceWindow | one | 1240x720 | tick:S-0040; find:pile
+duptwo      | DuplicatePlaceWindow | two | 1240x720 | tick:S-0031; tick:S-0041
+dupsmall    | DuplicatePlaceWindow | two | 900x540  | tick:S-0031; tick:S-0041; tick:S-0050

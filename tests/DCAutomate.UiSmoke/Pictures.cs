@@ -41,6 +41,15 @@ namespace DCAutomate.UiSmoke
     ///
     ///   DCAutomate.UiSmoke.exe DCAutomate.1.0.dll --pictures content\prow shots.txt outFolder
     ///
+    /// A dialog is pictured the same way when it can be opened without
+    /// Revit: its class has a static Preview(stage) that makes it on a
+    /// made-up model, and - for steps - a Go method of its own. Each line of
+    /// the dialogs file is one picture:
+    ///
+    ///   name | window | stage | 1240x720 | step; step
+    ///
+    ///   DCAutomate.UiSmoke.exe DCAutomate.1.0.dll --dialogs dialogs.txt outFolder
+    ///
     /// Exit code 0 when every picture was made.
     /// </summary>
     internal static class Pictures
@@ -80,53 +89,118 @@ namespace DCAutomate.UiSmoke
                 string stage = parts.Length > 1 ? parts[1] : "";
                 int width = 1320, height = 860;
                 double finer = 1.0;
-                if (parts.Length > 2 && parts[2].Length > 0)
+                if (parts.Length > 2 && parts[2].Length > 0 && !Size(parts[2], out width, out height, out finer))
                 {
-                    string[] sized = parts[2].ToLowerInvariant().Split('@');
-                    string[] wh = sized[0].Split('x');
-                    bool ok = wh.Length == 2 && int.TryParse(wh[0], out width) && int.TryParse(wh[1], out height);
-                    if (ok && sized.Length > 1)
-                        ok = sized.Length == 2 && double.TryParse(sized[1], NumberStyles.Float, CultureInfo.InvariantCulture, out finer)
-                             && finer >= 0.5 && finer <= 4;
-                    if (!ok)
-                    {
-                        Console.Error.WriteLine("  " + name + ": '" + parts[2] + "' is not a size like 1320x860 or 1320x860@1.5");
-                        failed++;
-                        continue;
-                    }
+                    Console.Error.WriteLine("  " + name + ": '" + parts[2] + "' is not a size like 1320x860 or 1320x860@1.5");
+                    failed++;
+                    continue;
                 }
                 string[] steps = parts.Length > 3
                     ? parts[3].Split(';').Select(s => s.Trim()).Where(s => s.Length > 0).ToArray()
                     : new string[0];
                 try
                 {
-                    Shoot(windowType, previewType, data, board, name, stage, width, height, finer, steps, outDir);
+                    ConstructorInfo ctor = windowType.GetConstructors().FirstOrDefault(c => c.GetParameters().Length == 3);
+                    if (ctor == null) throw new InvalidOperationException("ProwBridgeWindow has no constructor (host, data, board)");
+                    // the stand-in for Revit; an add-in without one still shows its window, with no model behind it
+                    Func<Window> make = () =>
+                    {
+                        object host = previewType != null ? Activator.CreateInstance(previewType, new object[] { data, stage }) : null;
+                        return (Window)ctor.Invoke(new object[] { host, data, board });
+                    };
+                    Shoot(make, windowType, name, "stage '" + stage + "'" + (previewType == null ? " - no preview host in this build" : ""),
+                          width, height, finer, steps, outDir);
                     made++;
                 }
                 catch (Exception ex)
                 {
                     failed++;
-                    Console.Error.WriteLine("  " + name + ": FAILED - " + Chain(ex));
-                    Exception last = ex;
-                    while (last.InnerException != null) last = last.InnerException;
-                    Console.Error.WriteLine(last.StackTrace);
+                    Failed(name, ex);
                 }
             }
             Console.WriteLine("  " + made + " pictures made, " + failed + " failed");
             return failed == 0 && made > 0 ? 0 : 1;
         }
 
-        private static void Shoot(Type windowType, Type previewType, object data, object board,
-                                  string name, string stage, int width, int height, double finer, string[] steps, string outDir)
+        /// <summary>
+        /// The dialogs that open without Revit, each through the static
+        /// Preview(stage) of its class, pictured as the dialogs file lists
+        /// them.
+        /// </summary>
+        public static int Dialogs(Assembly addin, string dialogsFile, string outDir)
         {
-            // the stand-in for Revit; an add-in without one still shows its window, with no model behind it
-            object host = null;
-            if (previewType != null)
-                host = Activator.CreateInstance(previewType, new object[] { data, stage });
+            Directory.CreateDirectory(outDir);
+            int failed = 0, made = 0;
+            foreach (string raw in File.ReadAllLines(dialogsFile))
+            {
+                string line = raw.Trim();
+                if (line.Length == 0 || line.StartsWith("#", StringComparison.Ordinal)) continue;
+                string[] parts = line.Split('|').Select(p => p.Trim()).ToArray();
+                string name = parts[0];
+                int width, height;
+                double finer;
+                if (parts.Length != 5 || !Size(parts[3], out width, out height, out finer))
+                {
+                    Console.Error.WriteLine("  " + name + ": not 'name | window | stage | 1240x720 | steps': " + line);
+                    failed++;
+                    continue;
+                }
+                string dialog = parts[1], stage = parts[2];
+                string[] steps = parts[4].Split(';').Select(s => s.Trim()).Where(s => s.Length > 0).ToArray();
+                try
+                {
+                    Type windowType = addin.GetType("DCAutomate.UI." + dialog, false);
+                    if (windowType == null) throw new InvalidOperationException("the add-in has no dialog DCAutomate.UI." + dialog);
+                    MethodInfo preview = windowType.GetMethod("Preview", BindingFlags.Public | BindingFlags.Static, null,
+                                                              new[] { typeof(string) }, null);
+                    if (preview == null || !typeof(Window).IsAssignableFrom(preview.ReturnType))
+                        throw new InvalidOperationException(dialog + " has no static Preview(string) that opens it without Revit");
+                    Shoot(() => (Window)preview.Invoke(null, new object[] { stage }), windowType, name,
+                          dialog + ", stage '" + stage + "'", width, height, finer, steps, outDir);
+                    made++;
+                }
+                catch (Exception ex)
+                {
+                    failed++;
+                    Failed(name, ex);
+                }
+            }
+            Console.WriteLine("  " + made + " pictures made, " + failed + " failed");
+            return failed == 0 && made > 0 ? 0 : 1;
+        }
 
-            ConstructorInfo ctor = windowType.GetConstructors().FirstOrDefault(c => c.GetParameters().Length == 3);
-            if (ctor == null) throw new InvalidOperationException("ProwBridgeWindow has no constructor (host, data, board)");
-            var window = (Window)ctor.Invoke(new object[] { host, data, board });
+        /// <summary>"1320x860" or "1320x860@1.5" as a size and how much finer the picture is.</summary>
+        private static bool Size(string text, out int width, out int height, out double finer)
+        {
+            width = 0;
+            height = 0;
+            finer = 1.0;
+            string[] sized = (text ?? "").ToLowerInvariant().Split('@');
+            string[] wh = sized[0].Split('x');
+            bool ok = wh.Length == 2 && int.TryParse(wh[0], out width) && int.TryParse(wh[1], out height) && width > 0 && height > 0;
+            if (ok && sized.Length > 1)
+                ok = sized.Length == 2 && double.TryParse(sized[1], NumberStyles.Float, CultureInfo.InvariantCulture, out finer)
+                     && finer >= 0.5 && finer <= 4;
+            return ok;
+        }
+
+        private static void Failed(string name, Exception ex)
+        {
+            Console.Error.WriteLine("  " + name + ": FAILED - " + Chain(ex));
+            Exception last = ex;
+            while (last.InnerException != null) last = last.InnerException;
+            Console.Error.WriteLine(last.StackTrace);
+        }
+
+        /// <summary>
+        /// Make the window, show it at a size, take the steps and save what
+        /// it shows - and what is open on top of it - as pictures.
+        /// </summary>
+        private static void Shoot(Func<Window> make, Type windowType, string name, string what,
+                                  int width, int height, double finer, string[] steps, string outDir)
+        {
+            Window window = make();
+            if (window == null) throw new InvalidOperationException(windowType.Name + " was not made");
             try
             {
                 window.WindowStartupLocation = WindowStartupLocation.Manual;
@@ -155,7 +229,7 @@ namespace DCAutomate.UiSmoke
                 MethodInfo go = windowType.GetMethod("Go", new[] { typeof(string) });
                 foreach (string step in steps)
                 {
-                    if (go == null) throw new InvalidOperationException("ProwBridgeWindow has no Go(string) to take the step '" + step + "'");
+                    if (go == null) throw new InvalidOperationException(windowType.Name + " has no Go(string) to take the step '" + step + "'");
                     go.Invoke(window, new object[] { step });
                     Settle(250);
                 }
@@ -170,8 +244,8 @@ namespace DCAutomate.UiSmoke
 
                 long kb = Save(root, window.Background ?? Brushes.White, w, h, finer, Path.Combine(outDir, name));
                 Console.WriteLine("  " + name + ": " + w + " x " + h + (finer != 1.0 ? " @" + finer.ToString(CultureInfo.InvariantCulture) : "") +
-                                  ", stage '" + stage + "'" + (steps.Length > 0 ? ", " + string.Join("; ", steps) : "") +
-                                  " (" + kb + " KB)" + (host == null ? " - no preview host in this build" : ""));
+                                  ", " + what + (steps.Length > 0 ? ", " + string.Join("; ", steps) : "") +
+                                  " (" + kb + " KB)");
 
                 // what is open on top of it: a menu, a drop-down list
                 int popups = 0;

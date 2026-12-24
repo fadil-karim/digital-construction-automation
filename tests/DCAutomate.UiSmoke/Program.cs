@@ -33,7 +33,8 @@ namespace DCAutomate.UiSmoke
     ///   DCAutomate.UiSmoke.exe path\to\DCAutomate.1.0.dll      exit code 0 = nothing failed
     ///
     /// With --pictures it does something else: it opens the PRoW Bridge
-    /// window for real, on a made-up model, and saves pictures of it
+    /// window for real, on a made-up model, and saves pictures of it; with
+    /// --dialogs the same for every dialog that can be opened without Revit
     /// (Pictures.cs).
     /// </summary>
     internal static class Program
@@ -47,10 +48,12 @@ namespace DCAutomate.UiSmoke
         private static int Main(string[] args)
         {
             bool pictures = args.Length == 5 && args[1] == "--pictures";
-            if (args.Length != 1 && !pictures)
+            bool dialogs = args.Length == 4 && args[1] == "--dialogs";
+            if (args.Length != 1 && !pictures && !dialogs)
             {
                 Console.Error.WriteLine("usage: DCAutomate.UiSmoke <path to DCAutomate.<version>.dll>");
                 Console.Error.WriteLine("       DCAutomate.UiSmoke <path to DCAutomate.<version>.dll> --pictures <content\\prow> <shots file> <folder for the pictures>");
+                Console.Error.WriteLine("       DCAutomate.UiSmoke <path to DCAutomate.<version>.dll> --dialogs <dialogs file> <folder for the pictures>");
                 return 2;
             }
             string path = Path.GetFullPath(args[0]);
@@ -64,6 +67,12 @@ namespace DCAutomate.UiSmoke
                 // the PRoW Bridge window, opened for real on a made-up model and pictured (Pictures.cs)
                 Console.WriteLine(Path.GetFileName(path) + "  (" + Folder(path) + ", " + RuntimeInformation.FrameworkDescription + ")");
                 return Pictures.Run(Assembly.LoadFrom(path), Path.GetFullPath(args[2]), Path.GetFullPath(args[3]), Path.GetFullPath(args[4]));
+            }
+            if (dialogs)
+            {
+                // the dialogs that open without Revit, each on its own made-up model, pictured (Pictures.cs)
+                Console.WriteLine(Path.GetFileName(path) + "  (" + Folder(path) + ", " + RuntimeInformation.FrameworkDescription + ")");
+                return Pictures.Dialogs(Assembly.LoadFrom(path), Path.GetFullPath(args[2]), Path.GetFullPath(args[3]));
             }
             _onBuildServer = string.Equals(Environment.GetEnvironmentVariable("GITHUB_ACTIONS"), "true", StringComparison.OrdinalIgnoreCase);
 

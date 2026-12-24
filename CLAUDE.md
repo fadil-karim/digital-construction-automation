@@ -58,6 +58,12 @@ window reports a mistake in its own code. Look at the pictures after a
 change to the window, and keep the window free of Revit's own types so
 that it goes on opening without Revit.
 
+A dialog can be looked at the same way when it uses nothing of Revit's:
+its class has a static `Preview(stage)` that opens it on a made-up model,
+and the same job pictures it as `tests/DCAutomate.UiSmoke/dialogs.txt`
+lists (`docs/PORTING.md` section 9). The dialog of View > Duplicate and
+Place is one. Look at a dialog's pictures after a change to it.
+
 ## Git
 
 - Identity first, in every fresh checkout:

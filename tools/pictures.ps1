@@ -1,6 +1,7 @@
 <#
 .SYNOPSIS
-  Opens the PRoW Bridge window on Windows, without Revit, and pictures it.
+  Opens the PRoW Bridge window and the dialogs that need no Revit on
+  Windows, and pictures them.
 
 .DESCRIPTION
   Builds the add-in for one Revit year and tests\DCAutomate.UiSmoke, then
@@ -8,6 +9,11 @@
   model (DCAutomate.Lib.ProwPreview), is walked through the steps listed in
   tests\DCAutomate.UiSmoke\shots.txt and saved as pictures, a .png and a
   smaller .jpg each.
+
+  Then it runs it with --dialogs: every dialog listed in
+  tests\DCAutomate.UiSmoke\dialogs.txt is opened through the static Preview
+  of its class, on a made-up model of its own, and pictured into the same
+  folder.
 
   On the build server the .jpg files are also written into the log, base64
   between PICTURE-BEGIN and PICTURE-END lines, one folded group per picture:
@@ -58,6 +64,8 @@ Push-Location $root
 try {
     & $exe $dll --pictures (Join-Path $root (Join-Path "content" "prow")) (Join-Path $project "shots.txt") $Out
     $code = $LASTEXITCODE
+    & $exe $dll --dialogs (Join-Path $project "dialogs.txt") $Out
+    $dialogCode = $LASTEXITCODE
 }
 finally { Pop-Location }
 
@@ -74,9 +82,12 @@ if ($env:GITHUB_ACTIONS -eq "true" -and (Test-Path $Out)) {
     }
 }
 
-if ($code -ne 0) {
-    if ($env:GITHUB_ACTIONS -eq "true") { Write-Host "::error::The PRoW Bridge window could not be pictured (see the log of this step)" }
+if ($code -ne 0 -or $dialogCode -ne 0) {
+    if ($env:GITHUB_ACTIONS -eq "true") {
+        if ($code -ne 0) { Write-Host "::error::The PRoW Bridge window could not be pictured (see the log of this step)" }
+        if ($dialogCode -ne 0) { Write-Host "::error::A dialog could not be pictured (see the log of this step)" }
+    }
     exit 1
 }
-Write-Host "Pictures of the PRoW Bridge window are in $Out"
+Write-Host "Pictures of the PRoW Bridge window and of the dialogs are in $Out"
 exit 0

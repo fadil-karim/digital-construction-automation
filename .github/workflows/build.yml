@@ -22,8 +22,9 @@ name: build
 #   window   (every branch but main) opens the PRoW Bridge window without
 #            Revit, on a made-up model, and pictures it (tools\pictures.ps1),
 #            so a change to the window can be looked at before it is
-#            released. The pictures are an artifact of the run and are in
-#            the job's log as well.
+#            released - and likewise every dialog that can be opened without
+#            Revit (tests/DCAutomate.UiSmoke/dialogs.txt). The pictures are
+#            an artifact of the run and are in the job's log as well.
 #
 # A push to main is a release (CLAUDE.md, "Release flow"). When check and
 # package have passed for it,
@@ -149,7 +150,7 @@ jobs:
             8.0.x
             10.0.x
 
-      - name: Picture the PRoW Bridge window
+      - name: Picture the PRoW Bridge window and the dialogs
         shell: pwsh
         run: tools\pictures.ps1
 
