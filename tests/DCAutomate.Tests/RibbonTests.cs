@@ -85,11 +85,11 @@ namespace DCAutomate.Tests
             var m = Manifest();
             Assert.Equal("{brand}", m.GetStr("tab"));
             var panels = Panels();
-            Assert.Equal(21, panels.Count);
+            Assert.Equal(22, panels.Count);
             Assert.True(panels[0].GetBool("setup"));
             Assert.Equal("{brand} {version}", panels[0].GetStr("title"));
             var buttons = panels.SelectMany(p => Buttons(p.GetArr("items"))).ToList();
-            Assert.Equal(62, buttons.Count);
+            Assert.Equal(64, buttons.Count);
             // one command class per button, every button titled and bundle-named
             Assert.Equal(buttons.Count, buttons.Select(b => b.GetStr("class")).Distinct().Count());
             foreach (var b in buttons)

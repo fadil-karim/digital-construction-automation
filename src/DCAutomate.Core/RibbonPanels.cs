@@ -21,7 +21,7 @@ namespace DCAutomate.Core
             "Parameters", "Project Data Transfer",
             "Annotate", "Conduits", "Manhole Plan", "COBie",
             "Struct", "Site", "Bridges", "CAD Coordination",
-            "PRoW Bridge"
+            "PRoW Bridge", "View"
         };
 
         /// <summary>

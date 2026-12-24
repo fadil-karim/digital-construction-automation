@@ -110,6 +110,7 @@ The tab, in ribbon order:
 | Bridges | Bridge Builder, Build Bridge, Update Bridges, Delete Bridges |
 | CAD Coordination | Copy CAD Lines |
 | PRoW Bridge | PRoW Bridge - the window that builds the PRoW markups; Create Sheets, Drafting Views, Copy Markups and Place Views are in its More menu |
+| View | Place on Sheet, Duplicate and Place |
 
 ## Panels
 
@@ -1945,6 +1946,80 @@ the view's crop region or of what it shows, and the report says to check
 them against the PDF. Nor can it turn a viewport by a quarter turn: a
 plan that lies turned is reported there and left to you.
 
+### View
+
+DCAutomate's own panel: pyMEP has nothing like it. Both buttons work on
+the section whose **mark** is selected in a view - the head, the tail and
+the line between them. The mark of a callout and the arrow of an
+elevation count as well, so do views selected in the Project Browser, and
+several can be selected at once. With nothing selected, the tool asks for
+one mark to be picked.
+
+**Place on Sheet** - put the section on the sheet of the view you are
+working in. The sheet is the one the active view sits on, or the active
+view itself when that is a sheet; when the active view is on no sheet,
+the sheets are listed to choose from. The section gets a viewport where
+there is room for it: to the right of the view you are in, else below
+it, to its left or above it, else in the clear place nearest to it - and
+with no view to go beside, in the first clear place from the top left.
+Clear means 10 mm away from every viewport and its title and from what
+is drawn and written on the sheet itself (schedules, text, lines, filled
+regions, symbols, pictures), and 20 mm in from the edge of the title
+block. The boxes inside a title block are not known to the tool, so look
+where the view went on a sheet with little room. When no place is clear
+the view is placed all the same, beside the view you are in and over
+what is there, and the closing dialog says so.
+
+A section that is on this sheet already stays where it is. One that is
+on **another** sheet is moved only after a question ("SECTION A-A is
+already on sheet S-0030 - GENERAL ARRANGEMENT. Move it to S-0031 - DECK
+PLAN AND SECTIONS?"); with several selected the question lists them and
+offers to move them, or to leave them and place only the others. Moving
+deletes the viewport on the other sheet and makes a new one here with the
+same viewport type, rotation and title position - Revit cannot carry a
+viewport from one sheet to another. A legend may be on any number of
+sheets: it is placed, never moved. Everything is one undo step, and the
+closing dialog says where each view went and offers to open the sheet.
+
+**Duplicate and Place** - duplicate the section once for every sheet
+ticked, and place each duplicate on its sheet. The dialog asks for:
+
+- **Duplicate with detailing** - ticked, each duplicate takes the view's
+  dimensions, text, tags and detail lines with it (Revit's Duplicate
+  with Detailing); unticked, it shows the model alone (Duplicate).
+- **New section marker for each duplicate** - Revit gives every section
+  a mark and deletes the section with it, so a duplicate always has one.
+  Ticked, the duplicates' marks show, on top of the original's.
+  Unticked, which is how the dialog starts the first time, each
+  duplicate's mark is hidden in every view: its *Hide at scales coarser
+  than* is set to 1 : 1, and setting that back in the duplicate's
+  properties shows the mark again. A view without that property has its
+  mark hidden in each view that shows it now.
+- **Sheets to place on** - every sheet of the model by number, with a box
+  that finds sheets by any words of their number or name, *Tick shown*
+  and *Untick all*. One duplicate is made for each sheet ticked - one of
+  each view, when several were selected - and the foot of the dialog says
+  how many that comes to ("3 sheets ticked: 3 duplicates of SECTION A-A
+  will be made, one on each.").
+- **The duplicates** - a table with a row for each: its sheet, its
+  **view name** (the original's with the sheet's number, "SECTION A-A -
+  S-0031", counted on while a view of that name exists), its **title on
+  sheet** (what the original reads on its sheet, so the copies read
+  alike), its **section type** (the types Revit offers for the view) and
+  its **view template** ("<As the original: ...>", "<None>", or any
+  template the view can take). A row keeps what was chosen in it while
+  its sheet is unticked and ticked again. A name Revit would refuse -
+  empty, used twice, a view's already, or holding one of
+  ``\ : { } [ ] | ; < > ? ` ~`` - is said in red, and the button waits
+  until it is put right.
+
+Each duplicate is placed where the original is on its own sheet when
+that place is clear on the new one, else in the first clear place from
+the top left, in a viewport of the original's type, rotation and title
+position. Everything is one undo step. The output window lists every
+duplicate with its sheet, type, template, whether its mark shows, and
+where it was placed. The two ticks are remembered for next time.
+
 ## Settings keys
 
 Written by the Settings dialog to `%APPDATA%\pyRevit\pyMEP_settings.json`
@@ -1978,6 +2053,7 @@ Written by the Settings dialog to `%APPDATA%\pyRevit\pyMEP_settings.json`
 | `prow_own_hatches` | DCAutomate's own: PRoW Bridge - each hatch drawn in a PRoW fill pattern and region type of its own (on unless turned off); off, every hatch in the type picked for hatched regions |
 | `prow_sheet_split` / `prow_sheet_caps` / `prow_sheet_fill` | DCAutomate's own: PRoW Bridge > Create Sheets - Sheet Number takes only the last part of the number, names in capitals, the other parameters filled in (all on unless turned off) |
 | `prow_place_skip` | DCAutomate's own: PRoW Bridge > Place Views - the views and sheet notes left unticked |
+| `view_duplicate_detailing` / `view_duplicate_marker` | DCAutomate's own: View > Duplicate and Place - the two ticks: duplicate with detailing (on unless turned off) and a new section marker for each duplicate (off unless turned on) |
 
 DCAutomate does not read pyMEP's `github_repo` key: the settings file is
 shared with a pyMEP install, and the two products update from different
@@ -2044,6 +2120,7 @@ in `src/DCAutomate/Lib/<Class>.Revit.cs`.
 | - | `Prow`, `ProwPlan`, `ProwRevit` | DCAutomate's own, for PRoW Bridge: the markup set, what each markup is drawn as, the drawing in Revit |
 | - | `ProwStatus`, `ProwFit`, `ProwChoices`, `ProwEngine`, `ProwStore`, `ProwHatches` | PRoW Bridge: where every sheet, view and markup stands and what it needs next; lining a view up and framing a section; what was ticked out; the window's jobs in Revit; what is kept in the model; AK's hatches as fill patterns and region types |
 | - | `ProwBoard`, `ProwView`, `ProwJobs`, `ProwDxf`, `ProwExport`, `ProwPreview` | PRoW Bridge: the sheets as the window shows them, the window's wording and counts, its queue of jobs, the DXF file and the text list, and the made-up model the window is pictured on |
+| - | `ViewPlace`, `ViewPlaceRevit` | DCAutomate's own, for the View panel: room for a viewport on a sheet, the names and the plan of the duplicates, the made-up model the dialog is pictured on; marks and their views, placing, moving and hiding a mark in Revit |
 
 [`docs/PORTING.md`](PORTING.md) has the full module -> class table.
 

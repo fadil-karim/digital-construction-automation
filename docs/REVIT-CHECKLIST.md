@@ -507,3 +507,32 @@ In the HTR model (title block writing Project Number, `SHEET_Number01`-`05` and 
 - [ ] The safety box: its frame with five wrapped notes in it, the heading centred and bold, CONSTRUCTION's three risks a Revit list. On a sheet that has it already (0030) it is not drawn: the tree greys *The sheet's notes* where nothing else is to draw ("on its sheet already") and else counts one less, and the output says "1 notes the sheet has already".
 - [ ] S-0040's foundation and piling notes: one note wrapped to the right-hand column, lists running 1.-4. and 1.-5. with a. and b. under 4., then a. and b. again further down, above the title block; in `General Notes - (Opaque)` the output says whether the empty lines between the paragraphs were left out. Say how far down it reaches.
 - [ ] Unticked views stay unticked next time; a view made since starts ticked. One undo step takes all of it away.
+
+## View
+
+Both tools are DCAutomate's own and were written without Revit at hand: none of what they do in the model has been seen. Each line below is something to watch the first time; where it goes wrong, the dialog's or the output's own words say most.
+
+### Place on Sheet
+- [ ] In a plan that is on a sheet, with one section mark selected: the section lands on that sheet, to the right of the plan, tops in line, 10 mm between them, its title clear of the plan. The closing dialog says "placed to the right of <plan>" and *Open sheet* opens it.
+- [ ] The mark is found by clicking its head, its tail or its line; a callout's bubble and the arrow of an elevation work the same way. If the tool says "The view of the selected mark could not be found", select the section in the Project Browser and say which kind of mark it was.
+- [ ] Nothing selected: the tool asks for a mark and only marks can be picked; Esc ends it quietly.
+- [ ] No room to the right: below the plan, then left, then above, then the clear place nearest to it. On a full sheet the view goes beside the plan over what is there and the dialog says the sheet has no clear place of its size.
+- [ ] A sheet with tables drawn of lines and text (S-0011's bearing schedule, S-0040's pile reactions) and notes: the view keeps clear of them. It may land on the title block's own boxes - the tool does not know them.
+- [ ] From a sheet (the sheet is the active view, the section picked in the Project Browser): first clear place from the top left, 20 mm in from the edge.
+- [ ] In a view that is on no sheet: the list of sheets comes up, by number; the pick gets the view.
+- [ ] A section that is on this sheet already: said, nothing changes.
+- [ ] A section on another sheet: "<name> is already on sheet <its sheet>. Move it to <this sheet>?" - *No* changes nothing; *Yes* takes it off the other sheet and puts it here with the same viewport type, the title where it was against the view, and a turned viewport still turned.
+- [ ] Several marks, some on other sheets: the question lists them; *Move them* and *Leave them where they are and place only the others* do what they say.
+- [ ] One undo step takes all of it back, the moved views included.
+
+### Duplicate and Place
+- [ ] The dialog opens with the section's name, type and sheet at the top; ticking sheets adds rows in the order of the list and the foot counts ("3 sheets ticked: 3 duplicates of SECTION A-A will be made, one on each."); unticking takes a row away and ticking again brings it back as it was left.
+- [ ] *Section type* lists the model's section types and *View template* the templates a section can take, "<As the original: ...>" first; the lists drop down in the table and the pick stays after scrolling.
+- [ ] Names: a name another view has, the same name twice, an empty one, one with `:` or `?` - said in red, the button greyed out.
+- [ ] *Duplicate with detailing* ticked: the duplicates carry the dimensions, text and detail lines; unticked: the model alone.
+- [ ] Each duplicate has its row's name, reads its row's title on the sheet (Title on Sheet), and has its type and template. A type or template Revit refuses is said in the output and the duplicate keeps the original's.
+- [ ] Each duplicate is on its sheet: where the original is on its own sheet when that place is clear, else in the first clear place from the top left; the viewport has the original's type and title position.
+- [ ] *New section marker* unticked: no second mark in the plan; the duplicate's *Hide at scales coarser than* reads 1 : 1 and the output says "hidden in every view". Ticked: a second mark lies on the original's and reads the duplicate's sheet.
+- [ ] A callout or an elevation duplicated without a new marker: the output says how its mark was hidden (by the scale, or in the views that showed it) - or that it was left showing.
+- [ ] Two marks selected: a row for each view on each sheet, a *Duplicate of* column, and the foot counts both ("2 views on 3 sheets: 6 duplicates ...").
+- [ ] The output lists every duplicate with its sheet, type, template, mark and place; the links select the views. One undo step takes all of it back. The two ticks come back as they were left.

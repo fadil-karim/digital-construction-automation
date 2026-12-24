@@ -602,6 +602,21 @@ names** so an existing project carries on without migration.
   up; it says so instead of passing it. Keep handlers that can fire during
   loading (`Checked`, `SelectionChanged`, `TextChanged` on a control with a
   value in the XAML) safe to run before the constructor's own lines.
+* **A dialog that needs nothing of Revit can be looked at** on the build
+  server, where nobody has Revit. Hand it its data as plain words (a class
+  in Core) instead of Revit objects, call `Wpf.Setup(this, setOwner: live)`,
+  and give its class a `public static <Window> Preview(string stage)` that
+  makes it on a made-up model - and, for a picture that shows more than
+  the dialog as it opens, a `public void Go(string step)` that does what
+  somebody at the dialog would. Each line of
+  `tests/DCAutomate.UiSmoke/dialogs.txt` (`name | window | stage | size |
+  steps`) is then a picture: the `window` job runs `tools\pictures.ps1`,
+  which opens the real dialog (`Pictures.Dialogs`), walks the steps and
+  saves it beside the pictures of the PRoW Bridge window, an open
+  drop-down as a picture of its own. `tools/prow/window_pictures.sh`
+  fetches them all from the job's log. `DialogShotsTests` holds the list
+  to account: the window can be opened so, the stage is one it has, and
+  every step does something. `DuplicatePlaceWindow` is the first.
 
 ## 10. Revit API differences between 2022 and 2027
 
@@ -690,9 +705,10 @@ the 61 button titles and authors, the order of panels and buttons (the
 order pyMEP's startup hook sorted the tab into), all 37 dialog layouts
 apart from the root line carrying `x:Class`, and all 118 icons (byte for
 byte). The three bundled HTML pages differ only where visible text names
-the product. The panel after them, PRoW Bridge, with its one button, its
-window, its two dialogs, its two icons and its markup set, is DCAutomate's
-own (13.2).
+the product. The two panels after them are DCAutomate's own (13.2): PRoW
+Bridge, with its one button, its window, its two dialogs, its two icons
+and its markup set, and View, with its two buttons, its dialog and its
+four icons.
 
 ### 13.1 Left behind on purpose
 
@@ -1316,6 +1332,45 @@ are the only ones without a C# counterpart.
 * Revit 2022 has no view-to-sheet transform (section 10): there a view is
   placed, and markups copied through a viewport, by the middle of the
   view's crop region or of what it shows, and the output says to check.
+
+**View**
+
+* The whole panel is DCAutomate's own, like PRoW Bridge: its two buttons
+  have no `source` in `content/ribbon.json`, it comes last, and it is
+  hideable ("View" in `RibbonPanels.HIDEABLE_PANELS`). `ViewPlace` (Core)
+  holds what needs no Revit - room for a viewport on a sheet, the names
+  and the plan of the duplicates, the words both tools say - and is
+  tested in `ViewPlaceTests`; `ViewPlaceRevit` is the Revit half, and
+  `Commands/View` holds the two commands with what they share
+  (`ViewSelection`).
+* A section mark is an element of the category Views (`OST_Viewers`) with
+  no class of its own and no property that names its view. The view is
+  looked for in three ways, the first that tells wins
+  (`ViewPlaceRevit.ViewOfMark`): what Revit deletes with the mark
+  (`GetDependentElements`), the view of the mark's name and type, and the
+  view whose id is next to the mark's. A mark whose view cannot be told
+  is said so, with the way round it (select the view in the Project
+  Browser).
+* Revit cannot carry a viewport from one sheet to another, so *Place on
+  Sheet* moves a view by deleting its viewport and making a new one with
+  the same type, rotation, title offset and title line length
+  (`ViewPlaceRevit.Looks`), inside a sub-transaction that is rolled back
+  when the view cannot come to the new sheet.
+* Room on a sheet is `ViewPlace.FindSpot`: the sheet is the title block's
+  box (else the sheet's outline, else an A1), taken is every viewport
+  with its title and what is drawn on the sheet itself, with what touches
+  drawn together (`ViewPlace.Merge`: a table of lines and text is one
+  thing, and a sheet never comes to more than 120 things to keep clear
+  of). Nothing is known of the boxes inside a title block.
+* Revit makes a mark for every section and deletes the section with it,
+  so "no new section marker" cannot mean no mark: the duplicate's mark is
+  hidden instead (`ViewPlaceRevit.HideMark`) - by *Hide at scales coarser
+  than* set to 1 : 1, else element by element in each view that shows it.
+* The dialog of *Duplicate and Place* takes its views, sheets and names
+  as plain words (`ViewPlace.Source`, `Sheet`, `Row`) and uses nothing of
+  Revit's, so the build server opens it on a made-up model
+  (`ViewPlace.Preview`) and pictures it - section 9, "A dialog that needs
+  nothing of Revit".
 
 ### 13.3 pyMEP bugs fixed here
 

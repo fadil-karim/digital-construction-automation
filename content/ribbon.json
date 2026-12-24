@@ -920,6 +920,37 @@
           "bundle": "01_ProwBridge"
         }
       ]
+    },
+    {
+      "key": "View",
+      "source": "",
+      "title": "View",
+      "items": [
+        {
+          "type": "pushbutton",
+          "name": "PlaceOnSheet",
+          "title": "Place on\nSheet",
+          "tooltip": "Select a section mark in a view and click: the section goes on the sheet that the view you are in sits on, in a clear place beside it. A section that is on another sheet already is moved here only after you say so, and a view that is on no sheet gets the list of sheets to choose from. Several marks can be selected at once; callouts and elevations work the same way, and so do views picked in the Project Browser. One undo step.",
+          "author": "Fid",
+          "class": "DCAutomate.Commands.PlaceOnSheetCommand",
+          "source": "",
+          "icon": "icons/View/PlaceOnSheet.png",
+          "icon_dark": "icons/View/PlaceOnSheet.dark.png",
+          "bundle": "01_PlaceOnSheet"
+        },
+        {
+          "type": "pushbutton",
+          "name": "DuplicateAndPlace",
+          "title": "Duplicate\nand Place",
+          "tooltip": "Select a section mark in a view and click: tick the sheets to place on and one duplicate is made for each - the dialog says how many. Choose whether to duplicate with detailing and whether each duplicate keeps a section mark of its own, and set each duplicate's name, title on the sheet, section type and view template in the table. Every duplicate is placed on its sheet: where the original is on its own sheet when that place is clear, else in the first clear place. One undo step; the output lists every duplicate.",
+          "author": "Fid",
+          "class": "DCAutomate.Commands.DuplicateAndPlaceCommand",
+          "source": "",
+          "icon": "icons/View/DuplicateAndPlace.png",
+          "icon_dark": "icons/View/DuplicateAndPlace.dark.png",
+          "bundle": "02_DuplicateAndPlace"
+        }
+      ]
     }
   ]
 }
