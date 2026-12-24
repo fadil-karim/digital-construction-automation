@@ -24,3 +24,22 @@ duptwo      | DuplicatePlaceWindow | two | 1280x720 | tick:S-0031; tick:S-0041
 dupnone     | DuplicatePlaceWindow | two | 1280x720 | tick:S-0031; tick:S-0032; template:1=2; template:2=3; type:4=1
 dupsmall    | DuplicatePlaceWindow | one | 1020x560 | tick:S-0031; tick:S-0032; tick:S-0033; tick:S-0040; tick:S-0041; tick:S-0050
 dupsmalltwo | DuplicatePlaceWindow | two | 1020x560 | tick:S-0031; tick:S-0041; tick:S-0050
+#
+# SettingsWindow (Setup > Settings): the stages are PanelsPage.PreviewStages -
+# no settings file yet ("fresh"), or one that hides panels of somebody's own
+# choosing ("saved") - and the steps are listed above SettingsWindow.Go. The
+# settings are made up in a folder of their own; the machine's are not touched.
+#
+setpanels     | SettingsWindow | fresh | 880x620  | page:Ribbon Panels
+setcentres    | SettingsWindow | fresh | 880x620  | page:Ribbon Panels; preset:Data centres
+setbridges    | SettingsWindow | fresh | 880x620  | page:Ribbon Panels; preset:Bridges
+setstructures | SettingsWindow | fresh | 880x620  | page:Ribbon Panels; preset:Building structures
+setown        | SettingsWindow | fresh | 880x620  | page:Ribbon Panels; preset:Bridges; tick:Annotate; untick:Topography
+setsaved      | SettingsWindow | saved | 880x620  | page:Ribbon Panels
+setsmall      | SettingsWindow | fresh | 780x540  | page:Ribbon Panels; preset:External works
+setwide       | SettingsWindow | fresh | 1280x800 | page:Ribbon Panels; preset:Drawing production
+setgeneral    | SettingsWindow | fresh | 880x620  |
+setducts      | SettingsWindow | fresh | 880x620  | page:Ducts
+setpipes      | SettingsWindow | fresh | 880x620  | page:Pipes
+setannotate   | SettingsWindow | fresh | 880x620  | page:Annotate
+setupdates    | SettingsWindow | fresh | 880x620  | page:Updates

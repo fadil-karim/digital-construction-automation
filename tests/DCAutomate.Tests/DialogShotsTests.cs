@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
+using DCAutomate.Core;
 using DCAutomate.Lib;
 using Xunit;
 
@@ -188,6 +189,83 @@ namespace DCAutomate.Tests
             }
             // every step the dialog has is taken by a picture, but the one that only undoes another
             foreach (string verb in ViewPlace.Steps.Where(v => v != "untick")) Assert.Contains(verb, taken);
+        }
+
+        [Fact]
+        public void The_Settings_window_is_pictured_on_every_page_and_every_step_does_something()
+        {
+            List<Shot> shots = Shots().Where(s => s.Window == "SettingsWindow").ToList();
+            Assert.True(shots.Count >= 8, "the panels page in every state worth a look, and the other pages once");
+            foreach (string stage in PanelsPage.PreviewStages) Assert.Contains(shots, s => s.Stage == stage);
+            string code = File.ReadAllText(Root("src", "DCAutomate", "UI", "SettingsWindow.xaml.cs"));
+            foreach (string verb in PanelsPage.Steps) Assert.Contains("case \"" + verb + "\":", code);
+
+            // the pages, as the list on the window's left names them
+            string xaml = File.ReadAllText(Root("src", "DCAutomate", "UI", "SettingsWindow.xaml"));
+            List<string> pages = Regex.Matches(xaml, "<ListBoxItem Content=\"([^\"]+)\"/>").Cast<Match>().Select(m => m.Groups[1].Value).ToList();
+            Assert.Equal(6, pages.Count);
+            const string panelsPage = "Ribbon Panels";
+            Assert.Equal(panelsPage, pages.Last());
+
+            var taken = new HashSet<string>();                               // the steps the pictures take between them
+            var looked = new HashSet<string>();                              // the pages they end on
+            var chosen = new HashSet<string>();                              // the presets they end on
+            foreach (Shot shot in shots)
+            {
+                Assert.Contains(shot.Stage, PanelsPage.PreviewStages);
+                var shown = new HashSet<string>(RibbonPanels.HIDEABLE_PANELS.Except(PanelsPage.PreviewHidden(shot.Stage)));
+                string page = pages[0];                                      // the window opens on its first page
+                foreach (string step in shot.Steps)
+                {
+                    string at = shot.Name + ": " + step, what, arg;
+                    Assert.True(PanelsPage.Step(step, out what, out arg), at);
+                    taken.Add(what);
+                    switch (what)
+                    {
+                        case "page":
+                            Assert.True(pages.Contains(arg), at + " - no such page");
+                            Assert.True(arg != page, at + " - on that page already");
+                            page = arg;
+                            break;
+                        case "preset":
+                        {
+                            PanelsPage.Preset preset = PanelsPage.Find(arg);
+                            Assert.True(preset != null, at + " - no such preset");
+                            Assert.True(page == panelsPage, at + " - the presets are on another page");
+                            Assert.False(ReferenceEquals(PanelsPage.PresetOf(shown), preset), at + " - chosen already");
+                            shown = new HashSet<string>(preset.Panels);
+                            break;
+                        }
+                        case "tick":
+                            Assert.True(RibbonPanels.HIDEABLE_PANELS.Contains(arg), at + " - no such panel");
+                            Assert.True(page == panelsPage, at + " - the ticks are on another page");
+                            Assert.True(shown.Add(arg), at + " - ticked already");
+                            break;
+                        case "untick":
+                            Assert.True(page == panelsPage, at + " - the ticks are on another page");
+                            Assert.True(shown.Remove(arg), at + " - not ticked");
+                            break;
+                        default:
+                            Assert.Fail(at + " - a step this test does not know how to check");
+                            break;
+                    }
+                }
+                looked.Add(page);
+                PanelsPage.Preset ends = PanelsPage.PresetOf(shown);
+                if (ends != null && page == panelsPage) chosen.Add(ends.Name);
+
+                // what the pictures are named for is what they show
+                if (shot.Name == "setpanels") Assert.Equal("All " + RibbonPanels.HIDEABLE_PANELS.Length + " panels shown.", PanelsPage.Line(shown));
+                if (shot.Name == "setbridges") Assert.StartsWith("Bridges preset: ", PanelsPage.Line(shown));
+                if (shot.Name == "setown" || shot.Name == "setsaved") Assert.StartsWith("Your own selection: ", PanelsPage.Line(shown));
+                if (shot.Name == "setsaved") Assert.Equal(new[] { "page:" + panelsPage }, shot.Steps.ToArray());
+            }
+            // every step the window has is taken by a picture, and every page is looked at: the window
+            // was taken off Revit as a whole, not only the page that changed
+            foreach (string verb in PanelsPage.Steps) Assert.Contains(verb, taken);
+            foreach (string page in pages) Assert.Contains(page, looked);
+            // the presets asked for by name are each seen chosen, with every panel back as well
+            foreach (string preset in new[] { PanelsPage.ALL, "Data centres", "Bridges", "Building structures" }) Assert.Contains(preset, chosen);
         }
     }
 }

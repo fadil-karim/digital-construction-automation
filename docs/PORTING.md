@@ -617,6 +617,16 @@ names** so an existing project carries on without migration.
   fetches them all from the job's log. `DialogShotsTests` holds the list
   to account: the window can be opened so, the stage is one it has, and
   every step does something. `DuplicatePlaceWindow` is the first.
+* **A dialog that asks Revit for things while it is open** is taken off
+  Revit through a host: an interface beside the dialog with what it asks
+  as plain words, the command as the host in Revit, and a host that does
+  nothing for the picture. `SettingsWindow` is the first
+  (`ISettingsHost`: its alerts and its one question, the folder picker,
+  the ribbon, the tools on a panel, the session switch; `SettingsCommand`
+  is the host). Its made-up settings are a file in a folder of their own
+  (`Config.AppDataOverride`, removed when the window closes), so a
+  picture neither reads nor writes the machine's settings. Every page of
+  it is pictured, not only the one that changed last.
 
 ## 10. Revit API differences between 2022 and 2027
 
@@ -774,7 +784,8 @@ are the only ones without a C# counterpart.
   follows pyRevit's without being a pixel copy - most visibly the output
   window, which lays out the same Markdown, tables and clickable element
   links with WPF text instead of an HTML page, so fonts and spacing differ
-  a little. The tools' own dialogs are pyMEP's XAML unchanged.
+  a little. The tools' own dialogs are pyMEP's XAML unchanged, but for
+  the Ribbon Panels page of Settings (Setup, below).
 * Seven tooltips are reworded because the original would now be untrue:
   Settings (no Python executable), Install Update (the DCAutomate package and
   releases), Encasement (no external `.py`, no "Requires Python 3 with
@@ -823,6 +834,32 @@ are the only ones without a C# counterpart.
   the new key is not set. When the built-in address does not answer, the
   repository is looked up under its first name (`Updater.FallbackRepo`),
   which GitHub keeps answering for.
+* Settings > Ribbon Panels. pyMEP's page is one column of ticks in
+  ribbon order. Here, because the owner asked for it, the ticks stand
+  under titles - Modelling with the subtitles MEP, Structure, Arch and
+  General, then Project Data, Coordination and Drawings - and above them
+  is a row of presets, one button for each kind of job, that ticks its
+  panels and unticks every other (`PanelsPage` in Core; the page is built
+  from it in `SettingsWindow.PanelChecks`). Only the page is different:
+  * What is saved is still `hidden_panels`, and still in ribbon order
+    (`PanelsPage.Hidden`), so the file reads the same to pyMEP and to
+    every earlier version. No preset is stored - the one in use is told
+    from the ticks (`PanelsPage.PresetOf`), which is why a file written
+    before the presets existed opens with the right button lit.
+  * A preset is a click like any other in the window: nothing is saved
+    and the tab does not change until OK / Apply.
+  * The titles are the page's layout. The tab keeps the order of
+    `content/ribbon.json`.
+  * A new panel goes into `PanelsPage.Groups` - a test fails until it
+    does, and until then the page lists it last under "Other" so that it
+    can be hidden all the same - and into the presets that should show
+    it. A preset names the panels it shows, so a panel in none of them is
+    unticked by every preset but *All panels*.
+  * The selections are the owner's to correct, in `PanelsPage.Presets`.
+    The guide's two tables are held to the lists by tests
+    (`PanelsPageTests`).
+  * The tick of a panel says in its tooltip which tools are on it
+    (`PanelsPage.Tools`, from the ribbon's own manifest).
 * Project Setup: a config naming a method of an enum ("equals") for a
   classification or detail level is reported as unknown; pyMEP looked it
   up in `dir()` and failed later with a TypeError

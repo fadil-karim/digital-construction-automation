@@ -18,7 +18,7 @@ Revit yet.
 ## General pass
 
 - [ ] Run `DCAutomate-Setup.exe` on a machine with one Revit of 2022-2024 and one of 2025+; both start with no load warning beyond the first "load this add-in?" question.
-- [ ] The DCAutomate tab shows the 20 panels in pyMEP's order and then PRoW Bridge, the Setup panel titled "DCAutomate v<version>".
+- [ ] The DCAutomate tab shows the 20 panels in pyMEP's order and then PRoW Bridge and View, the Setup panel titled "DCAutomate v<version>".
 - [ ] The name is longer than pyMEP's and nothing was laid out again for it: the Setup panel's title is not cut off, and neither is any window title, group heading or button that carries the name (Settings is the densest: "DCAutomate Settings", "Panels shown on the DCAutomate tab").
 - [ ] Every button has its icon in the light theme and, on 2024+, after switching to the dark theme; Angled Kerb, Flat Kerb and Pipes to Conduits have none (as in pyMEP) - check they still look acceptable.
 - [ ] The stacked buttons named icon-only (Apply Edits, Network Settings, Create Pipe Sizes, Structure to Pipe, Family at Pipe Top) show as big icons without labels.
@@ -67,6 +67,17 @@ DCForge or DCAccelerate, whichever the machine has.
 
 ### Settings
 - [ ] See the general pass.
+
+New in v1.17: the Ribbon Panels page has presets, and its ticks stand under titles. The build server opens the real window on made-up settings and its pictures were looked at, every page of it; the tab following a choice has not been seen, and neither has a tooltip.
+
+- [ ] Ribbon Panels: the ticks stand under Modelling (MEP, Structure, Arch, General), Project Data, Coordination and Drawings. Every panel of the tab is there exactly once.
+- [ ] The page opens with the ticks as they were saved, and the line under the presets names the preset they make up, or says "Your own selection".
+- [ ] Click a preset: its panels are ticked and all others unticked, its button stays lit and the line reads "<name> preset: n of 21 panels shown." The tab does not change yet. Apply: the tab shows exactly the ticked panels, at once. Cancel instead of Apply: nothing changed.
+- [ ] Change one tick after a preset: no button is lit and the line reads "Your own selection: ...". Tick it back: the preset's button is lit again.
+- [ ] *All panels*, then OK: every panel is back on the tab.
+- [ ] Hover over a tick: "On this panel: ..." lists that panel's tools, for a hidden panel too. Hover over a preset: what it is for and what it ticks.
+- [ ] After Apply, `hidden_panels` in `%APPDATA%\pyRevit\pyMEP_settings.json` lists the unticked panels in the tab's order, as it did before v1.17; pyMEP on the same machine hides the same panels.
+- [ ] The window as a whole was taken off Revit so that it can be pictured: its questions, its folder picker and the session switch now go through the Settings command. *Browse...* and *Open* on General, a wrong number on Pipes ("'x' is not a valid number for Easting E0."), and *Load versions* / *Install...* on Updates behave as they did.
 
 ### Install Update
 - [ ] See the general pass; also with a `DCAutomate.zip` already in Downloads and no network.

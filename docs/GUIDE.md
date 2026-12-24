@@ -137,6 +137,48 @@ built from the ribbon's own panel list, so every panel - the newest
 included - can be turned off and on; a test keeps the list and the
 ribbon's panels in step. The DCAutomate setup panel itself cannot be hidden.
 
+**Settings > Ribbon Panels** lists the panels under titles, so that the
+one you are after is found by what it is for. The titles are the layout of
+this page and nothing else: the tab keeps its own order. Hover over a tick
+and it says which tools are on that panel - a panel that is hidden still
+tells you what it holds.
+
+| Title | Subtitle | Panels |
+|---|---|---|
+| Modelling | MEP | Civil 3D Conversion, Electrical, Drainage, Pipe Networks, Networks, Conduits |
+| Modelling | Structure | Struct, Bridges |
+| Modelling | Arch | Fencing, Path |
+| Modelling | General | Topography, Site |
+| Project Data |  | Parameters, Project Data Transfer, COBie, Manhole Plan |
+| Coordination |  | CAD Coordination |
+| Drawings |  | Chamber Drawing Setup, Annotate, View, PRoW Bridge |
+
+Above the ticks, *Start from a preset* has a button for each kind of job.
+A click ticks that preset's panels and unticks every other; change any
+tick afterwards. Like every other change in the window it is saved, and
+the tab follows, only on OK / Apply. The line under the buttons says how
+many panels are ticked and which preset that makes ("Bridges preset: 9 of
+21 panels shown."), or "Your own selection" when the ticks are no
+preset's. The preset is not stored: it is told from the ticks, so a
+settings file written before the presets existed - or by pyMEP - opens
+with the right button lit if its ticks happen to be a preset's. Hover over
+a button for what it is for and what it ticks.
+
+| Preset | For | Panels it ticks |
+|---|---|---|
+| All panels | Every panel on the tab. | Every panel |
+| Data centres | Site utilities for a campus: duct banks, conduits and chambers, drainage, fences and kerbs. | Civil 3D Conversion, Electrical, Drainage, Pipe Networks, Networks, Conduits, Fencing, Path, Topography, Site, Parameters, Project Data Transfer, COBie, Manhole Plan, CAD Coordination, Chamber Drawing Setup, Annotate, View |
+| Bridges | The bridge and piling tools, coordinates and topography, and the drawings that go with them. | Struct, Bridges, Topography, Site, Parameters, Project Data Transfer, CAD Coordination, View, PRoW Bridge |
+| Building structures | Piles and setting out by coordinates, with the model's data and its sheets. | Struct, Site, Parameters, Project Data Transfer, COBie, CAD Coordination, View |
+| Building services | Pipes, conduits and encasements in a building, with their labels and data. | Electrical, Drainage, Pipe Networks, Conduits, Parameters, Project Data Transfer, COBie, CAD Coordination, Annotate, View |
+| Drainage and utilities | Below-ground drainage and services: networks, chambers and manholes, and their drawings. | Civil 3D Conversion, Electrical, Drainage, Pipe Networks, Networks, Conduits, Topography, Site, Parameters, Project Data Transfer, COBie, Manhole Plan, CAD Coordination, Chamber Drawing Setup, Annotate, View |
+| External works | Fences, kerbs, levels on the topography and surface drainage. | Drainage, Fencing, Path, Topography, Site, Parameters, Project Data Transfer, CAD Coordination, View |
+| Drawing production | Sheets, views, labels and CAD lines - no modelling tools. | Parameters, CAD Coordination, Chamber Drawing Setup, Annotate, View, PRoW Bridge |
+| Data and coordination | Parameters, project data, COBie, coordinates and CAD - no modelling tools. | Site, Parameters, Project Data Transfer, COBie, Manhole Plan, CAD Coordination |
+
+The selections are a first proposal; they live in one list
+(`PanelsPage.Presets`) and a test keeps this table in step with it.
+
 **Install Update** - downloads the newest published DCAutomate release from
 GitHub and installs it in one go. The newest release that carries the
 `DCAutomate.zip` build is taken (a release made by hand has no build until
@@ -2132,6 +2174,7 @@ in `src/DCAutomate/Lib/<Class>.Revit.cs`.
 | `pymep_dashboard_pipes.py` | `DashboardPipes` | read dashboard pipes exports for the LandXML pipe placer |
 | `pymep_ribbon.py` | `DCAutomate.Core.RibbonPanels` + `DCAutomate.Framework.RibbonBuilder` | hideable panels, panel visibility |
 | `pymep_update.py` | `Updater` | GitHub download + deploy for Install Update and Settings > Updates |
+| - | `DCAutomate.Core.PanelsPage` | DCAutomate's own, for Settings > Ribbon Panels: the panels under their titles, the presets, which preset the ticks make up, the tools on a panel |
 | - | `Prow`, `ProwPlan`, `ProwRevit` | DCAutomate's own, for PRoW Bridge: the markup set, what each markup is drawn as, the drawing in Revit |
 | - | `ProwStatus`, `ProwFit`, `ProwChoices`, `ProwEngine`, `ProwStore`, `ProwHatches` | PRoW Bridge: where every sheet, view and markup stands and what it needs next; lining a view up and framing a section; what was ticked out; the window's jobs in Revit; what is kept in the model; AK's hatches as fill patterns and region types |
 | - | `ProwBoard`, `ProwView`, `ProwJobs`, `ProwDxf`, `ProwExport`, `ProwPreview` | PRoW Bridge: the sheets as the window shows them, the window's wording and counts, its queue of jobs, the DXF file and the text list, and the made-up model the window is pictured on |

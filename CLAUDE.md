@@ -62,7 +62,10 @@ A dialog can be looked at the same way when it uses nothing of Revit's:
 its class has a static `Preview(stage)` that opens it on a made-up model,
 and the same job pictures it as `tests/DCAutomate.UiSmoke/dialogs.txt`
 lists (`docs/PORTING.md` section 9). The dialog of View > Duplicate and
-Place is one. Look at a dialog's pictures after a change to it.
+Place is one. The Settings window is another: what it asks of Revit goes
+through `ISettingsHost`, so keep Revit's types and the helpers that need
+Revit out of the window itself. Look at a dialog's pictures after a change
+to it.
 
 ## Git
 

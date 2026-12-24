@@ -224,6 +224,14 @@
 
                     <!-- ================ RIBBON PANELS ================ -->
                     <StackPanel x:Name="PanelRibbon" Visibility="Collapsed">
+                        <GroupBox Header="Start from a preset">
+                            <StackPanel>
+                                <WrapPanel x:Name="PnlPresets" Margin="0,4,0,0"/>
+                                <TextBlock x:Name="TxtPreset" Margin="0,2,0,0" FontWeight="SemiBold" Foreground="#333333"/>
+                                <TextBlock Style="{StaticResource Hint}" Margin="0,3,0,0"
+                                           Text="A preset ticks its panels and unticks the rest. Change any tick afterwards; nothing is saved until OK / Apply."/>
+                            </StackPanel>
+                        </GroupBox>
                         <GroupBox Header="Panels shown on the pyMEP tab">
                             <StackPanel>
                                 <StackPanel x:Name="PnlPanelChecks"/>
