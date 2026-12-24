@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text;
 using DCAutomate.Core;
 
 namespace DCAutomate.Lib
@@ -10,6 +11,31 @@ namespace DCAutomate.Lib
     // them, with what a click on each does.
     public sealed partial class BridgeBuilder
     {
+        /// <summary>
+        /// The words of a text as an SVG shows them: a run of blanks is one
+        /// blank and there is none at either end. The page writes
+        /// "2400  (4 cross beams between)" with two and the browser shows one;
+        /// Text keeps what the page wrote, and whoever draws it asks here.
+        /// </summary>
+        public static string Shown(string words)
+        {
+            if (string.IsNullOrEmpty(words)) return "";
+            var shown = new StringBuilder(words.Length);
+            bool gap = false;
+            foreach (char c in words)
+            {
+                if (c == ' ' || c == '\t' || c == '\n' || c == '\r')
+                {
+                    gap = shown.Length > 0;
+                    continue;
+                }
+                if (gap) shown.Append(' ');
+                gap = false;
+                shown.Append(c);
+            }
+            return shown.ToString();
+        }
+
         /// <summary>
         /// One shape of a drawing, as the page drew it into its SVG: what it is
         /// ("line", "rect", "polygon", "text"), its attributes by the names

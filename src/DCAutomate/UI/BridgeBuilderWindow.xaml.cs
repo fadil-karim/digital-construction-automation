@@ -932,12 +932,13 @@ namespace DCAutomate.UI
             {
                 int index = i;
                 BridgeBuilder.RingItem item = ring.Items[i];
+                // three lines, as the page's box holds; a longer label ends in dots and is whole in the tip
                 var choice = new Button
                 {
-                    Style = style,
+                    Style = style, ToolTip = item.Label,
                     Content = new TextBlock
                     {
-                        Text = item.Label ?? "", TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Center, LineHeight = 12.5,
+                        Text = item.Label ?? "", TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Center, LineHeight = 12,
                         LineStackingStrategy = LineStackingStrategy.BlockLineHeight, TextTrimming = TextTrimming.CharacterEllipsis,
                     },
                 };
@@ -1188,6 +1189,7 @@ namespace DCAutomate.UI
         {
             if (_types == null) return;
             if (_current.Text != (f.Current ?? "")) _current.Text = f.Current ?? "";
+            if (_find != null && _find.Text != (f.Find ?? "")) _find.Text = f.Find ?? "";
             if (!ReferenceEquals(_typesShown, f.Options))
             {
                 _typesShown = f.Options;
@@ -1242,7 +1244,6 @@ namespace DCAutomate.UI
         private FrameworkElement SettingsBody(BridgeBuilder.SettingsState st)
         {
             var all = new StackPanel { Width = 470 };
-            all.Children.Add(new TextBlock { Text = "Settings", FontWeight = FontWeights.Bold, Margin = new Thickness(0, 0, 20, 6) });
             foreach (BridgeBuilder.Field field in st.Fields)
             {
                 BridgeBuilder.Field f = field;
@@ -1279,12 +1280,18 @@ namespace DCAutomate.UI
                 _fields[f.Id] = control;
                 all.Children.Add(Row(f.Label, f.Hint, control));
             }
-            // a low window still reaches every line
-            return new ScrollViewer
+            // a low window still reaches every line: they scroll under the heading, which stays with the cross that closes the panel
+            var head = new TextBlock { Text = "Settings", FontWeight = FontWeights.Bold, Margin = new Thickness(0, 0, 20, 6) };
+            var lines = new ScrollViewer
             {
                 Content = all, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
-                MaxHeight = Math.Max(200, Over.ActualHeight - 40), Padding = new Thickness(0, 0, 4, 0),
+                MaxHeight = Math.Max(160, Over.ActualHeight - 70), Padding = new Thickness(0, 0, 4, 0),
             };
+            var panel = new DockPanel();
+            DockPanel.SetDock(head, Dock.Top);
+            panel.Children.Add(head);
+            panel.Children.Add(lines);
+            return panel;
         }
 
         /// <summary>
@@ -1337,7 +1344,8 @@ namespace DCAutomate.UI
                 Grid.SetRow(arrow, i);
                 arrows.Children.Add(arrow);
             }
-            var g = new Grid { Tag = box };
+            // as high as the box, not as its line: the arrows stay inside it beside words that take three lines
+            var g = new Grid { Tag = box, VerticalAlignment = VerticalAlignment.Center };
             FrameworkElement holder = Hinted(box, f.Placeholder);
             g.Children.Add(holder);
             g.Children.Add(arrows);

@@ -646,6 +646,28 @@ namespace DCAutomate.Tests
             Assert.Equal(before, BridgeBuilder.JsJson(data));
         }
 
+        [Fact]
+        public void A_label_is_drawn_with_the_blanks_a_browser_shows()
+        {
+            // an SVG shows a run of blanks as one, and none at either end
+            Assert.Equal("2400 (4 cross beams between)", BridgeBuilder.Shown("2400  (4 cross beams between)"));
+            Assert.Equal("a b c", BridgeBuilder.Shown("  a \t b\n\n c  "));
+            Assert.Equal("", BridgeBuilder.Shown(null));
+            Assert.Equal("", BridgeBuilder.Shown("   "));
+            Assert.Equal("17350", BridgeBuilder.Shown("17350"));
+            // a blank that does not break is the page's way to keep one, and stays
+            Assert.Equal("a\u00a0\u00a0b", BridgeBuilder.Shown("a\u00a0\u00a0b"));
+
+            // the page does write such labels: the class keeps them as written (the recording compares them), the window draws them as shown
+            BridgeBuilder b = On("new");
+            List<string> doubled = new[] { b.Elev, b.Plan, b.Sect }.SelectMany(d => d.Nodes).Where(n => n.Tag == "text" && (n.Text ?? "").Contains("  "))
+                                                                   .Select(n => n.Text).ToList();
+            Assert.Contains("12000  (posts)", doubled);
+            Assert.Contains("2400  (4 cross beams between)", doubled);
+            Assert.Contains("2180  deck", doubled);
+            foreach (string text in doubled) Assert.DoesNotContain("  ", BridgeBuilder.Shown(text));
+        }
+
         private static string Print(BridgeBuilder b)
         {
             JObj s = Shown(b);

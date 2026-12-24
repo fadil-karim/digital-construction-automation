@@ -81,7 +81,7 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Border x:Name="Edge" Background="White" BorderBrush="#777777" BorderThickness="1" CornerRadius="6" Padding="3"
+                        <Border x:Name="Edge" Background="White" BorderBrush="#777777" BorderThickness="1" CornerRadius="6" Padding="3,2,3,2"
                                 SnapsToDevicePixels="True">
                             <Border.Effect>
                                 <DropShadowEffect BlurRadius="6" ShadowDepth="2" Direction="270" Color="Black" Opacity="0.15"/>
@@ -162,7 +162,8 @@
                 <TextBlock Text="Bridge Builder" FontSize="16" FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,18,6"/>
                 <TextBox x:Name="TxtName" Width="180" Height="26" Padding="6,0" VerticalContentAlignment="Center" Margin="0,0,12,6"
                          BorderBrush="#BBBBBB" ToolTip="bridge name" TextChanged="on_name"/>
-                <ComboBox x:Name="CmbTruss" Height="26" MinWidth="150" MaxWidth="260" Margin="0,0,12,6" VerticalContentAlignment="Center"
+                <!-- as wide as the page's list was, whatever is chosen: the buttons after it stay where they are -->
+                <ComboBox x:Name="CmbTruss" Height="26" Width="260" Margin="0,0,12,6" VerticalContentAlignment="Center"
                           ToolTip="truss type" SelectionChanged="on_truss"/>
                 <Button x:Name="BtnUndo" Style="{StaticResource Flat}" Content="&#8630; Undo" ToolTip="Undo (Ctrl+Z)" IsEnabled="False" Click="on_undo"/>
                 <Button x:Name="BtnRedo" Style="{StaticResource Flat}" Content="&#8631; Redo" ToolTip="Redo (Ctrl+Y)" IsEnabled="False" Click="on_redo"/>
@@ -219,12 +220,25 @@
                                     <ToggleButton x:Name="BtnMirrorAcross" Style="{StaticResource Toggle}" Content="Mirror bracing &#8597; across"
                                                   ToolTip="mirror the plan bracing side for side (about the centreline)" Click="on_mirror_across"/>
                                 </StackPanel>
-                                <TextBlock Style="{StaticResource Legend}">
-                                    <InlineUIContainer BaselineAlignment="Center"><Rectangle Width="12" Height="3" Fill="#3A4A5C" Margin="0,0,4,0"/></InlineUIContainer>cross beams and beams between
-                                    <InlineUIContainer BaselineAlignment="Center"><Rectangle Width="12" Height="3" Fill="#8A9BB0" Margin="8,0,4,0"/></InlineUIContainer>bracing
-                                    <InlineUIContainer BaselineAlignment="Center"><Rectangle Width="12" Height="3" Fill="#B36B00" Margin="8,0,4,0"/></InlineUIContainer>stiffeners
-                                    <InlineUIContainer BaselineAlignment="Center"><Rectangle Width="12" Height="3" Fill="#2E7D32" Margin="8,0,4,0"/></InlineUIContainer>railings
-                                </TextBlock>
+                                <!-- each colour with its word: a narrow window breaks the line between them, not inside one -->
+                                <WrapPanel VerticalAlignment="Center">
+                                    <StackPanel Orientation="Horizontal" Margin="0,0,8,0">
+                                        <Rectangle Width="12" Height="3" Fill="#3A4A5C" Margin="0,1,4,0" VerticalAlignment="Center"/>
+                                        <TextBlock Style="{StaticResource Legend}" Text="cross beams and beams between"/>
+                                    </StackPanel>
+                                    <StackPanel Orientation="Horizontal" Margin="0,0,8,0">
+                                        <Rectangle Width="12" Height="3" Fill="#8A9BB0" Margin="0,1,4,0" VerticalAlignment="Center"/>
+                                        <TextBlock Style="{StaticResource Legend}" Text="bracing"/>
+                                    </StackPanel>
+                                    <StackPanel Orientation="Horizontal" Margin="0,0,8,0">
+                                        <Rectangle Width="12" Height="3" Fill="#B36B00" Margin="0,1,4,0" VerticalAlignment="Center"/>
+                                        <TextBlock Style="{StaticResource Legend}" Text="stiffeners"/>
+                                    </StackPanel>
+                                    <StackPanel Orientation="Horizontal">
+                                        <Rectangle Width="12" Height="3" Fill="#2E7D32" Margin="0,1,4,0" VerticalAlignment="Center"/>
+                                        <TextBlock Style="{StaticResource Legend}" Text="railings"/>
+                                    </StackPanel>
+                                </WrapPanel>
                             </DockPanel>
                         </Border>
                         <Border x:Name="HostPlan"/>

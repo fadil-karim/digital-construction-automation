@@ -311,6 +311,8 @@ namespace DCAutomate.Lib
             /// <summary>The name of the type the role has now.</summary>
             public string Current;
             public string FindPlaceholder;
+            /// <summary>What is typed in the search box; the list holds the types with every word of it.</summary>
+            public string Find = "";
             /// <summary>How many lines of the list show at once.</summary>
             public int Size;
             public List<Option> Options;
@@ -389,6 +391,7 @@ namespace DCAutomate.Lib
 
         private static void FamilyOptions(FamilyState f, string q)
         {
+            f.Find = q ?? "";
             string[] words = (q ?? "").ToLowerInvariant().Split((char[])null, StringSplitOptions.RemoveEmptyEntries);
             var o = new List<Option>();
             int selected = -1;

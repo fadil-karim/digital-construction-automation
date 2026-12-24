@@ -231,6 +231,7 @@ namespace DCAutomate.Tests
                         break;
                     case "bbsaved":
                     case "bbwide":
+                    case "bbfine":
                         Assert.False(open);
                         Assert.Equal("North footbridge", b.Name);
                         Assert.Equal("Parapet 1400mm", b.TypeName("railing"));
@@ -256,6 +257,7 @@ namespace DCAutomate.Tests
                         break;
                     case "bbfind":
                         Assert.Equal(new[] { "CHS : 60.3x5" }, b.Family.Options.Select(o => o.Text).ToArray());
+                        Assert.Equal("chs", b.Family.Find);                                // what the search box shows
                         Assert.Equal("UB : 203x133x25", b.TypeName("diagonal"));
                         break;
                     case "bbpicked":

@@ -371,7 +371,7 @@ namespace DCAutomate.UI
             string style = n.Str("style");
             if (style != null && style.StartsWith("fill:", StringComparison.Ordinal)) fill = style.Substring(5).Trim().TrimEnd(';');
             double size = Math.Max(0.5, n.D("font-size", 13));
-            return new FormattedText(n.Text ?? "", CultureInfo.InvariantCulture, FlowDirection.LeftToRight, FaceOf(n.Str("font-style") == "italic", weight),
+            return new FormattedText(BridgeBuilder.Shown(n.Text), CultureInfo.InvariantCulture, FlowDirection.LeftToRight, FaceOf(n.Str("font-style") == "italic", weight),
                                      size, Colour(fill) ?? Brushes.Black, _dpi);
         }
 

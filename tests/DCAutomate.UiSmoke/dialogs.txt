@@ -84,3 +84,4 @@ bbbroken   | BridgeBuilderWindow | broken | 1400x880  |
 bbsmall    | BridgeBuilderWindow | new    | 1000x640  |
 bbsmallset | BridgeBuilderWindow | saved  | 1000x640  | settings
 bbwide     | BridgeBuilderWindow | saved  | 1920x1080 |
+bbfine     | BridgeBuilderWindow | saved  | 1400x880@1.5 |
