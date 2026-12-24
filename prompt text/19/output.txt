@@ -1,0 +1,62 @@
+v1.18 is out with its four files. Bridge Builder is now a window inside Revit: no browser, and no design file to save and read back in.
+
+**How it works now**
+
+- *Bridges > Bridge Builder* starts as before: pick the bridge, or the four posts. Then the builder opens as a window beside Revit instead of a page.
+- Everything the page had is there: elevation, plan, section and 3D view, the blue values you click to change, the ring of choices on a member, the family lists, Settings, Undo and Redo, Defaults, Save design, Save as and Load.
+- **Build in Revit** is the new button. It builds the bridge on its posts, or updates the one already built. It asks what Build Bridge used to ask, and one undo in Revit reverses it.
+- The window stays open while you work in Revit. Change something, press Build in Revit again, and the bridge updates in place.
+- Click back into the window and it reads the model again, so a family you just loaded is in the lists and a moved post is picked up.
+- Save design and Load are still there for keeping a design as a file or taking it to another model. The files are the same as before, so your old ones load.
+- *Build Bridge* is gone from the ribbon, as you said. *Apply Edits* goes when the Drainage Networks window is done. *Update Bridges* and *Delete Bridges* are untouched.
+
+**Decisions I made**
+
+Tell me if you want any of them changed:
+
+- The status line sits at the bottom of the window. The page had it top right, where a long line pushed the drawings down.
+- After a build, Revit's output window still shows the full report, and the window's bottom line gives the result in one sentence.
+- Press Bridge Builder while the window is open and it asks: back to that bridge, or on to another.
+- Closing the window, or moving to another bridge, asks first when the design has changes that are neither built nor saved.
+- If the window ever fails to open on a machine, the button offers the old browser page and a build from a saved design file, so nobody is stuck.
+
+**Three quirks of the old page I kept**
+
+The window was held to the page, so it does what the page did, including these. Say which you want fixed:
+
+1. A ring with nine choices (a cross beam has nine) overlaps itself: "No bracing" is half hidden under the choice next to it.
+2. On a bridge that rises, two notes on the elevation run into the top chord and the strip of chord pieces.
+3. A design whose floor type is no longer in the model opens with the deck showing "(first type)" instead of a name. The build uses the model's first floor type either way.
+
+One correction to the guide: it said Defaults goes back to the built-in values. It goes back to the design the builder opened with, as the page always did. The guide says so now.
+
+**To get it**
+
+*DCAutomate > Install Update*, then restart Revit.
+
+**Not tested in Revit**
+
+It builds for all six Revit years and passes 3,009 tests, 24 of them new. I recorded 584 steps on the real page in a browser (clicks, typed values, rings, panels, undo, loaded files) and the window's logic gives the same result after every one, shape for shape. The build server opened the real window on made-up bridges. I looked at its 34 pictures, fixed what they showed, and laid them beside the page in a browser: the same drawings. None of that can show Revit. Please check:
+
+1. Bridge Builder on four posts. Does the window open beside Revit, and can you keep working in Revit with it open?
+2. Type in the name box and in a blue value. Do the keys go to the window, not to Revit's shortcuts?
+3. Build in Revit on a new bridge. Is it built, and does one undo take it away?
+4. Change a value and Build in Revit again. Does the bridge update in place?
+5. Open a bridge you built before. Does the builder open on its design?
+6. Load a framing family in Revit, then click back into the window. Is it in the family list?
+7. Save design, then Load the file. Does the same design come back?
+
+The longer list is in docs/REVIT-CHECKLIST.md under Bridge Builder.
+
+The release text:
+
+```
+Tag: v1.18  —  Title: Bridge Builder leaves the browser and builds in Revit
+Description: Bridge Builder now opens as a window inside Revit instead of a page in the browser, with the same drawings, the same clicks and everything the page could do. Its new Build in Revit button builds the bridge on its posts, or brings the one already built up to date, so nothing has to be saved and read back in; the Build Bridge button has gone from the ribbon. Save design and Load are still there for keeping a design or taking it to another model.
+```
+
+**Next**
+
+That's the first browser tool done. These still open a page: Networks > Drainage, Open Project Data and New Data, and the Preview in browser of CSV to Parameter, Add to Pile Sequence and Number Unmarked Piles. I'll start the next one when you've tried this and say go. Tell me which.
+
+Still open from before: your corrections to the presets, the piling rig on S-0015 as line work, and the XXX blanks in the PILE SCHEDULE on S-0040.

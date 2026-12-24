@@ -1,8 +1,8 @@
-Tag: v1.17  —  Title: One click fits the ribbon to the job
-Description: The Ribbon Panels page of Settings now opens with a row of
-presets, among them Data centres, Bridges and Building structures: one click
-ticks the panels that kind of job uses and unticks the rest, for you to adjust
-before OK. The panels themselves are sorted under Modelling (MEP, Structure,
-Arch, General), Project Data, Coordination and Drawings, and each tick tells
-you which tools sit on its panel. The page also says DCAutomate where it used
-to say pyMEP.
+Tag: v1.18  —  Title: Bridge Builder leaves the browser and builds in Revit
+Description: Bridge Builder now opens as a window inside Revit instead of a
+page in the browser, with the same drawings, the same clicks and everything
+the page could do. Its new Build in Revit button builds the bridge on its
+posts, or brings the one already built up to date, so nothing has to be saved
+and read back in; the Build Bridge button has gone from the ribbon. Save
+design and Load are still there for keeping a design or taking it to another
+model.

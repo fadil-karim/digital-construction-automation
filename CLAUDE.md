@@ -269,3 +269,4 @@ One line per push to `main`, newest last: tag, prompt number, title.
 - v1.15 - prompt 16 - The pile reactions become a real table on S-0040
 - v1.16 - prompt 17 - A View panel places and duplicates your sections
 - v1.17 - prompt 18 - One click fits the ribbon to the job
+- v1.18 - prompt 19 - Bridge Builder leaves the browser and builds in Revit

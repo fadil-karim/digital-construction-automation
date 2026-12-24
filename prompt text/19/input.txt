@@ -1,0 +1,1 @@
+Ok, now, all of the elements of this repo that require a browser, make them like what we have don here, an add-in window inside revit instead. Keep all of the functionality in the windows though. That way we don't need to keep importing json files,etc. interview me if you need guidance
