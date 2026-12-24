@@ -380,10 +380,11 @@ namespace DCAutomate.Lib
         /// <summary>Wanted markups: Total = Done + Left + Failed. Out: left out by choice, by kind, or because the model has its own.</summary>
         public int Total, Done, Left, Failed, Out;
         /// <summary>
-        /// Left out now and still drawn in its place: only "Draw again" and
-        /// "Take away what was drawn" remove those. The fields of the title
-        /// block that Copy Markups wrote on a sheet are not among them -
-        /// they are not the window's to redraw.
+        /// Left out now and still drawn in its place - by choice, by kind, or
+        /// because the markups have something else in its place since it was
+        /// drawn: only "Draw again" and "Take away what was drawn" remove
+        /// those. The fields of the title block that Copy Markups wrote on a
+        /// sheet are not among them - they are not the window's to redraw.
         /// </summary>
         public int Stale;
         /// <summary>Where it stands, in a line; and what is worth knowing beside (a grid named otherwise, a section drawn from the other side).</summary>
@@ -560,12 +561,21 @@ namespace DCAutomate.Lib
                     if (!rows.TryGetValue(key, out row)) { st.Marks[e.Id] = ProwMark.None; continue; }
                     Prow.Element note;
                     ProwPlan.Fate fate = places.FateOf(e, PlaceOf(row.Home, row.View), out note);
-                    if (fate == ProwPlan.Fate.Nothing) { st.Marks[e.Id] = ProwMark.None; continue; }
+                    // drawn in its place though nothing draws it now; the fields of the title block Copy Markups wrote are not the window's
+                    bool lingers = scan.DrawnIn(key).Contains(e.Id) && !(e.ViewId == null && Prow.ZoneOf(e) == Prow.Zone.TitleBlock);
+                    if (fate == ProwPlan.Fate.Nothing)
+                    {
+                        // drawn while the markups still had it: something took its place since (the engineer's schedule came for a
+                        // table drawn again from its picture), and it is in the way of that until the place is drawn again
+                        st.Marks[e.Id] = ProwMark.None;
+                        if (lingers) row.Stale++;
+                        continue;
+                    }
                     if (fate == ProwPlan.Fate.Out)
                     {
                         st.Marks[e.Id] = ProwMark.Out;
                         row.Out++;
-                        if (scan.DrawnIn(key).Contains(e.Id) && !(e.ViewId == null && Prow.ZoneOf(e) == Prow.Zone.TitleBlock)) row.Stale++;
+                        if (lingers) row.Stale++;
                         continue;
                     }
                     if (fate == ProwPlan.Fate.Leader)
