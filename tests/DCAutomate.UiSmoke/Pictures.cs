@@ -10,10 +10,13 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Data;
+using System.Windows.Documents;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
+// a run of text; the class below has a Run of its own
+using TextRun = System.Windows.Documents.Run;
 
 namespace DCAutomate.UiSmoke
 {
@@ -340,6 +343,26 @@ namespace DCAutomate.UiSmoke
             return found;
         }
 
+        /// <summary>What a part of a text block shows: plain text, a run, or the runs of a span.</summary>
+        private static void Shown(object part, Action<string> look)
+        {
+            var text = part as string;
+            if (text != null)
+            {
+                look(text);
+                return;
+            }
+            var run = part as TextRun;
+            if (run != null)
+            {
+                if (!BindingOperations.IsDataBound(run, TextRun.TextProperty)) look(run.Text);
+                return;
+            }
+            var span = part as Span;
+            if (span != null)
+                foreach (Inline inline in new List<Inline>(span.Inlines)) Shown(inline, look);
+        }
+
         /// <summary>
         /// The check for old names and the add-in's pass over a window's
         /// texts (Wpf.Rebrand), tried on a window made here before a picture
@@ -360,15 +383,21 @@ namespace DCAutomate.UiSmoke
             var hint = new TextBlock { Text = "Untick a panel to HIDE it from the pyMEP tab." };           // a text block after the first
             var box = new GroupBox { Header = "Panels shown on the pyMEP tab", Content = hint };           // a heading after it
             var button = new Button { Content = "Open pyMEP", ToolTip = "Opens the folder of pyMEP" };     // a button and its tooltip
+            var written = new TextBlock();                                                                 // a text block written in runs
+            var bold = new TextRun("pyMEP's");
+            written.Inlines.Add(new TextRun("Set in "));
+            written.Inlines.Add(new Bold(bold));
+            written.Inlines.Add(new TextRun(" own window."));
             var page = new StackPanel();
-            foreach (UIElement child in new UIElement[] { fileName, first, typed, box, button }) page.Children.Add(child);
+            foreach (UIElement child in new UIElement[] { fileName, first, typed, box, button, written }) page.Children.Add(child);
             var window = new Window { Title = "pyMEP Settings", Content = page };
+            const int named = 7;
             try
             {
                 List<string> before = OldNames(window, wpf);
-                if (before.Count != 6)
-                    throw new InvalidOperationException("the check for old names finds " + before.Count + " of the 6 texts that name the product: " +
-                                                        string.Join(" | ", before));
+                if (before.Count != named)
+                    throw new InvalidOperationException("the check for old names finds " + before.Count + " of the " + named +
+                                                        " texts that name the product: " + string.Join(" | ", before));
                 try { rebrand.Invoke(null, new object[] { window }); }
                 catch (TargetInvocationException ex)
                 {
@@ -377,12 +406,17 @@ namespace DCAutomate.UiSmoke
                 List<string> after = OldNames(window, wpf);
                 if (after.Count > 0)
                     throw new InvalidOperationException("the add-in's pass over a window's texts left the old name in " + after.Count +
-                                                        " of 6: " + string.Join(" | ", after));
+                                                        " of " + named + ": " + string.Join(" | ", after));
                 if (fileName.Text != "Stored in pyMEP_settings.json." || typed.Text != "pyMEP as typed")
                     throw new InvalidOperationException("the add-in's pass changed what is not the product's name: '" + fileName.Text + "', '" + typed.Text + "'");
-                if (window.Title.Contains("pyMEP") || first.Text.Contains("pyMEP") || hint.Text.Contains("pyMEP") ||
-                    ((string)box.Header).Contains("pyMEP") || ((string)button.Content).Contains("pyMEP") || ((string)button.ToolTip).Contains("pyMEP"))
-                    throw new InvalidOperationException("a text still says pyMEP after the add-in's pass, and the check did not find it");
+                // each by itself, and a block's Text as well as what it shows: the two have to agree
+                var left = new List<string>();
+                foreach (string said in new[] { window.Title, first.Text, hint.Text, box.Header as string, button.Content as string,
+                                                button.ToolTip as string, bold.Text })
+                    if (said == null || said.Contains("pyMEP")) left.Add(said ?? "(no text)");
+                if (left.Count > 0)
+                    throw new InvalidOperationException("after the add-in's pass " + left.Count + " of " + named +
+                                                        " texts still say pyMEP, and the check did not find them: " + string.Join(" | ", left));
                 Console.WriteLine("  the product's name: the add-in's pass brings all " + before.Count + " texts of a window up to date (" +
                                   OneLine(first.Text, 60) + " / " + OneLine((string)box.Header, 60) + "), and the check finds one that is not");
             }
@@ -405,7 +439,10 @@ namespace DCAutomate.UiSmoke
             var block = node as TextBlock;
             if (block != null)
             {
-                if (!BindingOperations.IsDataBound(block, TextBlock.TextProperty)) look(block.Text);
+                // what the block shows - its text, or the runs written into it - and not its Text alone,
+                // which does not follow a change to a run until the block has been measured once
+                if (!BindingOperations.IsDataBound(block, TextBlock.TextProperty))
+                    foreach (object part in LogicalTreeHelper.GetChildren(block).Cast<object>().ToList()) Shown(part, look);
                 return;
             }
             var headered = node as HeaderedContentControl;

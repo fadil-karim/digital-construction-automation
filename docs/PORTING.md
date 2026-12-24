@@ -526,15 +526,24 @@ names** so an existing project carries on without migration.
   and headers, `Logger`, and `Wpf.Setup` for a window's title and static
   texts.
 * `Wpf.Setup`'s pass (`Wpf.Rebrand`) walks the window once and changes
-  each text where it stands. It loops over copies of what it walks. A text
-  block's new text changes the collection the loop is in, the loop throws
-  at its next step, and `Setup` swallows what the pass throws - so up to
-  v1.16 the pass ended, unnoticed, at the first text block it changed. One
-  layout had more to change after that point: the Ribbon Panels page of
-  Settings said "the pyMEP tab" in every version before v1.17. The picture
-  run now fails a pictured window that still names the product the old
-  way in a text of its own (`Pictures.OldNames`, by `Brand.Text` itself),
-  and `DialogShotsTests` holds every layout's texts to the properties the
+  each text where it stands. Two things about WPF's text blocks shape it:
+  * It loops over copies of what it walks. A run's new text changes the
+    collection the loop is in, the loop throws at its next step, and
+    `Setup` swallows what the pass throws - so up to v1.16 the pass ended,
+    unnoticed, at the first text block it changed. One layout had more to
+    change after that point: the Ribbon Panels page of Settings said "the
+    pyMEP tab" in every version before v1.17.
+  * A block given its text as `Text="..."` is changed through `Text`, and
+    only a block written in runs has its runs changed. Until a block has
+    been measured once its `Text` does not follow a change to the run it
+    holds, so a pass that changed the run left `Text` saying the old name
+    under a block that showed the new one.
+
+  The picture run fails a pictured window that still names the product
+  the old way in a text of its own (`Pictures.OldNames`, by `Brand.Text`
+  itself, reading what a block shows), after trying that check and the
+  pass on a window it makes for the purpose (`Pictures.ProveOldNames`).
+  `DialogShotsTests` holds every layout's texts to the properties the
   pass reads.
 * Text the framework cannot see is wrapped by hand in `Brand.Text(...)`:
   **transaction names**, `TaskDialog`s built directly, text assigned to

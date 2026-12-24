@@ -177,11 +177,7 @@ namespace DCAutomate.Framework
             var tb = node as TextBlock;
             if (tb != null)
             {
-                if (!BindingOperations.IsDataBound(tb, TextBlock.TextProperty))
-                {
-                    if (tb.Inlines.Count == 0) { if (Stale(tb.Text)) tb.Text = Brand.Text(tb.Text); }
-                    else RebrandInlines(tb.Inlines);
-                }
+                RebrandTextBlock(tb);
                 return;
             }
 
@@ -213,17 +209,47 @@ namespace DCAutomate.Framework
         }
 
         /// <summary>
-        /// The runs of a text block, each brought up to date. A text block
-        /// given its text as Text="..." holds it as one run, so this is the
-        /// way every static text takes. The loop goes over a copy: a run's
-        /// new text changes the collection it stands in, and a loop over the
-        /// collection itself throws at its next step - which Setup swallows,
-        /// so that the pass ended, unnoticed, at the first text it changed
+        /// A text block's own text, brought up to date. A block given its
+        /// text as Text="..." is changed through Text, so that the property
+        /// and what is shown go on agreeing: until a block has been measured
+        /// once, its Text does not follow a change made to the run it holds.
+        /// A block written with runs and spans has each run changed.
+        /// </summary>
+        private static void RebrandTextBlock(TextBlock tb)
+        {
+            if (BindingOperations.IsDataBound(tb, TextBlock.TextProperty)) return;
+
+            // what the block holds, asked without making runs of plain text: the text itself, or elements
+            bool plain = true;
+            foreach (object child in LogicalTreeHelper.GetChildren(tb).Cast<object>().ToList())
+                if (!(child is string)) { plain = false; break; }
+            if (!plain)
+            {
+                var copy = new List<Inline>(tb.Inlines);
+                // one run that is the whole text is plain text all the same: a block whose Inlines were read holds it so
+                Run only = copy.Count == 1 ? copy[0] as Run : null;
+                plain = only != null && !BindingOperations.IsDataBound(only, Run.TextProperty) &&
+                        string.Equals(only.Text, tb.Text, StringComparison.Ordinal);
+                if (!plain)
+                {
+                    RebrandInlines(copy);
+                    return;
+                }
+            }
+            if (Stale(tb.Text)) tb.Text = Brand.Text(tb.Text);
+        }
+
+        /// <summary>
+        /// Runs and spans, each run brought up to date. The loop goes over a
+        /// copy of the collection, never the collection: a run's new text
+        /// changes the collection it stands in, and a loop over that throws
+        /// at its next step - which Setup swallows, so that up to v1.16 the
+        /// whole pass ended, unnoticed, at the first text block it changed
         /// and everything after it in the window kept the old name.
         /// </summary>
-        private static void RebrandInlines(InlineCollection inlines)
+        private static void RebrandInlines(List<Inline> copy)
         {
-            foreach (Inline inline in new List<Inline>(inlines))
+            foreach (Inline inline in copy)
             {
                 var run = inline as Run;
                 if (run != null)
@@ -232,7 +258,7 @@ namespace DCAutomate.Framework
                     continue;
                 }
                 var span = inline as Span;
-                if (span != null) RebrandInlines(span.Inlines);
+                if (span != null) RebrandInlines(new List<Inline>(span.Inlines));
             }
         }
     }

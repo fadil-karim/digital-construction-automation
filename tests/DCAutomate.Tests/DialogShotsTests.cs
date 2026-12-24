@@ -286,8 +286,11 @@ namespace DCAutomate.Tests
         {
             string code = File.ReadAllText(Root("src", "DCAutomate", "Framework", "Wpf.cs"));
             // a run's new text changes the collection it stands in, and a loop over that collection throws at its next step
-            Assert.DoesNotContain("foreach (Inline inline in inlines)", code);
-            Assert.Contains("foreach (Inline inline in new List<Inline>(inlines))", code);
+            foreach (string live in new[] { "in inlines)", "in tb.Inlines)", "in span.Inlines)", ".Inlines.Count" }) Assert.DoesNotContain(live, code);
+            Assert.Contains("var copy = new List<Inline>(tb.Inlines);", code);
+            Assert.Contains("RebrandInlines(new List<Inline>(span.Inlines));", code);
+            // a block given its text as Text="..." is changed through Text: the property then agrees with what is shown
+            Assert.Contains("if (Stale(tb.Text)) tb.Text = Brand.Text(tb.Text);", code);
             Assert.DoesNotContain("foreach (object child in LogicalTreeHelper.GetChildren(node))", code);
             Assert.Contains("foreach (object child in LogicalTreeHelper.GetChildren(node).Cast<object>().ToList())", code);
 
