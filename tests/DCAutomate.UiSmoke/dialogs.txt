@@ -43,3 +43,44 @@ setducts      | SettingsWindow | fresh | 880x620  | page:Ducts
 setpipes      | SettingsWindow | fresh | 880x620  | page:Pipes
 setannotate   | SettingsWindow | fresh | 880x620  | page:Annotate
 setupdates    | SettingsWindow | fresh | 880x620  | page:Updates
+#
+# BridgeBuilderWindow (Bridges > Bridge Builder): the stages are
+# BridgeBuilder.PreviewStages - a new bridge on four posts ("new"), one built
+# before, opened on its design ("saved"), a model with no families loaded
+# ("empty") and a saved design that cannot be laid out ("broken") - and the
+# steps are BridgeBuilder.Steps, which BridgeBuilder.Go takes as a hand would:
+# a click on a shape of a drawing, a choice of the ring, a value typed.
+#
+bbnew      | BridgeBuilderWindow | new    | 1400x880  |
+bbsaved    | BridgeBuilderWindow | saved  | 1400x880  |
+bbring     | BridgeBuilderWindow | new    | 1400x880  | click:elev/Top chord
+bbfamily   | BridgeBuilderWindow | new    | 1400x880  | click:elev/Top chord; ring:Family
+bbfind     | BridgeBuilderWindow | new    | 1400x880  | click:elev/Diagonal; ring:Family; find:chs
+bbpicked   | BridgeBuilderWindow | new    | 1400x880  | click:elev/Diagonal; ring:Family; pick:CHS
+bbdeck     | BridgeBuilderWindow | saved  | 1400x880  | click:plan/Deck; ring:Family; level:Level 2
+bbedit     | BridgeBuilderWindow | new    | 1400x880  | click:elev/panel length
+bbtyped    | BridgeBuilderWindow | new    | 1400x880  | click:elev/panel length; type:2000
+bbsplitbox | BridgeBuilderWindow | new    | 1400x880  | click:elev/Top chord; ring:Add split
+bbsplit    | BridgeBuilderWindow | new    | 1400x880  | click:elev/Top chord; ring:Add split; type:3
+bbtoolong  | BridgeBuilderWindow | new    | 1400x880  | click:elev/Top chord; ring:Add split; type:30
+bbpiece    | BridgeBuilderWindow | saved  | 1400x880  | menu:elev/typed piece
+bbplanring | BridgeBuilderWindow | new    | 1400x880  | click:plan/Cross beam
+bbsettings | BridgeBuilderWindow | new    | 1400x880  | settings
+bbset      | BridgeBuilderWindow | new    | 1400x880  | settings; set:sp_mode=count; set:sp_bays=6; tick:sp_posts; untick:sp_splitx; set:sp_rail=401
+bbtruss    | BridgeBuilderWindow | new    | 1400x880  | truss:howe; name:Footbridge 7
+bbundo     | BridgeBuilderWindow | new    | 1400x880  | truss:pratt; truss:x; undo
+bbredo     | BridgeBuilderWindow | new    | 1400x880  | truss:pratt; undo; redo
+bbdefaults | BridgeBuilderWindow | saved  | 1400x880  | truss:x; defaults
+bbmirror   | BridgeBuilderWindow | saved  | 1400x880  | mirror:span; mirror:across
+bbunder    | BridgeBuilderWindow | saved  | 1400x880  | look:under
+bbside     | BridgeBuilderWindow | new    | 1400x880  | look:side
+bborbit    | BridgeBuilderWindow | new    | 1400x880  | orbit:120,-60; zoom:-300
+bbhover    | BridgeBuilderWindow | new    | 1400x880  | hover:top_chord
+bbselect   | BridgeBuilderWindow | new    | 1400x880  | select:diagonal
+bbmenu3d   | BridgeBuilderWindow | saved  | 1400x880  | menu3d:crossbeam
+bbtidy     | BridgeBuilderWindow | new    | 1400x880  | click:elev/Top chord; hub; settings; close; click:plan/Deck; escape; look:iso; look:fit
+bbempty    | BridgeBuilderWindow | empty  | 1400x880  |
+bbbroken   | BridgeBuilderWindow | broken | 1400x880  |
+bbsmall    | BridgeBuilderWindow | new    | 1000x640  |
+bbsmallset | BridgeBuilderWindow | saved  | 1000x640  | settings
+bbwide     | BridgeBuilderWindow | saved  | 1920x1080 |

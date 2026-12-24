@@ -192,6 +192,176 @@ namespace DCAutomate.Tests
         }
 
         [Fact]
+        public void The_Bridge_Builder_window_is_pictured_at_every_stage_and_every_step_does_something()
+        {
+            List<Shot> shots = Shots().Where(s => s.Window == "BridgeBuilderWindow").ToList();
+            Assert.True(shots.Count >= 24, "the window is pictured in every state worth a look");
+            foreach (string stage in BridgeBuilder.PreviewStages) Assert.Contains(shots, s => s.Stage == stage);
+            // the window hands a step on to the builder behind it, which is what takes the steps here
+            string code = File.ReadAllText(Root("src", "DCAutomate", "UI", "BridgeBuilderWindow.xaml.cs"));
+            Assert.Contains("_b.Go(step, new Place(this));", code);
+            Assert.Contains("return new BridgeBuilderWindow(null, BridgeBuilder.PreviewData(stage));", code);
+            // and it can be made as small as the smallest picture of it
+            Assert.Contains(shots, s => s.Size == "1000x640");
+
+            var taken = new HashSet<string>();                               // the steps the pictures take between them
+            foreach (Shot shot in shots)
+            {
+                Assert.Contains(shot.Stage, BridgeBuilder.PreviewStages);
+                var b = new BridgeBuilder(BridgeBuilder.PreviewData(shot.Stage));
+                foreach (string step in shot.Steps)
+                {
+                    string at = shot.Name + ": " + step, what, arg;
+                    Assert.True(BridgeBuilder.Step(step, out what, out arg), at);
+                    taken.Add(what);
+                    Assert.True(b.Go(step), at + " - nothing there to do that with");
+                    b.Settle();
+                }
+                bool open = b.Ring != null || b.Edit != null || b.Family != null || b.Settings != null;
+
+                // what the pictures are named for is what they show
+                switch (shot.Name)
+                {
+                    case "bbnew":
+                    case "bbsmall":
+                        Assert.False(open);
+                        Assert.Equal("", b.Status);
+                        Assert.False(b.CanUndo || b.CanRedo);
+                        Assert.Equal("warren", b.Truss);
+                        break;
+                    case "bbsaved":
+                    case "bbwide":
+                        Assert.False(open);
+                        Assert.Equal("North footbridge", b.Name);
+                        Assert.Equal("Parapet 1400mm", b.TypeName("railing"));
+                        break;
+                    case "bbring":
+                        Assert.StartsWith("Top chord - ", b.Ring.Hub);
+                        Assert.Equal(4, b.Ring.Items.Count);
+                        break;
+                    case "bbplanring":
+                        Assert.StartsWith("Cross beam - ", b.Ring.Hub);
+                        Assert.True(b.Ring.Items.Count > 6, "the ring with the most choices");
+                        break;
+                    case "bbpiece":
+                        Assert.Equal("Top chord piece 1", b.Ring.Hub);
+                        break;
+                    case "bbmenu3d":
+                        Assert.StartsWith("Cross beam - ", b.Ring.Hub);
+                        break;
+                    case "bbfamily":
+                        Assert.Equal("Top chord family", b.Family.Heading);
+                        Assert.Equal(5, b.Family.Options.Count);
+                        Assert.Null(b.Family.Levels);
+                        break;
+                    case "bbfind":
+                        Assert.Equal(new[] { "CHS : 60.3x5" }, b.Family.Options.Select(o => o.Text).ToArray());
+                        Assert.Equal("UB : 203x133x25", b.TypeName("diagonal"));
+                        break;
+                    case "bbpicked":
+                        Assert.Equal("CHS : 60.3x5", b.TypeName("diagonal"));
+                        Assert.Equal("CHS : 60.3x5", b.Family.Current);
+                        break;
+                    case "bbdeck":
+                        Assert.Equal("Deck family", b.Family.Heading);
+                        Assert.Equal(2, b.Family.Level);
+                        Assert.StartsWith("Level 2", b.Family.Levels[b.Family.Level].Text);
+                        break;
+                    case "bbedit":
+                        Assert.Equal("2400", b.Edit.Text);
+                        Assert.NotNull(b.Edit.Anchor);               // over the dimension it is for
+                        break;
+                    case "bbtyped":
+                        Assert.False(open);
+                        Assert.Equal("6", b.Tiles[1].B);
+                        Assert.StartsWith("panels of 2.000 m", b.Tiles[1].Text);
+                        break;
+                    case "bbsplitbox":
+                        Assert.Equal("metres", b.Edit.Title);
+                        Assert.Null(b.Edit.Anchor);                  // where the ring was
+                        break;
+                    case "bbsplit":
+                        Assert.Equal("Undo top chord pieces (Ctrl+Z)", b.UndoTitle);
+                        Assert.Equal("", b.Status);
+                        break;
+                    case "bbtoolong":
+                        Assert.StartsWith("Those top chord pieces add up to 30.000 m of a 11.780 m chord", b.Status);
+                        Assert.False(b.CanUndo);
+                        break;
+                    case "bbsettings":
+                    case "bbsmallset":
+                        Assert.Equal(21, b.Settings.Fields.Count);
+                        Assert.False(b.CanUndo);
+                        break;
+                    case "bbset":
+                        Assert.Equal("9", b.Tiles[1].B);
+                        Assert.Equal("6", b.Tiles[3].B);
+                        Assert.Equal("Handrail 1100mm", b.TypeName("railing"));
+                        Assert.True(b.Settings.Fields.First(f => f.Id == "sp_posts").Checked);
+                        Assert.False(b.Settings.Fields.First(f => f.Id == "sp_splitx").Checked);
+                        break;
+                    case "bbtruss":
+                        Assert.Equal("howe", b.Truss);
+                        Assert.Equal("Footbridge 7", b.Name);
+                        break;
+                    case "bbundo":
+                        Assert.Equal("pratt", b.Truss);
+                        Assert.Equal("Undone: truss type.", b.Status);
+                        Assert.True(b.CanUndo && b.CanRedo);
+                        break;
+                    case "bbredo":
+                        Assert.Equal("Redone: truss type.", b.Status);
+                        Assert.True(b.CanUndo && !b.CanRedo);
+                        break;
+                    case "bbdefaults":
+                        Assert.Equal("pratt", b.Truss);                // the design it was opened on, not pyMEP's defaults
+                        break;
+                    case "bbmirror":
+                        Assert.True(b.MirrorSpanOn && b.MirrorAcrossOn);
+                        break;
+                    case "bbunder":
+                        Assert.Equal(-30.0, b.Cam.El);
+                        break;
+                    case "bbside":
+                        Assert.Equal(0.0, b.Cam.El);
+                        Assert.Equal(0.0, b.Cam.Az);
+                        break;
+                    case "bborbit":
+                        Assert.NotEqual(-35.0, b.Cam.Az);
+                        Assert.False(open);
+                        break;
+                    case "bbhover":
+                        Assert.StartsWith("Top chord ", b.Info3d);
+                        Assert.Equal("pointer", b.Cursor3d);
+                        break;
+                    case "bbselect":
+                        Assert.StartsWith("diagonal:", b.Selected);
+                        Assert.Null(b.Ring);
+                        break;
+                    case "bbtidy":
+                        Assert.False(open);
+                        Assert.False(b.CanUndo);
+                        break;
+                    case "bbempty":
+                        Assert.True(b.StatusWarn);
+                        Assert.StartsWith("The model gave no structural framing types or floor types", b.Status);
+                        Assert.True(b.LaidOut);
+                        break;
+                    case "bbbroken":
+                        Assert.False(b.LaidOut);
+                        Assert.StartsWith("Cannot lay out: ", b.Status);
+                        Assert.Empty(b.Elev.Nodes);
+                        break;
+                    default:
+                        Assert.Fail(shot.Name + " - a picture this test does not know what to look for in");
+                        break;
+                }
+            }
+            // every step the builder has is taken by a picture
+            foreach (string verb in BridgeBuilder.Steps) Assert.Contains(verb, taken);
+        }
+
+        [Fact]
         public void The_Settings_window_is_pictured_on_every_page_and_every_step_does_something()
         {
             List<Shot> shots = Shots().Where(s => s.Window == "SettingsWindow").ToList();

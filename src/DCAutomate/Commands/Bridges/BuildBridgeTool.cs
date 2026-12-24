@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using Autodesk.Revit.Attributes;
 using Autodesk.Revit.DB;
 using DCAutomate.Core;
 using DCAutomate.Framework;
@@ -11,10 +10,10 @@ using DCAutomate.Lib;
 namespace DCAutomate.Commands
 {
     /// <summary>
-    /// Bridges > Build Bridge - model the bridge a Bridge Builder design
-    /// describes (port of 14_Bridges.panel/02_BuildBridge.pushbutton/script.py).
+    /// Build Bridge - model the bridge a Bridge Builder design describes
+    /// (port of 14_Bridges.panel/02_BuildBridge.pushbutton/script.py).
     ///
-    /// Reads the design file the builder page saved (newest bridge_*.json in
+    /// Reads the design file the builder saved (newest bridge_*.json in
     /// Downloads, or a pick), reads the four posts it names, and in one
     /// transaction places the deck floor inside the posts (sloped from the
     /// start bases to the end bases), both trusses, the cross beams and plan
@@ -22,11 +21,43 @@ namespace DCAutomate.Commands
     /// hosted on the floor and the railings along the deck edges. Every element
     /// is recorded against the bridge name for Update Bridges.
     /// </summary>
-    [Transaction(TransactionMode.Manual)]
-    public sealed class BuildBridgeCommand : DcaCommand
+    /// <remarks>
+    /// Not a ribbon button any more. The Bridge Builder window builds with it:
+    /// BridgeBuilderSession hands it the design as it stands in the window
+    /// (<see cref="From"/>) where the button read a file, and everything after
+    /// that - the checks, the questions, the transaction, the record, the
+    /// report - is the one path. The Bridge Builder button also falls back on
+    /// it, reading a saved design file as before, if the window cannot be
+    /// opened.
+    /// </remarks>
+    public sealed class BuildBridgeTool : DcaCommand
     {
         private const string BROWSE = "Browse for a design file saved elsewhere...";
         private const string OTHER = "Choose another design file";
+
+        /// <summary>A design handed over by the Bridge Builder window, in place of a file to choose.</summary>
+        public sealed class Handed
+        {
+            /// <summary>The design file as the window would save it now ("kind": "pymep-bridge").</summary>
+            public string Text;
+            /// <summary>The file the window last saved the design to, recorded as the bridge's design file; null when it saved none.</summary>
+            public string File;
+        }
+
+        /// <summary>The window's design; null to read a saved design file, as the button did.</summary>
+        public Handed From;
+
+        /// <summary>Called before somebody is asked to pick the posts in Revit (the window lets Revit come to the front).</summary>
+        public Action Picking;
+
+        /// <summary>After a build that went through: one line saying what was built. Null while nothing was.</summary>
+        public string Outcome { get; private set; }
+
+        /// <summary>What was built has something that failed - a member, or the deck.</summary>
+        public bool OutcomeWarns { get; private set; }
+
+        /// <summary>The posts the bridge was built on: the design's, or the four picked again where one of those was gone.</summary>
+        public JObj Source { get; private set; }
 
         private static List<string> DesignFiles()
         {
@@ -75,16 +106,32 @@ namespace DCAutomate.Commands
             JObj registry = Bridge.LoadRegistry(registryFile);
             var bridges = (JObj)registry["bridges"];
             bool forceList = false;
+            bool handed = From != null;         // the design comes from the window, not from a file
             string path;
+            string label;                       // what the messages call the design: its file, or the window
+            double saved;                       // when the design was saved
             string name;
             JObj design;
             JObj source;
             JObj built;
             while (true)
             {
-                path = ChooseFile(forceList);
-                forceList = true;
-                string text = BridgeSync.ReadText(path);
+                string text;
+                if (handed)
+                {
+                    path = string.IsNullOrEmpty(From.File) ? null : From.File;
+                    label = "The design in the builder";
+                    text = From.Text;
+                    saved = BridgeSync.TimeNow();   // it is the design as it stands: newer than anything done to the bridge
+                }
+                else
+                {
+                    path = ChooseFile(forceList);
+                    forceList = true;
+                    label = BridgeSync.Basename(path);
+                    text = BridgeSync.ReadText(path);
+                    saved = BridgeSync.GetMtime(path);
+                }
                 JObj designFile = null;
                 try
                 {
@@ -92,21 +139,21 @@ namespace DCAutomate.Commands
                 }
                 catch (ValueError ex)
                 {
-                    Forms.Alert(Py.Fmt("{0}:\n\n{1}", BridgeSync.Basename(path), ex.Message), exitscript: true);
+                    Forms.Alert(Py.Fmt("{0}:\n\n{1}", label, ex.Message), exitscript: true);
                 }
                 name = (string)designFile["name"];
                 design = (JObj)designFile["design"];
                 source = (JObj)designFile["source"];
                 // a design saved before its bridge was deleted is not built again unasked
                 JObj dead = bridges.ContainsKey(name) ? null
-                    : Bridge.DeletedBridge(registry, name, BridgeSync.GetMtime(path));
+                    : Bridge.DeletedBridge(registry, name, saved);
                 if (Py.Truthy(dead))
                 {
                     string again = "Build it again";
                     string ans = Forms.Alert(
                         Py.Fmt("{0} is a design for '{1}', which was {2} on {3} - this file is from before that.\n\n" +
                                "Build it again as a new bridge?",
-                               BridgeSync.Basename(path), name,
+                               label, name,
                                Py.Truthy(dead.Get("elements_deleted")) ? "deleted" : "forgotten",
                                dead.Get("when", "?")),
                         new[] { again, OTHER, "Cancel" }, title: "Build Bridge");
@@ -124,7 +171,7 @@ namespace DCAutomate.Commands
                 {
                     // an older file for a bridge that has been moved onto other posts since: build on those
                     output.PrintMd(Py.Fmt("{0} names posts {1}, but '{2}' is on posts {3} now ({4}) - built on those.",
-                                          BridgeSync.Basename(path), IdsJoined(Bridge.PostIds(source)), name,
+                                          label, IdsJoined(Bridge.PostIds(source)), name,
                                           IdsJoined(Bridge.PostIds(built)), problem));
                     source = new JObj((JObj)built["source"]);
                     problem = "";
@@ -132,10 +179,17 @@ namespace DCAutomate.Commands
                 if (problem.Length > 0)
                 {
                     string repick = "Pick the four posts";
-                    string ans = Forms.Alert(
+                    // the window has one design, and no other file to choose
+                    string ans = handed
+                        ? Forms.Alert(
+                            Py.Fmt("{0} is for '{1}' on posts {2}, but {3}.\n\nPick the four posts to build it on - if it is " +
+                                   "already built it is updated in place and keeps its element ids.", label, name,
+                                   IdsJoined(Bridge.PostIds(source)), problem),
+                            new[] { repick, "Cancel" }, title: "Build Bridge")
+                        : Forms.Alert(
                         Py.Fmt("{0} is for '{1}' on posts {2}, but {3}.\n\nPick the four posts to build it on - if it is " +
                                "already built it is updated in place and keeps its element ids - or choose another " +
-                               "design file.", BridgeSync.Basename(path), name,
+                               "design file.", label, name,
                                IdsJoined(Bridge.PostIds(source)), problem),
                         new[] { repick, OTHER, "Cancel" }, title: "Build Bridge");
                     if (ans == OTHER)
@@ -143,6 +197,8 @@ namespace DCAutomate.Commands
                     if (ans != repick)
                         throw Script.Exit();
                     (List<Element> start, List<Element> end)? pair = null;
+                    if (Picking != null)
+                        Picking();
                     try
                     {
                         pair = BridgeRevit.PickPosts(doc, UiDoc, msg => Forms.Alert(msg), useSelection: false);
@@ -299,7 +355,8 @@ namespace DCAutomate.Commands
             bridges[name] = Bridge.Record(name, design, source, frame, memberIds, floorId, stamp,
                                           extra: new JObj
                                           {
-                                              { "design_file", path }, { "design_mtime", (long)BridgeSync.GetMtime(path) },   // an int, as IronPython's getmtime
+                                              // the window's design is of the moment it was built; the file's of when it was saved
+                                              { "design_file", path }, { "design_mtime", (long)saved },   // an int, as IronPython's getmtime
                                               { "aliases", aliases },
                                           });
             try
@@ -371,6 +428,13 @@ namespace DCAutomate.Commands
                                   title: Py.Fmt("Failed ({0})", failed.Count));
             output.PrintMd(Py.Fmt("Tracked in `{0}` - move the posts and run **Update Bridges**.", registryFile));
             string problemLine = BridgeSync.ProblemLine(res);
+            // what was built, for whoever asked for it without a click on the ribbon (the builder's window)
+            Source = source;
+            OutcomeWarns = failed.Count > 0 || !floorMade;
+            Outcome = Py.Fmt("'{0}' {1}: {2} element(s){3} and the deck{4}.",
+                             name, inPlace ? "updated in place" : "built", memberIds.Count,
+                             failed.Count > 0 ? Py.Fmt(", {0} failed", failed.Count) : "",
+                             floorMade ? "" : " (deck FAILED - see the output window)");
             Forms.Alert(Py.Fmt("'{0}' {1}: {2} element(s){3} and the deck{4}.{5}\n\nThe elements are selected; one " +
                                "undo step reverses it.",
                                name, inPlace ? "updated in place" : "built", memberIds.Count,

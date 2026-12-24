@@ -1,0 +1,274 @@
+<Window x:Class="DCAutomate.UI.BridgeBuilderWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Bridge Builder"
+        Width="1400" Height="880" MinWidth="1000" MinHeight="640"
+        WindowStartupLocation="CenterScreen"
+        Background="White" FontFamily="Segoe UI" FontSize="13" Foreground="#222222">
+    <Window.Resources>
+        <SolidColorBrush x:Key="Hover" Color="#F0F0F0"/>
+        <SolidColorBrush x:Key="Amber" Color="#F2A900"/>
+        <SolidColorBrush x:Key="AmberHover" Color="#FFB81C"/>
+        <SolidColorBrush x:Key="AmberEdge" Color="#C98B00"/>
+
+        <!-- the page's button: white, a grey edge, grey under the pointer; Tag is its ground under the pointer -->
+        <Style x:Key="Flat" TargetType="ButtonBase">
+            <Setter Property="Foreground" Value="#222222"/>
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="BorderBrush" Value="#999999"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Padding" Value="11,4"/>
+            <Setter Property="Margin" Value="0,0,12,6"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Tag" Value="{StaticResource Hover}"/>
+            <Setter Property="ToolTipService.ShowOnDisabled" Value="True"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ButtonBase">
+                        <Border x:Name="Edge" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="3" Padding="{TemplateBinding Padding}"
+                                SnapsToDevicePixels="True">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Edge" Property="Background" Value="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}"/>
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Edge" Property="BorderBrush" Value="#0B57D0"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.45"/>
+                                <Setter Property="Cursor" Value="Arrow"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="Primary" TargetType="ButtonBase" BasedOn="{StaticResource Flat}">
+            <Setter Property="Background" Value="{StaticResource Amber}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource AmberEdge}"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Tag" Value="{StaticResource AmberHover}"/>
+        </Style>
+        <!-- the small buttons in a drawing's heading -->
+        <Style x:Key="Small" TargetType="ButtonBase" BasedOn="{StaticResource Flat}">
+            <Setter Property="Padding" Value="8,2"/>
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="FontWeight" Value="Normal"/>
+            <Setter Property="Margin" Value="6,0,0,0"/>
+        </Style>
+        <!-- a small button that stays down: amber while it is on -->
+        <Style x:Key="Toggle" TargetType="ToggleButton" BasedOn="{StaticResource Small}">
+            <Style.Triggers>
+                <Trigger Property="IsChecked" Value="True">
+                    <Setter Property="Background" Value="{StaticResource Amber}"/>
+                    <Setter Property="BorderBrush" Value="{StaticResource AmberEdge}"/>
+                    <Setter Property="FontWeight" Value="SemiBold"/>
+                    <Setter Property="Tag" Value="{StaticResource Amber}"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+        <!-- a choice of the ring round a click -->
+        <Style x:Key="RingItem" TargetType="Button">
+            <Setter Property="Width" Value="76"/>
+            <Setter Property="Height" Value="44"/>
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Edge" Background="White" BorderBrush="#777777" BorderThickness="1" CornerRadius="6" Padding="3"
+                                SnapsToDevicePixels="True">
+                            <Border.Effect>
+                                <DropShadowEffect BlurRadius="6" ShadowDepth="2" Direction="270" Color="Black" Opacity="0.15"/>
+                            </Border.Effect>
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Edge" Property="Background" Value="{StaticResource Amber}"/>
+                                <Setter TargetName="Edge" Property="BorderBrush" Value="{StaticResource AmberEdge}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <!-- the little arrows of a number box -->
+        <Style x:Key="Spin" TargetType="RepeatButton">
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="Width" Value="15"/>
+            <Setter Property="Delay" Value="400"/>
+            <Setter Property="Interval" Value="70"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RepeatButton">
+                        <Border x:Name="Edge" Background="Transparent">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Edge" Property="Background" Value="#E4E4E4"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Edge" Property="Background" Value="#CFCFCF"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="Panel" TargetType="Border">
+            <Setter Property="BorderBrush" Value="#DDDDDD"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="4"/>
+            <Setter Property="Background" Value="White"/>
+        </Style>
+        <Style x:Key="PanelHead" TargetType="Border">
+            <Setter Property="BorderBrush" Value="#EEEEEE"/>
+            <Setter Property="BorderThickness" Value="0,0,0,1"/>
+            <Setter Property="Padding" Value="10,6"/>
+        </Style>
+        <Style x:Key="PanelName" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="12.5"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="Foreground" Value="#333333"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Margin" Value="0,0,10,0"/>
+        </Style>
+        <Style x:Key="Legend" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="Foreground" Value="#666666"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
+        </Style>
+    </Window.Resources>
+
+    <Grid x:Name="Root">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- the name, the truss, and what is done with the design -->
+        <Border Grid.Row="0" Background="#F4F4F4" BorderBrush="#DDDDDD" BorderThickness="0,0,0,1" Padding="16,8,4,2">
+            <WrapPanel x:Name="PnlHead">
+                <TextBlock Text="Bridge Builder" FontSize="16" FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,18,6"/>
+                <TextBox x:Name="TxtName" Width="180" Height="26" Padding="6,0" VerticalContentAlignment="Center" Margin="0,0,12,6"
+                         BorderBrush="#BBBBBB" ToolTip="bridge name" TextChanged="on_name"/>
+                <ComboBox x:Name="CmbTruss" Height="26" MinWidth="150" MaxWidth="260" Margin="0,0,12,6" VerticalContentAlignment="Center"
+                          ToolTip="truss type" SelectionChanged="on_truss"/>
+                <Button x:Name="BtnUndo" Style="{StaticResource Flat}" Content="&#8630; Undo" ToolTip="Undo (Ctrl+Z)" IsEnabled="False" Click="on_undo"/>
+                <Button x:Name="BtnRedo" Style="{StaticResource Flat}" Content="&#8631; Redo" ToolTip="Redo (Ctrl+Y)" IsEnabled="False" Click="on_redo"/>
+                <Button x:Name="BtnSettings" Style="{StaticResource Flat}" Content="Settings" Click="on_settings"/>
+                <Button x:Name="BtnBuild" Style="{StaticResource Primary}" Content="Build in Revit" Click="on_build"
+                        ToolTip="builds this bridge on its posts in the model, or brings the bridge already built from it up to date"/>
+                <Button x:Name="BtnSave" Style="{StaticResource Flat}" Content="Save design" Click="on_save"
+                        ToolTip="writes the design file; once you have chosen the file it is overwritten in place on every save"/>
+                <Button x:Name="BtnSaveAs" Style="{StaticResource Flat}" Content="Save as..." Click="on_save_as"
+                        ToolTip="choose where to save (a new file or another one to overwrite)"/>
+                <Button x:Name="BtnLoad" Style="{StaticResource Flat}" Content="Load..." Click="on_load"/>
+                <Button x:Name="BtnDefaults" Style="{StaticResource Flat}" Content="Defaults" Click="on_defaults"/>
+            </WrapPanel>
+        </Border>
+
+        <!-- the figures of the design -->
+        <WrapPanel x:Name="PnlTiles" Grid.Row="1" Margin="16,10,16,0"/>
+
+        <!-- the four drawings -->
+        <Grid Grid.Row="2" Margin="16,2,16,12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="3*" MinWidth="520"/>
+                <ColumnDefinition Width="10"/>
+                <ColumnDefinition Width="2*" MinWidth="380"/>
+            </Grid.ColumnDefinitions>
+            <Grid Grid.Column="0">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="1.6*"/>
+                    <RowDefinition Height="8"/>
+                    <RowDefinition Height="1*"/>
+                    <RowDefinition Height="8"/>
+                    <RowDefinition Height="1.1*"/>
+                </Grid.RowDefinitions>
+                <Border Grid.Row="0" Style="{StaticResource Panel}">
+                    <DockPanel>
+                        <Border DockPanel.Dock="Top" Style="{StaticResource PanelHead}">
+                            <DockPanel>
+                                <TextBlock DockPanel.Dock="Left" Style="{StaticResource PanelName}" Text="Elevation - left truss"/>
+                                <TextBlock Style="{StaticResource Legend}"
+                                           Text="click a blue value to change it; click a member for its family; click an end edge for its level"/>
+                            </DockPanel>
+                        </Border>
+                        <Border x:Name="HostElev"/>
+                    </DockPanel>
+                </Border>
+                <Border Grid.Row="2" Style="{StaticResource Panel}">
+                    <DockPanel>
+                        <Border DockPanel.Dock="Top" Style="{StaticResource PanelHead}">
+                            <DockPanel>
+                                <TextBlock DockPanel.Dock="Left" Style="{StaticResource PanelName}" Text="Plan from below"/>
+                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                    <ToggleButton x:Name="BtnMirrorSpan" Style="{StaticResource Toggle}" Content="Mirror bracing &#8596; along"
+                                                  ToolTip="mirror the plan bracing end for end (about mid-span)" Click="on_mirror_span"/>
+                                    <ToggleButton x:Name="BtnMirrorAcross" Style="{StaticResource Toggle}" Content="Mirror bracing &#8597; across"
+                                                  ToolTip="mirror the plan bracing side for side (about the centreline)" Click="on_mirror_across"/>
+                                </StackPanel>
+                                <TextBlock Style="{StaticResource Legend}">
+                                    <InlineUIContainer BaselineAlignment="Center"><Rectangle Width="12" Height="3" Fill="#3A4A5C" Margin="0,0,4,0"/></InlineUIContainer>cross beams and beams between
+                                    <InlineUIContainer BaselineAlignment="Center"><Rectangle Width="12" Height="3" Fill="#8A9BB0" Margin="8,0,4,0"/></InlineUIContainer>bracing
+                                    <InlineUIContainer BaselineAlignment="Center"><Rectangle Width="12" Height="3" Fill="#B36B00" Margin="8,0,4,0"/></InlineUIContainer>stiffeners
+                                    <InlineUIContainer BaselineAlignment="Center"><Rectangle Width="12" Height="3" Fill="#2E7D32" Margin="8,0,4,0"/></InlineUIContainer>railings
+                                </TextBlock>
+                            </DockPanel>
+                        </Border>
+                        <Border x:Name="HostPlan"/>
+                    </DockPanel>
+                </Border>
+                <Border Grid.Row="4" Style="{StaticResource Panel}">
+                    <DockPanel>
+                        <Border DockPanel.Dock="Top" Style="{StaticResource PanelHead}">
+                            <DockPanel>
+                                <TextBlock DockPanel.Dock="Left" Style="{StaticResource PanelName}" Text="Section"/>
+                                <TextBlock Style="{StaticResource Legend}" Text="deck, chords, cross beam, posts"/>
+                            </DockPanel>
+                        </Border>
+                        <Border x:Name="HostSect"/>
+                    </DockPanel>
+                </Border>
+            </Grid>
+            <Border Grid.Column="2" Style="{StaticResource Panel}">
+                <DockPanel>
+                    <Border DockPanel.Dock="Top" Style="{StaticResource PanelHead}">
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Left" Style="{StaticResource PanelName}" Text="3D"/>
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                <Button x:Name="BtnFit" Style="{StaticResource Small}" Content="Fit" Click="on_fit"/>
+                                <Button x:Name="BtnIso" Style="{StaticResource Small}" Content="Iso" Click="on_iso"/>
+                                <Button x:Name="BtnUnder" Style="{StaticResource Small}" Content="Under" Click="on_under"/>
+                            </StackPanel>
+                            <TextBlock Style="{StaticResource Legend}"
+                                       Text="drag orbits, right-drag pans, wheel zooms, right-click a member for its family"/>
+                        </DockPanel>
+                    </Border>
+                    <TextBlock x:Name="TxtInfo3d" DockPanel.Dock="Bottom" Foreground="#666666" FontSize="11" Margin="10,4"
+                               TextTrimming="CharacterEllipsis" Text="Hover a member to see what it is."/>
+                    <Border x:Name="Host3d"/>
+                </DockPanel>
+            </Border>
+        </Grid>
+
+        <!-- what was done last, and what went wrong -->
+        <Border Grid.Row="3" Background="#FAFAFA" BorderBrush="#DDDDDD" BorderThickness="0,1,0,0" Padding="16,6">
+            <TextBlock x:Name="TxtFoot" FontSize="12" MinHeight="16" TextWrapping="Wrap" Foreground="#2E7D32"/>
+        </Border>
+
+        <!-- over everything: the ring round a click, the box a value is typed in, the family and settings panels -->
+        <Canvas x:Name="Over" Grid.Row="0" Grid.RowSpan="4" ClipToBounds="True"/>
+    </Grid>
+</Window>

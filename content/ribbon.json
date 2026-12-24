@@ -837,25 +837,13 @@
           "type": "pushbutton",
           "name": "BridgeBuilder",
           "title": "Bridge\nBuilder",
-          "tooltip": "Design a steel truss footbridge between two pairs of posts: pick the two posts at the start and the two at the end (vertical framing or columns already in the model) and the builder opens in your browser with the span, width, levels and post height filled in - choose the truss type, panels, height, chord pieces, deck, plan bays, bracing, stiffeners, railing and member types, then save the design. Build Bridge models it; Update Bridges re-aligns it when the posts move.",
+          "tooltip": "Design a steel truss footbridge between two pairs of posts and build it: pick the two posts at the start and the two at the end (vertical framing or columns already in the model) and the builder opens in a window beside Revit with the span, width, levels and post height filled in - choose the truss type, panels, height, chord pieces, deck, plan bays, bracing, stiffeners, railing and member types, then press Build in Revit. It places the sloped deck floor inside the posts, the two trusses on the post faces, the cross beams and bracing with their tops on the floor underside, the deck stiffeners hosted on the floor and the railings along the deck edges, in one undo step; Build again after a change updates the bridge in place. The design can be saved to a file and loaded again. Everything is tracked by bridge name: Update Bridges re-aligns it when the posts move.",
           "author": "Glent Group",
           "class": "DCAutomate.Commands.BridgeBuilderCommand",
           "source": "pyMEP.tab/14_Bridges.panel/01_BridgeBuilder.pushbutton",
           "icon": "icons/Bridges/BridgeBuilder.png",
           "icon_dark": "icons/Bridges/BridgeBuilder.dark.png",
           "bundle": "01_BridgeBuilder"
-        },
-        {
-          "type": "pushbutton",
-          "name": "BuildBridge",
-          "title": "Build\nBridge",
-          "tooltip": "Model the bridge a saved Bridge Builder design describes: reads the newest bridge_*.json in Downloads (or lets you pick one), reads the four posts again, and places the sloped deck floor inside them, the two trusses on the post faces, the cross beams and bracing with their tops on the floor underside, the deck stiffeners hosted on the floor and the railings along the deck edges, in one undo step. Everything is tracked by bridge name for Update Bridges; building a name again replaces it.",
-          "author": "Glent Group",
-          "class": "DCAutomate.Commands.BuildBridgeCommand",
-          "source": "pyMEP.tab/14_Bridges.panel/02_BuildBridge.pushbutton",
-          "icon": "icons/Bridges/BuildBridge.png",
-          "icon_dark": "icons/Bridges/BuildBridge.dark.png",
-          "bundle": "02_BuildBridge"
         },
         {
           "type": "pushbutton",
