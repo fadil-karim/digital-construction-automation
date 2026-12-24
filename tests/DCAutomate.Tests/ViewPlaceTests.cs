@@ -282,6 +282,188 @@ namespace DCAutomate.Tests
             Assert.DoesNotContain(strewn, m => m.Near(ViewPlace.Box.About(s.Cx, s.Cy, 200, 100), ViewPlace.GAP_MM));
         }
 
+        // ------------------------------------------------------------------ the room a title block leaves
+
+        private static ViewPlace.Box L(double x0, double y0, double x1, double y1) { return new ViewPlace.Box(x0, y0, x1, y1); }
+
+        private static double[] Corners(ViewPlace.Box b) { return new[] { b.X0, b.Y0, b.X1, b.Y1 }; }
+
+        /// <summary>
+        /// The lines of an A1 title block: the paper's edge, a border 10 in
+        /// from it (20 on the left), and a strip 180 wide on the right with
+        /// the rows of its title panel and revisions.
+        /// </summary>
+        private static List<ViewPlace.Box> StripTitleBlock()
+        {
+            var lines = new List<ViewPlace.Box>
+            {
+                L(0, 0, 841, 0), L(0, 594, 841, 594), L(0, 0, 0, 594), L(841, 0, 841, 594),
+                L(20, 10, 831, 10), L(20, 584, 831, 584), L(20, 10, 20, 584), L(831, 10, 831, 584),
+                L(651, 10, 651, 584),
+            };
+            for (int y = 22; y <= 202; y += 12) lines.Add(L(651, y, 831, y));
+            lines.Add(L(741, 22, 741, 202));
+            return lines;
+        }
+
+        [Fact]
+        public void The_room_of_a_sheet_is_the_drawing_area_inside_its_title_block()
+        {
+            List<ViewPlace.Box> lines = StripTitleBlock();
+            ViewPlace.Box room = ViewPlace.Room(A1, lines, ViewPlace.LINE_MM);
+            Assert.Equal(new[] { 20.0, 10.0, 651.0, 584.0 }, Corners(room));
+
+            // the order the lines come in is nothing, and neither is a hair's breadth between two that meet
+            List<ViewPlace.Box> shaken = Enumerable.Reverse(lines).Select(b => L(b.X0 + 0.0002, b.Y0 - 0.0001, b.X1 + 0.0003, b.Y1)).ToList();
+            ViewPlace.Box same = ViewPlace.Room(A1, shaken, ViewPlace.LINE_MM);
+            Assert.Equal(Corners(room).Select(v => Math.Round(v, 2)), Corners(same).Select(v => Math.Round(v, 2)));
+
+            // no lines, no room to speak of: the sheet
+            Assert.Equal(Corners(A1), Corners(ViewPlace.Room(A1, null, ViewPlace.LINE_MM)));
+            Assert.Equal(Corners(A1), Corners(ViewPlace.Room(A1, new List<ViewPlace.Box>(), ViewPlace.LINE_MM)));
+            // the short lines of a title panel are no walls
+            Assert.Equal(Corners(A1), Corners(ViewPlace.Room(A1, lines.Skip(9).ToList(), ViewPlace.LINE_MM)));
+
+            // a view lies in the room and the margin in from the paper's edge...
+            ViewPlace.Box within = ViewPlace.Within(A1, room, ViewPlace.MARGIN_MM, 300, 200);
+            Assert.Equal(new[] { 20.0, 20.0, 651.0, 574.0 }, Corners(within));
+            // ...and one too large for that anywhere in the room
+            Assert.Equal(Corners(room), Corners(ViewPlace.Within(A1, room, ViewPlace.MARGIN_MM, 300, 560)));
+            // without a room the margin alone holds, as before
+            Assert.Equal(new[] { 20.0, 20.0, 821.0, 574.0 }, Corners(ViewPlace.Within(A1, A1, ViewPlace.MARGIN_MM, 300, 200)));
+
+            // what a view has to keep clear of: the room's own walls, as far as they bound it - nothing of the strip
+            List<ViewPlace.Box> walls = ViewPlace.Inside(room, lines, ViewPlace.LINE_MM);
+            Assert.Equal(4, walls.Count);
+            Assert.Contains(walls, b => b.X0 == 20 && b.X1 == 20 && b.Y0 == 10 && b.Y1 == 584);          // the border's left
+            Assert.Contains(walls, b => b.X0 == 651 && b.X1 == 651 && b.Y0 == 10 && b.Y1 == 584);        // the strip's edge
+            Assert.Contains(walls, b => b.Y0 == 10 && b.Y1 == 10 && b.X0 == 20 && b.X1 == 652);          // the border's bottom, to the strip
+            Assert.Contains(walls, b => b.Y0 == 584 && b.Y1 == 584 && b.X0 == 20 && b.X1 == 652);
+            Assert.Empty(ViewPlace.Inside(room, null, ViewPlace.LINE_MM));
+
+            // the first clear place from the top left is the gap off the border, not on it
+            List<ViewPlace.Box> taken = ViewPlace.Drawn(walls, A1, ViewPlace.JOIN_MM, ViewPlace.LINE_MM);
+            Assert.Equal(4, taken.Count);
+            ViewPlace.Spot s = ViewPlace.FindSpot(within, taken, 300, 200, ViewPlace.GAP_MM, 0.0);
+            Assert.True(s.Free);
+            Assert.Equal(new[] { 30.0, 374.0, 330.0, 574.0 }, Corners(At(s, 300, 200)));
+
+            Assert.Equal(0.4, ViewPlace.ROOM_SHARE);
+        }
+
+        [Fact]
+        public void A_section_beside_a_plan_stays_out_of_the_title_strip()
+        {
+            List<ViewPlace.Box> lines = StripTitleBlock();
+            var plan = new ViewPlace.Box(40, 150, 560, 560);
+            // notes written on the sheet in the strip's column, lower than the plan's top
+            var notes = new ViewPlace.Box(656, 210, 826, 440);
+
+            // the sheet's box and margin alone: "to the right of the plan" is clear - and lies across the strip's edge
+            ViewPlace.Spot blind = ViewPlace.FindSpot(A1, new[] { plan, notes }, 150, 100, ViewPlace.GAP_MM, ViewPlace.MARGIN_MM, plan, null, "PLAN");
+            Assert.Equal("to the right of PLAN", blind.How);
+            ViewPlace.Box over = At(blind, 150, 100);
+            Assert.True(over.X0 < 651 && over.X1 > 651);
+
+            // with the room the title block leaves, it goes below the plan, inside the border
+            ViewPlace.Box room = ViewPlace.Room(A1, lines, ViewPlace.LINE_MM);
+            var taken = new List<ViewPlace.Box> { plan };
+            taken.AddRange(ViewPlace.Drawn(new[] { notes }.Concat(ViewPlace.Inside(room, lines, ViewPlace.LINE_MM)).ToList(),
+                                           A1, ViewPlace.JOIN_MM, ViewPlace.LINE_MM));
+            ViewPlace.Box within = ViewPlace.Within(A1, room, ViewPlace.MARGIN_MM, 150, 100);
+            ViewPlace.Spot s = ViewPlace.FindSpot(within, taken, 150, 100, ViewPlace.GAP_MM, 0.0, plan, null, "PLAN");
+            Assert.True(s.Free);
+            Assert.Equal("below PLAN", s.How);
+            Assert.Equal(new[] { 40.0, 40.0, 190.0, 140.0 }, Corners(At(s, 150, 100)));
+
+            // a narrow one does fit to the plan's right: up to the gap off the strip's edge, and no further
+            ViewPlace.Spot narrow = ViewPlace.FindSpot(within, taken, 71, 100, ViewPlace.GAP_MM, 0.0, plan, null, "PLAN");
+            Assert.Equal("to the right of PLAN", narrow.How);
+            Assert.Equal(641.0, At(narrow, 71, 100).X1, 9);
+            Assert.NotEqual("to the right of PLAN",
+                            ViewPlace.FindSpot(within, taken, 72, 100, ViewPlace.GAP_MM, 0.0, plan, null, "PLAN").How);
+
+            // and a place asked for in the strip - where the original is on a sheet with another title block - is not taken
+            ViewPlace.Spot asked = ViewPlace.FindSpot(within, taken, 150, 100, ViewPlace.GAP_MM, 0.0, null, new[] { 741.0, 250.0 });
+            Assert.True(asked.Free);
+            Assert.True(At(asked, 150, 100).X1 <= 641 + 1e-9);
+        }
+
+        [Fact]
+        public void A_title_panel_in_a_corner_of_the_drawing_area_is_kept_clear_of()
+        {
+            // a border 10 in, and a title panel 180 by 100 in its bottom right corner: no strip, so no wall but the border
+            var lines = new List<ViewPlace.Box>
+            {
+                L(10, 10, 831, 10), L(10, 584, 831, 584), L(10, 10, 10, 584), L(831, 10, 831, 584),
+                L(651, 110, 831, 110), L(651, 10, 651, 110), L(651, 60, 831, 60), L(651, 35, 831, 35), L(741, 10, 741, 60),
+            };
+            ViewPlace.Box room = ViewPlace.Room(A1, lines, ViewPlace.LINE_MM);
+            Assert.Equal(new[] { 10.0, 10.0, 831.0, 584.0 }, Corners(room));
+
+            List<ViewPlace.Box> taken = ViewPlace.Drawn(ViewPlace.Inside(room, lines, ViewPlace.LINE_MM), A1, ViewPlace.JOIN_MM, ViewPlace.LINE_MM);
+            // the border's four lines, and the panel as one thing
+            Assert.Equal(5, taken.Count);
+            Assert.Contains(taken, b => b.X0 == 651 && b.Y0 == 10 && b.X1 == 831 && b.Y1 == 110);
+
+            ViewPlace.Box within = ViewPlace.Within(A1, room, ViewPlace.MARGIN_MM, 200, 150);
+            Assert.Equal(new[] { 20.0, 20.0, 821.0, 574.0 }, Corners(within));
+            // a place asked for on the panel is refused, and the view goes where the sheet is clear
+            ViewPlace.Spot s = ViewPlace.FindSpot(within, taken, 200, 150, ViewPlace.GAP_MM, 0.0, null, new[] { 721.0, 95.0 });
+            Assert.True(s.Free);
+            Assert.Equal("in the first clear place from the top left", s.How);
+            // a plan that leaves room only over the panel: the view has no clear place, and says so
+            var plan = new ViewPlace.Box(20, 20, 640, 574);
+            ViewPlace.Spot none = ViewPlace.FindSpot(within, taken.Concat(new[] { plan }).ToList(), 150, 100, ViewPlace.GAP_MM, 0.0, plan, null, "PLAN");
+            Assert.True(none.Free);
+            ViewPlace.Box put = At(none, 150, 100);
+            Assert.True(put.Y0 >= 120 - 1e-9, "above the panel and the gap, not on it");
+            Assert.Equal("to the right of PLAN", none.How);
+        }
+
+        [Fact]
+        public void Lines_that_are_no_border_leave_the_sheet_as_it_is()
+        {
+            // a cross through the middle: four quarters, none of them a drawing area
+            var cross = new List<ViewPlace.Box> { L(420, 0, 420, 594), L(0, 297, 841, 297) };
+            Assert.Equal(Corners(A1), Corners(ViewPlace.Room(A1, cross, ViewPlace.LINE_MM)));
+            // a slanted line and a thick bar are no walls, and neither is anything off the sheet
+            var odd = new List<ViewPlace.Box> { L(100, 0, 700, 594), L(300, 0, 320, 594), L(900, 0, 900, 594), L(-50, -40, 900, -40) };
+            Assert.Equal(Corners(A1), Corners(ViewPlace.Room(A1, odd, ViewPlace.LINE_MM)));
+
+            // a strip under the drawing area, set off by one line across: the room is above it
+            var under = new List<ViewPlace.Box> { L(0, 70, 841, 70) };
+            Assert.Equal(new[] { 0.0, 70.0, 841.0, 594.0 }, Corners(ViewPlace.Room(A1, under, ViewPlace.LINE_MM)));
+            // a wall that stops short leaves the larger part beside it, not the sliver past its end
+            var partly = new List<ViewPlace.Box> { L(651, 200, 651, 594) };
+            Assert.Equal(new[] { 0.0, 0.0, 651.0, 594.0 }, Corners(ViewPlace.Room(A1, partly, ViewPlace.LINE_MM)));
+            // ...unless the part past its end is the larger
+            var stub = new List<ViewPlace.Box> { L(200, 280, 200, 594) };
+            Assert.Equal(new[] { 200.0, 0.0, 841.0, 594.0 }, Corners(ViewPlace.Room(A1, stub, ViewPlace.LINE_MM)));
+            var low = new List<ViewPlace.Box> { L(280, 0, 280, 300), L(560, 0, 560, 300) };
+            Assert.Equal(new[] { 0.0, 300.0, 841.0, 594.0 }, Corners(ViewPlace.Room(A1, low, ViewPlace.LINE_MM)));
+
+            // a sheet of no size has no room to find
+            var flat = new ViewPlace.Box(0, 0, 841, 0);
+            Assert.Equal(Corners(flat), Corners(ViewPlace.Room(flat, cross, ViewPlace.LINE_MM)));
+            // more lines than are looked at: the longest count
+            var many = new List<ViewPlace.Box>();
+            for (int i = 0; i < 40; i++) many.Add(L(700 + i, 100, 700 + i, 420 + i));
+            many.Add(L(651, 0, 651, 594));
+            Assert.True(many.Count > ViewPlace.MOST_WALLS);
+            Assert.Equal(651.0, ViewPlace.Room(A1, many, 0.1).X1, 9);
+        }
+
+        [Fact]
+        public void What_two_boxes_have_in_common()
+        {
+            Assert.Equal(new[] { 5.0, 5.0, 10.0, 10.0 }, Corners(ViewPlace.Box.Common(L(0, 0, 10, 10), L(5, 5, 20, 20))));
+            Assert.Equal(new[] { 2.0, 3.0, 4.0, 5.0 }, Corners(ViewPlace.Box.Common(L(0, 0, 10, 10), L(2, 3, 4, 5))));
+            // nothing in common, or an edge alone: the first stays
+            Assert.Equal(new[] { 0.0, 0.0, 10.0, 10.0 }, Corners(ViewPlace.Box.Common(L(0, 0, 10, 10), L(30, 30, 40, 40))));
+            Assert.Equal(new[] { 0.0, 0.0, 10.0, 10.0 }, Corners(ViewPlace.Box.Common(L(0, 0, 10, 10), L(10, 0, 20, 10))));
+        }
+
         [Fact]
         public void A_frame_drawn_around_the_sheet_does_not_fill_the_sheet()
         {

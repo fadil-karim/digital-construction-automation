@@ -40,6 +40,15 @@ namespace DCAutomate.Lib
         /// </summary>
         public const double FRAME_SHARE = 0.5;
 
+        /// <summary>
+        /// The least share of a sheet that its room for views is taken to
+        /// be: lines that leave less are no title block's border.
+        /// </summary>
+        public const double ROOM_SHARE = 0.4;
+
+        /// <summary>No more lines than this of each direction are looked at as the walls of a sheet's room.</summary>
+        public const int MOST_WALLS = 12;
+
         /// <summary>The characters Revit does not take in the name of a view.</summary>
         public const string BAD_NAME_CHARS = "\\:{}[]|;<>?`~";
 
@@ -85,6 +94,14 @@ namespace DCAutomate.Lib
             public static Box Around(Box a, Box b)
             {
                 return new Box(Math.Min(a.X0, b.X0), Math.Min(a.Y0, b.Y0), Math.Max(a.X1, b.X1), Math.Max(a.Y1, b.Y1));
+            }
+
+            /// <summary>What two boxes have in common; the first where they have nothing.</summary>
+            public static Box Common(Box a, Box b)
+            {
+                double x0 = Math.Max(a.X0, b.X0), y0 = Math.Max(a.Y0, b.Y0);
+                double x1 = Math.Min(a.X1, b.X1), y1 = Math.Min(a.Y1, b.Y1);
+                return x1 > x0 && y1 > y0 ? new Box(x0, y0, x1, y1) : a;
             }
 
             /// <summary>This box drawn in on every side.</summary>
@@ -295,6 +312,114 @@ namespace DCAutomate.Lib
             List<Box> all = Merge(rest, join, most);
             all.AddRange(across);
             return all;
+        }
+
+        /// <summary>
+        /// The room a sheet has for views: the largest rectangle that none
+        /// of the long lines of its title block runs through - the drawing
+        /// area inside the border, without the strip of notes and titles
+        /// beside or under it. <paramref name="lines"/> are the lines the
+        /// title block is drawn of, as boxes. Only the walls among them
+        /// count: thin, upright or level, and across more than
+        /// <see cref="FRAME_SHARE"/> of the sheet. A wall may reach into the
+        /// room by no more than <paramref name="thin"/>, as lines that
+        /// cross at a corner do.
+        ///
+        /// Without walls the room is the sheet; so it is where the largest
+        /// rectangle is less than <see cref="ROOM_SHARE"/> of the sheet,
+        /// which is no drawing area.
+        /// </summary>
+        /// <param name="sheet">The sheet: its title block's box.</param>
+        /// <param name="thin">How thin a box is to be a line (<see cref="LINE_MM"/>).</param>
+        public static Box Room(Box sheet, IList<Box> lines, double thin)
+        {
+            if (lines == null || lines.Count == 0 || sheet.W <= 0 || sheet.H <= 0) return sheet;
+            double tol = Math.Max(thin, 0.0);
+            var upright = new List<Box>();
+            var level = new List<Box>();
+            foreach (Box l in lines)
+            {
+                // what lies off the sheet is nothing of it; what reaches beyond it counts as far as the sheet goes
+                if (l.X1 < sheet.X0 - tol || l.X0 > sheet.X1 + tol || l.Y1 < sheet.Y0 - tol || l.Y0 > sheet.Y1 + tol) continue;
+                double x0 = Math.Min(Math.Max(l.X0, sheet.X0), sheet.X1), x1 = Math.Min(Math.Max(l.X1, sheet.X0), sheet.X1);
+                double y0 = Math.Min(Math.Max(l.Y0, sheet.Y0), sheet.Y1), y1 = Math.Min(Math.Max(l.Y1, sheet.Y0), sheet.Y1);
+                var c = new Box(x0, y0, x1, y1);
+                if (c.W <= tol && c.H > FRAME_SHARE * sheet.H) upright.Add(c);
+                else if (c.H <= tol && c.W > FRAME_SHARE * sheet.W) level.Add(c);
+            }
+            if (upright.Count == 0 && level.Count == 0) return sheet;
+            upright = upright.OrderByDescending(b => b.H).Take(MOST_WALLS).ToList();
+            level = level.OrderByDescending(b => b.W).Take(MOST_WALLS).ToList();
+
+            // a side of the room lies along a wall, or where a wall of the other direction ends
+            List<double> xs = Cuts(sheet.X0, sheet.X1,
+                                   upright.Select(b => b.Cx).Concat(level.SelectMany(b => new[] { b.X0, b.X1 })), tol);
+            List<double> ys = Cuts(sheet.Y0, sheet.Y1,
+                                   level.Select(b => b.Cy).Concat(upright.SelectMany(b => new[] { b.Y0, b.Y1 })), tol);
+            Box best = sheet;
+            double bestArea = -1.0;
+            for (int i = 0; i < xs.Count; i++)
+                for (int j = i + 1; j < xs.Count; j++)
+                    for (int k = 0; k < ys.Count; k++)
+                        for (int m = k + 1; m < ys.Count; m++)
+                        {
+                            var r = new Box(xs[i], ys[k], xs[j], ys[m]);
+                            double area = r.W * r.H;
+                            if (area <= bestArea) continue;
+                            bool crossed =
+                                upright.Any(w => w.Cx > r.X0 + tol && w.Cx < r.X1 - tol &&
+                                                 Math.Min(w.Y1, r.Y1) - Math.Max(w.Y0, r.Y0) > tol) ||
+                                level.Any(w => w.Cy > r.Y0 + tol && w.Cy < r.Y1 - tol &&
+                                               Math.Min(w.X1, r.X1) - Math.Max(w.X0, r.X0) > tol);
+                            if (crossed) continue;
+                            best = r;
+                            bestArea = area;
+                        }
+            return bestArea >= ROOM_SHARE * sheet.W * sheet.H ? best : sheet;
+        }
+
+        /// <summary>The two ends of a sheet and the places between them where a side of its room may lie, in order, each once.</summary>
+        private static List<double> Cuts(double from, double to, IEnumerable<double> at, double tol)
+        {
+            var cuts = new List<double> { from };
+            foreach (double c in at.Where(c => c > from + tol && c < to - tol).OrderBy(c => c))
+                if (c - cuts[cuts.Count - 1] > tol) cuts.Add(c);
+            cuts.Add(to);
+            return cuts;
+        }
+
+        /// <summary>
+        /// Where on a sheet a box <paramref name="w"/> by
+        /// <paramref name="h"/> may lie: in the sheet's room
+        /// (<see cref="Room"/>), and the margin in from the sheet's edge.
+        /// A box too large for that may lie anywhere in the room.
+        /// </summary>
+        public static Box Within(Box sheet, Box room, double margin, double w, double h)
+        {
+            Box within = Box.Common(room, sheet.In(margin));
+            return within.W < w || within.H < h ? room : within;
+        }
+
+        /// <summary>
+        /// The lines of a title block that a view in the sheet's room has
+        /// to keep clear of: those in the room and on its edge, as far as
+        /// they lie there. What is drawn in the strip beside the room is
+        /// no concern of a view that cannot go there.
+        /// </summary>
+        public static List<Box> Inside(Box room, IList<Box> lines, double thin)
+        {
+            var inside = new List<Box>();
+            double tol = Math.Max(thin, 0.0);
+            foreach (Box l in lines ?? new List<Box>())
+            {
+                double x0 = Math.Max(l.X0, room.X0 - tol), x1 = Math.Min(l.X1, room.X1 + tol);
+                double y0 = Math.Max(l.Y0, room.Y0 - tol), y1 = Math.Min(l.Y1, room.Y1 + tol);
+                if (x1 < x0 || y1 < y0) continue;
+                // the end of a line that only touches the room's edge from outside is a point, not a thing
+                if (Math.Max(x1 - x0, y1 - y0) <= 2 * tol) continue;
+                inside.Add(new Box(x0, y0, x1, y1));
+            }
+            return inside;
         }
 
         // ------------------------------------------------------------------ names

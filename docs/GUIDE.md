@@ -1961,19 +1961,27 @@ view itself when that is a sheet; when the active view is on no sheet,
 the sheets are listed to choose from. Hold **Shift** as you click the
 button and the list comes up whatever the view is on - for a section
 that belongs on another sheet than the plan it was cut in. The section
-gets a viewport where there is room for it: to the right of the view you are in, else below
-it, to its left or above it, else in the clear place nearest to it - and
-with no view to go beside, in the first clear place from the top left.
-Clear means 10 mm away from every viewport and its title and from what
-is drawn and written on the sheet itself (schedules, text, lines, filled
-regions, symbols, pictures), and 20 mm in from the edge of the title
-block. What touches on the sheet counts as one thing - a table drawn of
-lines and text is kept clear of as a whole - but a line that runs across
-more than half the sheet is a frame or a divider, kept clear of by
-itself. The boxes inside a title block are not known to the tool, so look
-where the view went on a sheet with little room. When no place is clear
-the view is placed all the same, beside the view you are in and over
-what is there, and the closing dialog says so.
+gets a viewport where there is room for it: to the right of the view you
+are in, else below it, to its left or above it, else in the clear place
+nearest to it - and with no view to go beside, in the first clear place
+from the top left. Clear means 10 mm away from every viewport and its
+title and from what is drawn and written on the sheet itself (schedules,
+text, lines, filled regions, symbols, pictures), and 20 mm in from the
+edge of the title block. What touches on the sheet counts as one thing -
+a table drawn of lines and text is kept clear of as a whole - but a line
+that runs across more than half the sheet is a frame or a divider, kept
+clear of by itself.
+
+The title block's own lines are read the same way. Its long lines - the
+border, and the line that sets off a strip of notes and titles beside or
+under the drawing - are walls, and views go in the largest box that no
+wall runs through: the drawing area, never the strip. A title panel that
+stands in a corner of the drawing area is kept clear of as one thing.
+What a title block shows without lines around it - a logo, loose text -
+is not known to the tool, and a title block Revit gives no lines for
+leaves the whole sheet as room, as before. When no place is clear the
+view is placed all the same, beside the view you are in and over what is
+there, and the closing dialog says so.
 
 A section that is on this sheet already stays where it is. One that is
 on **another** sheet is moved only after a question ("SECTION A-A is

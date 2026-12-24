@@ -331,9 +331,14 @@ namespace DCAutomate.Lib
         /// together (<see cref="ViewPlace.Drawn"/>), so that a table made
         /// of lines and text is one thing, while a frame drawn around the
         /// sheet stays four lines. The title block is the sheet, not
-        /// something on it. <paramref name="except"/> is left out.
+        /// something on it - but for its lines in and around the sheet's
+        /// room (<paramref name="titleBlock"/>, as <see cref="Room"/>
+        /// gives them): its border, and a title panel that stands in a
+        /// corner of the drawing area. <paramref name="except"/> is left
+        /// out.
         /// </summary>
-        public static List<ViewPlace.Box> Taken(Document doc, ViewSheet sheet, ElementId except = null)
+        public static List<ViewPlace.Box> Taken(Document doc, ViewSheet sheet, ElementId except = null,
+                                                IList<ViewPlace.Box> titleBlock = null)
         {
             var boxes = new List<ViewPlace.Box>();
             try
@@ -373,9 +378,100 @@ namespace DCAutomate.Lib
                 {
                 }
             }
+            if (titleBlock != null) drawn.AddRange(titleBlock);
             boxes.AddRange(ViewPlace.Drawn(drawn, Area(doc, sheet), ViewPlace.JOIN_MM / MM_PER_FOOT,
                                            ViewPlace.LINE_MM / MM_PER_FOOT));
             return boxes;
+        }
+
+        /// <summary>
+        /// The room a sheet has for views, in feet: the drawing area inside
+        /// its title block's border, without the strip of notes and titles
+        /// (<see cref="ViewPlace.Room"/>, from the lines the title block is
+        /// drawn of) - and the sheet itself (<see cref="Area"/>) where
+        /// Revit gives no lines or they tell nothing.
+        /// <paramref name="titleBlock"/> comes back as the lines a view in
+        /// that room has to keep clear of.
+        /// </summary>
+        public static ViewPlace.Box Room(Document doc, ViewSheet sheet, out List<ViewPlace.Box> titleBlock)
+        {
+            ViewPlace.Box area = Area(doc, sheet);
+            double thin = ViewPlace.LINE_MM / MM_PER_FOOT;
+            List<ViewPlace.Box> lines = TitleBlockLines(doc, sheet);
+            ViewPlace.Box room = ViewPlace.Room(area, lines, thin);
+            titleBlock = ViewPlace.Inside(room, lines, thin);
+            return room;
+        }
+
+        /// <summary>No more lines than this are read from a title block: one drawn of more has a picture in it.</summary>
+        private const int MOST_LINES = 3000;
+
+        /// <summary>
+        /// The lines the title blocks of a sheet are drawn of, each as its
+        /// box on the sheet in feet: the family's lines as the sheet shows
+        /// them, those of the families nested in it included. Empty when
+        /// Revit gives no geometry for a title block.
+        /// </summary>
+        private static List<ViewPlace.Box> TitleBlockLines(Document doc, ViewSheet sheet)
+        {
+            var lines = new List<ViewPlace.Box>();
+            try
+            {
+                var options = new Options { View = sheet };
+                foreach (Element tb in new FilteredElementCollector(doc, sheet.Id)
+                             .OfCategory(BuiltInCategory.OST_TitleBlocks).WhereElementIsNotElementType())
+                {
+                    try
+                    {
+                        GeometryElement geometry = tb.get_Geometry(options);
+                        if (geometry != null) Lines(geometry, lines, 0);
+                    }
+                    catch (Exception)
+                    {
+                    }
+                }
+            }
+            catch (Exception)
+            {
+            }
+            return lines;
+        }
+
+        private static void Lines(GeometryElement geometry, List<ViewPlace.Box> into, int depth)
+        {
+            foreach (GeometryObject g in geometry)
+            {
+                if (into.Count >= MOST_LINES) return;
+                try
+                {
+                    var nested = g as GeometryInstance;
+                    if (nested != null)
+                    {
+                        GeometryElement inner = depth < 4 ? nested.GetInstanceGeometry() : null;
+                        if (inner != null) Lines(inner, into, depth + 1);
+                        continue;
+                    }
+                    IList<XYZ> points = null;
+                    var curve = g as Curve;
+                    var poly = g as PolyLine;
+                    if (curve != null && curve.IsBound)
+                        points = curve is Line ? new List<XYZ> { curve.GetEndPoint(0), curve.GetEndPoint(1) } : curve.Tessellate();
+                    else if (poly != null)
+                        points = poly.GetCoordinates();
+                    if (points == null || points.Count < 2) continue;
+                    if (curve != null)
+                    {
+                        // a straight line is itself; a curve is the box around it
+                        into.Add(new ViewPlace.Box(points.Min(q => q.X), points.Min(q => q.Y), points.Max(q => q.X), points.Max(q => q.Y)));
+                        continue;
+                    }
+                    for (int i = 0; i + 1 < points.Count && into.Count < MOST_LINES; i++)
+                        into.Add(new ViewPlace.Box(points[i].X, points[i].Y, points[i + 1].X, points[i + 1].Y));
+                }
+                catch (Exception)
+                {
+                }
+            }
         }
 
         /// <summary>Where a viewport is on its sheet: the middle of its box from the sheet's bottom left corner, in feet; null when it cannot be told.</summary>
@@ -454,7 +550,9 @@ namespace DCAutomate.Lib
         {
             spot = null;
             ViewPlace.Box area = Area(doc, sheet);
-            Viewport vp = Viewport.Create(doc, sheet.Id, view.Id, new XYZ(area.Cx, area.Cy, 0));
+            List<ViewPlace.Box> titleBlock;
+            ViewPlace.Box room = Room(doc, sheet, out titleBlock);
+            Viewport vp = Viewport.Create(doc, sheet.Id, view.Id, new XYZ(room.Cx, room.Cy, 0));
             if (vp == null) return null;
             if (looks != null) looks.Onto(vp);
             try { doc.Regenerate(); }
@@ -469,9 +567,10 @@ namespace DCAutomate.Lib
                 ? new[] { area.X0 + prefer[0] + dx, area.Y0 + prefer[1] + dy }
                 : null;
             ViewPlace.Box? next = beside != null && beside.SheetId.Equals(sheet.Id) ? BoxOf(beside, true) : null;
-            spot = ViewPlace.FindSpot(area, Taken(doc, sheet, vp.Id), whole.W, whole.H,
-                                      ViewPlace.GAP_MM / MM_PER_FOOT, ViewPlace.MARGIN_MM / MM_PER_FOOT,
-                                      next, want, besideName);
+            // in the sheet's room and the margin in from the sheet's edge; the room's walls are kept clear of as things taken
+            ViewPlace.Box within = ViewPlace.Within(area, room, ViewPlace.MARGIN_MM / MM_PER_FOOT, whole.W, whole.H);
+            spot = ViewPlace.FindSpot(within, Taken(doc, sheet, vp.Id, titleBlock), whole.W, whole.H,
+                                      ViewPlace.GAP_MM / MM_PER_FOOT, 0.0, next, want, besideName);
             try
             {
                 vp.SetBoxCenter(new XYZ(spot.Cx - dx, spot.Cy - dy, 0));

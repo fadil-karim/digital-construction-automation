@@ -510,14 +510,16 @@ In the HTR model (title block writing Project Number, `SHEET_Number01`-`05` and 
 
 ## View
 
-Both tools are DCAutomate's own and were written without Revit at hand: none of what they do in the model has been seen. Each line below is something to watch the first time; where it goes wrong, the dialog's or the output's own words say most.
+New in v1.16. Both tools are DCAutomate's own and were written without Revit at hand: none of what they do in the model has been seen. Each line below is something to watch the first time; where it goes wrong, the dialog's or the output's own words say most.
 
 ### Place on Sheet
 - [ ] In a plan that is on a sheet, with one section mark selected: the section lands on that sheet, to the right of the plan, tops in line, 10 mm between them, its title clear of the plan. The closing dialog says "placed to the right of <plan>" and *Open sheet* opens it.
 - [ ] The mark is found by clicking its head, its tail or its line; a callout's bubble and the arrow of an elevation work the same way. If the tool says "The view of the selected mark could not be found", select the section in the Project Browser and say which kind of mark it was.
 - [ ] Nothing selected: the tool asks for a mark and only marks can be picked; Esc ends it quietly.
 - [ ] No room to the right: below the plan, then left, then above, then the clear place nearest to it. On a full sheet the view goes beside the plan over what is there and the dialog says the sheet has no clear place of its size.
-- [ ] A sheet with tables drawn of lines and text (S-0011's bearing schedule, S-0040's pile reactions) and notes: the view keeps clear of them. It may land on the title block's own boxes - the tool does not know them.
+- [ ] A sheet with tables drawn of lines and text (S-0011's bearing schedule, S-0040's pile reactions) and notes: the view keeps clear of them.
+- [ ] **The title block.** A plan that reaches to within a view's width of the title strip, a section placed beside it: the section goes below or beside the plan inside the drawing area, never across the strip's line or onto the title panel, and stays 10 mm off the border. If it lands on the strip all the same, Revit gave the tool no lines for this title block - say which title block family it is.
+- [ ] On an empty sheet, from the sheet itself: the view lands in the top left of the drawing area, 10 mm inside the border's lines - not 20 mm from the paper's edge where the border is further in than that.
 - [ ] From a sheet (the sheet is the active view, the section picked in the Project Browser): first clear place from the top left, 20 mm in from the edge.
 - [ ] In a view that is on no sheet: the list of sheets comes up, by number; the pick gets the view.
 - [ ] Shift held as the button is clicked, in a plan that is on a sheet: the list comes up all the same, and the section goes on the sheet picked, in the first clear place from the top left (beside the plan when the plan's own sheet is picked).

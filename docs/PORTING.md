@@ -1364,7 +1364,19 @@ are the only ones without a C# counterpart.
   to keep clear of). A line that runs across more than half the sheet is
   left out of the drawing together and kept clear of by itself: the four
   lines of a frame, joined into one box, would be the whole sheet.
-  Nothing is known of the boxes inside a title block.
+* The title block is read for its lines (`ViewPlaceRevit.Room`: the
+  instance's geometry in the sheet, nested families included). The long
+  ones are walls, and views go in the largest rectangle no wall runs
+  through (`ViewPlace.Room`) - the drawing area without the strip of
+  notes and titles - the margin in from the paper's edge
+  (`ViewPlace.Within`); the lines in and around that room are kept clear
+  of like anything drawn on the sheet (`ViewPlace.Inside`), which keeps
+  views off a title panel in a corner of the drawing area. A room of
+  less than 0.4 of the sheet is not believed, and a title block that
+  gives no lines leaves the sheet's box and margin, as before. Where a
+  view is on its own sheet (`PlaceOf`) is still measured from the title
+  block's corner, so it means the same on a sheet whose lines could not
+  be read.
 * The sheet of *Place on Sheet* is the one the active view is on, and the
   list of sheets where it is on none. Shift held as the button is clicked
   brings the list up in any case (`Keyboard.Modifiers`, read before
