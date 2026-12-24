@@ -54,9 +54,10 @@ job opens the real window and pictures it (`tools\pictures.ps1`, the shots
 in `tests/DCAutomate.UiSmoke/shots.txt`). The pictures are an artifact of
 the run and are in the job's log too: `tools/prow/window_pictures.sh
 <folder>` fetches them from there. The job fails on a shot in which the
-window reports a mistake in its own code. Look at the pictures after a
-change to the window, and keep the window free of Revit's own types so
-that it goes on opening without Revit.
+window reports a mistake in its own code, or still says pyMEP where it
+means the product. Look at the pictures after a change to the window, and
+keep the window free of Revit's own types so that it goes on opening
+without Revit.
 
 A dialog can be looked at the same way when it uses nothing of Revit's:
 its class has a static `Preview(stage)` that opens it on a made-up model,

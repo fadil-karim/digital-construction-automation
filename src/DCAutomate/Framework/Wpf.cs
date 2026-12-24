@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -203,16 +204,26 @@ namespace DCAutomate.Framework
                     if (Stale(col.Header as string)) col.Header = Brand.Text((string)col.Header);
             }
 
-            foreach (object child in LogicalTreeHelper.GetChildren(node))
+            // over a copy, like the runs below: a text brought up to date must not end the walk
+            foreach (object child in LogicalTreeHelper.GetChildren(node).Cast<object>().ToList())
             {
                 var d = child as DependencyObject;
                 if (d != null) RebrandNode(d, seen);
             }
         }
 
+        /// <summary>
+        /// The runs of a text block, each brought up to date. A text block
+        /// given its text as Text="..." holds it as one run, so this is the
+        /// way every static text takes. The loop goes over a copy: a run's
+        /// new text changes the collection it stands in, and a loop over the
+        /// collection itself throws at its next step - which Setup swallows,
+        /// so that the pass ended, unnoticed, at the first text it changed
+        /// and everything after it in the window kept the old name.
+        /// </summary>
         private static void RebrandInlines(InlineCollection inlines)
         {
-            foreach (Inline inline in inlines)
+            foreach (Inline inline in new List<Inline>(inlines))
             {
                 var run = inline as Run;
                 if (run != null)

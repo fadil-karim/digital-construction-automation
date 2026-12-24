@@ -8,6 +8,8 @@ using System.Runtime.InteropServices;
 using System.Threading;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Data;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
@@ -49,6 +51,13 @@ namespace DCAutomate.UiSmoke
     ///   name | window | stage | 1240x720 | step; step
     ///
     ///   DCAutomate.UiSmoke.exe DCAutomate.1.0.dll --dialogs dialogs.txt outFolder
+    ///
+    /// A picture fails - after it has been made, so that it can be looked
+    /// at - when the window says something went wrong in its own code (its
+    /// Mistake), or when it still names the product the way it was called
+    /// first in a text a person reads (OldNames). Before the dialogs are
+    /// pictured that check, and the add-in's pass it checks, are tried on a
+    /// window made here (ProveOldNames).
     ///
     /// Exit code 0 when every picture was made.
     /// </summary>
@@ -131,6 +140,12 @@ namespace DCAutomate.UiSmoke
         {
             Directory.CreateDirectory(outDir);
             int failed = 0, made = 0;
+            try { ProveOldNames(addin); }
+            catch (Exception ex)
+            {
+                failed++;
+                Failed("the product's name", ex);
+            }
             foreach (string raw in File.ReadAllLines(dialogsFile))
             {
                 string line = raw.Trim();
@@ -266,6 +281,13 @@ namespace DCAutomate.UiSmoke
                 if (!string.IsNullOrEmpty(wrong))
                     throw new InvalidOperationException("the window says something went wrong in it: " + wrong);
 
+                // the product's name: the add-in brings it up to date in every text of a window (Wpf.Rebrand),
+                // and a text that kept the old one is a text that pass never reached
+                List<string> old = OldNames(window, windowType);
+                if (old.Count > 0)
+                    throw new InvalidOperationException("the window still names the product the old way in " + old.Count +
+                        (old.Count == 1 ? " text: " : " texts: ") + string.Join(" | ", old.Select(o => OneLine(o, 90))));
+
                 // what a click copied is asked of the clipboard itself, not only of the window: the same
                 // words have to be there. Nothing else holds the clipboard here, so a click that could
                 // not copy is one that would not have in Revit either.
@@ -291,6 +313,113 @@ namespace DCAutomate.UiSmoke
                 try { window.Close(); } catch (Exception) { }
                 Settle(50);
             }
+        }
+
+        /// <summary>
+        /// The texts of a window that still name the product the way it was
+        /// called first, by the add-in's own rule for it (Brand.Text - the
+        /// names of files, folders and parameters are not the product's and
+        /// pass). Looked at is what a person reads and the add-in brings up
+        /// to date: the caption, labels, buttons, headings, tooltips and
+        /// column heads, on the pages that are not showing as well. What is
+        /// typed in and what comes of data is left out, as the add-in leaves
+        /// it.
+        /// </summary>
+        private static List<string> OldNames(Window window, Type windowType)
+        {
+            Type brand = windowType.Assembly.GetType("DCAutomate.Core.Brand", false);
+            MethodInfo text = brand != null ? brand.GetMethod("Text", new[] { typeof(string) }) : null;
+            if (text == null) throw new InvalidOperationException("the add-in has no Brand.Text(string) to ask about the product's name");
+            var found = new List<string>();
+            Action<string> look = s =>
+            {
+                if (string.IsNullOrEmpty(s) || found.Contains(s)) return;
+                if (!string.Equals((string)text.Invoke(null, new object[] { s }), s, StringComparison.Ordinal)) found.Add(s);
+            };
+            OldNames(window, new HashSet<DependencyObject>(), look);
+            return found;
+        }
+
+        /// <summary>
+        /// The check for old names and the add-in's pass over a window's
+        /// texts (Wpf.Rebrand), tried on a window made here before a picture
+        /// is trusted to either. The check has to find the name wherever the
+        /// add-in would change it and pass what is not the product's; after
+        /// the pass it has to find nothing - in every text, not only up to
+        /// the first text block the pass changed, where it used to end.
+        /// </summary>
+        private static void ProveOldNames(Assembly addin)
+        {
+            Type wpf = addin.GetType("DCAutomate.Framework.Wpf", false);
+            MethodInfo rebrand = wpf != null ? wpf.GetMethod("Rebrand", new[] { typeof(DependencyObject) }) : null;
+            if (rebrand == null) throw new InvalidOperationException("the add-in has no Wpf.Rebrand(DependencyObject)");
+
+            var fileName = new TextBlock { Text = "Stored in pyMEP_settings.json." };                      // a file's name: stays
+            var first = new TextBlock { Text = "Use pyMEP > Install Update in the ribbon." };              // the first text block to change
+            var typed = new TextBox { Text = "pyMEP as typed" };                                           // typed in: stays
+            var hint = new TextBlock { Text = "Untick a panel to HIDE it from the pyMEP tab." };           // a text block after the first
+            var box = new GroupBox { Header = "Panels shown on the pyMEP tab", Content = hint };           // a heading after it
+            var button = new Button { Content = "Open pyMEP", ToolTip = "Opens the folder of pyMEP" };     // a button and its tooltip
+            var page = new StackPanel();
+            foreach (UIElement child in new UIElement[] { fileName, first, typed, box, button }) page.Children.Add(child);
+            var window = new Window { Title = "pyMEP Settings", Content = page };
+            try
+            {
+                List<string> before = OldNames(window, wpf);
+                if (before.Count != 6)
+                    throw new InvalidOperationException("the check for old names finds " + before.Count + " of the 6 texts that name the product: " +
+                                                        string.Join(" | ", before));
+                try { rebrand.Invoke(null, new object[] { window }); }
+                catch (TargetInvocationException ex)
+                {
+                    throw new InvalidOperationException("the add-in's pass over a window's texts threw: " + Chain(ex.InnerException ?? ex));
+                }
+                List<string> after = OldNames(window, wpf);
+                if (after.Count > 0)
+                    throw new InvalidOperationException("the add-in's pass over a window's texts left the old name in " + after.Count +
+                                                        " of 6: " + string.Join(" | ", after));
+                if (fileName.Text != "Stored in pyMEP_settings.json." || typed.Text != "pyMEP as typed")
+                    throw new InvalidOperationException("the add-in's pass changed what is not the product's name: '" + fileName.Text + "', '" + typed.Text + "'");
+                if (window.Title.Contains("pyMEP") || first.Text.Contains("pyMEP") || hint.Text.Contains("pyMEP") ||
+                    ((string)box.Header).Contains("pyMEP") || ((string)button.Content).Contains("pyMEP") || ((string)button.ToolTip).Contains("pyMEP"))
+                    throw new InvalidOperationException("a text still says pyMEP after the add-in's pass, and the check did not find it");
+                Console.WriteLine("  the product's name: the add-in's pass brings all " + before.Count + " texts of a window up to date (" +
+                                  OneLine(first.Text, 60) + " / " + OneLine((string)box.Header, 60) + "), and the check finds one that is not");
+            }
+            finally
+            {
+                try { window.Close(); } catch (Exception) { }
+            }
+        }
+
+        private static void OldNames(DependencyObject node, HashSet<DependencyObject> seen, Action<string> look)
+        {
+            if (node == null || !seen.Add(node)) return;
+
+            var window = node as Window;
+            if (window != null) look(window.Title);
+            var element = node as FrameworkElement;
+            if (element != null) look(element.ToolTip as string);
+            if (node is TextBoxBase || node is PasswordBox) return;
+
+            var block = node as TextBlock;
+            if (block != null)
+            {
+                if (!BindingOperations.IsDataBound(block, TextBlock.TextProperty)) look(block.Text);
+                return;
+            }
+            var headered = node as HeaderedContentControl;
+            if (headered != null && !BindingOperations.IsDataBound(headered, HeaderedContentControl.HeaderProperty)) look(headered.Header as string);
+            var headeredItems = node as HeaderedItemsControl;
+            if (headeredItems != null && !BindingOperations.IsDataBound(headeredItems, HeaderedItemsControl.HeaderProperty)) look(headeredItems.Header as string);
+            var content = node as ContentControl;
+            if (content != null && !BindingOperations.IsDataBound(content, ContentControl.ContentProperty)) look(content.Content as string);
+            var grid = node as DataGrid;
+            if (grid != null)
+                foreach (DataGridColumn column in grid.Columns) look(column.Header as string);
+
+            foreach (object child in LogicalTreeHelper.GetChildren(node).Cast<object>().ToList())
+                OldNames(child as DependencyObject, seen, look);
         }
 
         /// <summary>A picture of what an element shows, on a background, as a .png and a .jpg; the size of the .jpg in KB.</summary>

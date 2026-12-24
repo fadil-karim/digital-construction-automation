@@ -525,6 +525,17 @@ names** so an existing project carries on without migration.
   `Forms.*` (messages, titles, options), `Output.PrintMd` / table titles
   and headers, `Logger`, and `Wpf.Setup` for a window's title and static
   texts.
+* `Wpf.Setup`'s pass (`Wpf.Rebrand`) walks the window once and changes
+  each text where it stands. It loops over copies of what it walks. A text
+  block's new text changes the collection the loop is in, the loop throws
+  at its next step, and `Setup` swallows what the pass throws - so up to
+  v1.16 the pass ended, unnoticed, at the first text block it changed. One
+  layout had more to change after that point: the Ribbon Panels page of
+  Settings said "the pyMEP tab" in every version before v1.17. The picture
+  run now fails a pictured window that still names the product the old
+  way in a text of its own (`Pictures.OldNames`, by `Brand.Text` itself),
+  and `DialogShotsTests` holds every layout's texts to the properties the
+  pass reads.
 * Text the framework cannot see is wrapped by hand in `Brand.Text(...)`:
   **transaction names**, `TaskDialog`s built directly, text assigned to
   controls from code-behind, text written into exported files that a
@@ -1052,7 +1063,8 @@ are the only ones without a C# counterpart.
   an exception whose trace names the window or its canvas - what another
   add-in throws is not its business). The window keeps the last such
   mistake in `Mistake`, and the picture run fails on a shot that has one,
-  with the picture made all the same.
+  with the picture made all the same. It fails the same way on a window
+  that still names the product the old way (section 8).
 * A view of the set is drawn in one Revit view, its home: a view of the
   model that carries a record of how AK's drawing lies on it
   (`ProwFit.Record`), else the drafting view of its name. A markup counts

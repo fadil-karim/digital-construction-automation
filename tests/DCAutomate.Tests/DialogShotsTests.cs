@@ -267,5 +267,83 @@ namespace DCAutomate.Tests
             // the presets asked for by name are each seen chosen, with every panel back as well
             foreach (string preset in new[] { PanelsPage.ALL, "Data centres", "Bridges", "Building structures" }) Assert.Contains(preset, chosen);
         }
+
+        // ------------------------------------------------------------------
+        // the product's name in a window's own text
+        // ------------------------------------------------------------------
+        //
+        // A layout keeps pyMEP's wording and Wpf.Setup brings the name up to
+        // date in one pass over the window. Up to v1.16 that pass ended at
+        // the first text block it changed: the change threw in the loop it
+        // was made in, and Setup swallows what the pass throws. The Settings
+        // window was the one layout with more to change after that point, so
+        // its Ribbon Panels page said "the pyMEP tab" - found on the first
+        // picture ever taken of it. No window can be opened here; these read
+        // the code, and the picture run holds the pictured windows to it.
+
+        [Fact]
+        public void The_pass_that_brings_the_name_up_to_date_does_not_end_at_the_first_text_it_changes()
+        {
+            string code = File.ReadAllText(Root("src", "DCAutomate", "Framework", "Wpf.cs"));
+            // a run's new text changes the collection it stands in, and a loop over that collection throws at its next step
+            Assert.DoesNotContain("foreach (Inline inline in inlines)", code);
+            Assert.Contains("foreach (Inline inline in new List<Inline>(inlines))", code);
+            Assert.DoesNotContain("foreach (object child in LogicalTreeHelper.GetChildren(node))", code);
+            Assert.Contains("foreach (object child in LogicalTreeHelper.GetChildren(node).Cast<object>().ToList())", code);
+
+            // a picture is failed by a window that still names the product the old way, by the add-in's own rule
+            string pictures = File.ReadAllText(Root("tests", "DCAutomate.UiSmoke", "Pictures.cs"));
+            Assert.Contains("List<string> old = OldNames(window, windowType);", pictures);
+            Assert.Contains("windowType.Assembly.GetType(\"DCAutomate.Core.Brand\", false)", pictures);
+            // and before that, the check and the pass are tried on a window the run makes itself
+            Assert.Contains("try { ProveOldNames(addin); }", pictures);
+            Assert.Contains("addin.GetType(\"DCAutomate.Framework.Wpf\", false)", pictures);
+            Assert.Contains("public static void Rebrand(DependencyObject root)", code);
+            Assert.NotNull(typeof(Brand).GetMethod("Text", new[] { typeof(string) }));
+            Assert.Equal("DCAutomate.Core.Brand", typeof(Brand).FullName);
+        }
+
+        [Fact]
+        public void Every_text_of_a_layout_that_names_the_product_stands_where_the_pass_looks()
+        {
+            // what Wpf.Rebrand reads: a window's caption, a text block's text and its runs, the content of a
+            // control, a heading, a tooltip. A text box is left alone - what stands in it is the user's.
+            int layouts = 0, named = 0;
+            var settings = new List<string>();
+            foreach (string path in Directory.GetFiles(Root("src", "DCAutomate", "UI"), "*.xaml").OrderBy(f => f, StringComparer.Ordinal))
+            {
+                layouts++;
+                string xaml = File.ReadAllText(path);
+                foreach (Match element in Regex.Matches(xaml, @"<([A-Za-z][\w:.]*)((?:\s+[\w:.]+=""[^""]*"")*)\s*/?>"))
+                {
+                    string tag = element.Groups[1].Value;
+                    foreach (Match attribute in Regex.Matches(element.Groups[2].Value, @"([\w:.]+)=""([^""]*)"""))
+                    {
+                        string name = attribute.Groups[1].Value;
+                        string value = System.Net.WebUtility.HtmlDecode(attribute.Groups[2].Value);
+                        if (Brand.Text(value) == value) continue;
+                        named++;
+                        bool looked = name == "Title" ? tag == "Window"
+                                    : name == "Text" ? tag == "TextBlock" || tag == "Run"
+                                    : name == "Content" || name == "Header" || name == "ToolTip";
+                        Assert.True(looked, Path.GetFileName(path) + ": <" + tag + " " + name + "=\"" + value + "\"> names the product where the pass does not look");
+                        if (Path.GetFileName(path) == "SettingsWindow.xaml") settings.Add(Brand.Text(value));
+                    }
+                }
+                // text between tags would be a run of its own: none of the layouts has the name there
+                foreach (Match between in Regex.Matches(xaml, @">([^<>]+)<"))
+                {
+                    string value = System.Net.WebUtility.HtmlDecode(between.Groups[1].Value);
+                    Assert.True(Brand.Text(value) == value, Path.GetFileName(path) + ": the text '" + value.Trim() + "' names the product between tags");
+                }
+            }
+            Assert.True(layouts >= 41, layouts + " layouts");
+            Assert.True(named >= 11, named + " texts name the product");
+            // the window with the most of them, and the two the pass never reached
+            Assert.Contains("DCAutomate Settings", settings);
+            Assert.Contains("Panels shown on the DCAutomate tab", settings);
+            Assert.Contains(settings, t => t.StartsWith("Untick a panel to HIDE it from the DCAutomate tab.", StringComparison.Ordinal) &&
+                                           t.Contains("pyMEP_settings.json") && t.EndsWith("The DCAutomate setup panel itself cannot be hidden.", StringComparison.Ordinal));
+        }
     }
 }
